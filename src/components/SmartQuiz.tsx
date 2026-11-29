@@ -649,7 +649,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       className="h-full w-full transition-transform duration-500 hover:scale-105"
                       roundedClassName="rounded-none"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+
                   </div>
                   <div className="p-5">
                     <div className="flex justify-between items-center mb-2">
@@ -703,7 +703,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       className="h-full w-full transition-transform duration-500 hover:scale-105"
                       roundedClassName="rounded-none"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+
                   </div>
                   <div className="p-5">
                     <div className="flex justify-between items-center mb-2">
@@ -765,7 +765,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       className="h-full w-full transition-transform duration-500 hover:scale-105"
                       roundedClassName="rounded-none"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+
                   </div>
                   <div className="p-4">
                     <p className={`font-serif-luxury font-bold text-base mb-1 ${
@@ -816,7 +816,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       className="h-full w-full transition-transform duration-500 hover:scale-105"
                       roundedClassName="rounded-none"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+
                   </div>
                   <div className="p-5">
                     <div className="flex items-center gap-2 mb-1.5">
@@ -869,7 +869,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       className="h-full w-full transition-transform duration-500 hover:scale-105"
                       roundedClassName="rounded-none"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+
                   </div>
                   <div className="p-5">
                     <div className="flex items-center gap-2 mb-2">
@@ -922,7 +922,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       className="h-full w-full transition-transform duration-500 hover:scale-105"
                       roundedClassName="rounded-none"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+
                   </div>
                   <div className="p-5">
                     <div className="flex items-center gap-3 mb-2">
@@ -1126,7 +1126,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       className="h-full w-full transition-transform duration-500 group-hover:scale-105"
                       roundedClassName="rounded-none"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+
                   </div>
                   <div className="p-4 space-y-2">
                     <p className={`font-serif-luxury font-bold text-sm transition-colors ${
@@ -1185,7 +1185,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       className="h-full w-full transition-transform duration-500 hover:scale-105"
                       roundedClassName="rounded-none"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+
                   </div>
                   <div className="p-4">
                     <p className={`font-serif-luxury font-bold text-sm mb-1 ${
@@ -1236,7 +1236,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       className="h-full w-full transition-transform duration-500 hover:scale-105"
                       roundedClassName="rounded-none"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+
                   </div>
                   <div className="p-5">
                     <div className="flex items-center gap-3 mb-2">
