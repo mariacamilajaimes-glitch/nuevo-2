@@ -87,7 +87,7 @@ export default function App() {
         // Without this key the app keeps following the OS light/dark setting.
         localStorage.setItem('fraganza_theme_mode', next);
       } catch {}
-      showToast(next === 'light' ? '☀️ Modo Día activado para toda la página' : '🌙 Modo Noche activado para toda la página');
+      showToast(next === 'light' ? 'Modo Día activado para toda la página' : 'Modo Noche activado para toda la página');
       return next;
     });
   };
@@ -151,7 +151,7 @@ export default function App() {
       showToast('Eliminada de tus favoritos');
     } else {
       setFavorites([...favorites, id]);
-      showToast('Añadida a tus favoritos ❤️');
+      showToast('Añadida a tus favoritos');
     }
   };
 
@@ -781,7 +781,7 @@ export default function App() {
         onAuthenticated={() => {
           setIsAdmin(true);
           setIsSupabaseDrawerOpen(true);
-          showToast('👑 Bienvenido al Panel de Administrador Fraganza');
+          showToast('Bienvenido al Panel de Administrador Fraganza');
         }}
       />
 

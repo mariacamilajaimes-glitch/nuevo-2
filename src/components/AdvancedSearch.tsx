@@ -1468,7 +1468,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
                     ? 'bg-rose-50 border-rose-200 text-rose-900'
                     : 'bg-rose-950/20 border-rose-900/60 text-rose-300'
                 }`}>
-                  <p className="font-semibold">⚠️ Advertencia de eliminación global:</p>
+                  <p className="font-semibold">Advertencia de eliminación global:</p>
                   <p className={`text-[11px] leading-relaxed ${isLight ? 'text-rose-800' : 'text-rose-400/90'}`}>
                     Al confirmar, la nota <strong className={isLight ? 'text-rose-950 font-bold' : 'text-rose-200'}>"{adminSelectedNote}"</strong> será suprimida de todas las pirámides (salida, corazón, fondo y acordes) en los {noteFrequencyMap[adminSelectedNote] || 0} perfumes que la contienen.
                   </p>

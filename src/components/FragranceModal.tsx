@@ -500,7 +500,28 @@ export const FragranceModal: React.FC<FragranceModalProps> = ({
             </div>
           </div>
 
-          <div className={`overflow-y-auto p-4 sm:p-8 space-y-8 ${isLight ? 'bg-white' : 'bg-[#0c0c0c]'}`}>
+          <div className={`relative overflow-y-auto p-4 sm:p-8 ${isLight ? 'bg-white' : 'bg-[#0c0c0c]'}`}>
+            {fragrance.appearance?.backgroundImage && (
+              <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+                <div
+                  className="absolute inset-0 bg-cover bg-center"
+                  style={{
+                    backgroundImage: `url("${fragrance.appearance.backgroundImage}")`,
+                    filter: `blur(${Math.min(20, Math.max(0, fragrance.appearance.backgroundBlur ?? 2))}px)`,
+                    transform: 'scale(1.06)'
+                  }}
+                />
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    backgroundColor: isLight
+                      ? `rgba(255,255,255,${Math.min(100, Math.max(0, fragrance.appearance.overlayOpacity ?? 82)) / 100})`
+                      : `rgba(12,12,12,${Math.min(100, Math.max(0, fragrance.appearance.overlayOpacity ?? 82)) / 100})`
+                  }}
+                />
+              </div>
+            )}
+            <div className="relative z-10 space-y-8">
             {/* ADMIN INLINE QUICK EDITING PANEL */}
             {isAdmin && isQuickEditing && (
               <div
@@ -1569,6 +1590,7 @@ export const FragranceModal: React.FC<FragranceModalProps> = ({
               )}
             </div>
           </div>
+            </div>
 
           {/* INGREDIENT DETAIL POPUP MODAL */}
           {selectedNotePopup && (() => {

@@ -28,6 +28,32 @@ interface FamilyExplorerProps {
   isAdmin?: boolean;
 }
 
+/** Foto de familia con respaldo: si la URL guardada falla, usa la original. */
+const FamilyPhoto: React.FC<{
+  src: string;
+  fallback: string;
+  alt: string;
+  className?: string;
+}> = ({ src, fallback, alt, className }) => {
+  const [current, setCurrent] = useState(src || fallback);
+
+  useEffect(() => {
+    setCurrent(src || fallback);
+  }, [src, fallback]);
+
+  return (
+    <img
+      src={current}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      className={className}
+      onError={() => {
+        if (current !== fallback) setCurrent(fallback);
+      }}
+    />
+  );
+};
+
 export const FamilyExplorer: React.FC<FamilyExplorerProps> = ({
   onSelectFragrance,
   favorites,
@@ -67,7 +93,6 @@ export const FamilyExplorer: React.FC<FamilyExplorerProps> = ({
   const families = [
     {
       id: 'Floral' as MainCategory,
-      emoji: '🌸',
       title: 'Floral',
       subtitle: 'Rosas, Jazmín, Peonía, Lavanda',
       desc: 'El corazón clásico y romántico de la perfumería fina. Acordes de pétalos nobles, flores blancas y elegancia aterciopelada.',
@@ -75,7 +100,6 @@ export const FamilyExplorer: React.FC<FamilyExplorerProps> = ({
     },
     {
       id: 'Cítrico / Acuático' as MainCategory,
-      emoji: '🍋',
       title: 'Cítrico / Acuático',
       subtitle: 'Bergamota, Limón, Brisa Marina, Frescor',
       desc: 'Energía chispeante, sol mediterráneo y notas ozónicas cristalinas que aportan vitalidad inmediata y sensación de limpieza pura.',
@@ -83,7 +107,6 @@ export const FamilyExplorer: React.FC<FamilyExplorerProps> = ({
     },
     {
       id: 'Amaderado / Oriental' as MainCategory,
-      emoji: '🌲',
       title: 'Amaderado / Oriental',
       subtitle: 'Sándalo, Oud, Ámbar, Especias, Cuero',
       desc: 'Presencia majestuosa, acordes cálidos y resinas profundas. Aportan distinción imponente, madurez y duración inigualable.',
@@ -91,7 +114,6 @@ export const FamilyExplorer: React.FC<FamilyExplorerProps> = ({
     },
     {
       id: 'Dulce / Acaramelado' as MainCategory,
-      emoji: '🍯',
       title: 'Dulce / Acaramelado',
       subtitle: 'Vainilla, Caramelo, Tonka, Pralinés',
       desc: 'La sensualidad irresistible del universo gourmand. Notas golosas y licorosas que generan un aura magnética y adictiva.',
@@ -192,19 +214,17 @@ export const FamilyExplorer: React.FC<FamilyExplorerProps> = ({
                     : 'bg-[#0e0e0e] border-stone-800 hover:border-[#C9A84C]/80 hover:bg-[#141414] text-stone-100'
                 }`}
               >
-                <div className={`relative aspect-4/3 rounded-2xl overflow-hidden border bg-gradient-to-br from-stone-800 to-stone-950 ${
-                  isLight ? 'border-stone-200' : 'border-stone-800/80'
+                <div className={`photo-keep relative aspect-4/3 rounded-2xl overflow-hidden border ${
+                  isLight
+                    ? 'border-stone-200 bg-gradient-to-br from-stone-100 to-stone-200'
+                    : 'border-stone-800/80 bg-gradient-to-br from-stone-800 to-stone-950'
                 }`}>
-                  <img
+                  <FamilyPhoto
                     src={getStoredFamilyPhoto(fam.id, fam.image)}
+                    fallback={fam.image}
                     alt={fam.title}
-                    referrerPolicy="no-referrer"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/20" />
-                  <div className="absolute top-3 left-3 w-10 h-10 rounded-xl bg-black/70 backdrop-blur-md flex items-center justify-center text-2xl border border-stone-700 shadow">
-                    {fam.emoji}
-                  </div>
 
                   {/* Poner / Cambiar Foto Button (admin only) */}
                   {isAdmin && (
@@ -221,13 +241,15 @@ export const FamilyExplorer: React.FC<FamilyExplorerProps> = ({
                       <span className="hidden sm:inline">Poner Foto</span>
                     </button>
                   )}
+                </div>
 
-                  <div className="absolute bottom-3 left-3 right-3 flex justify-between items-end z-10">
-                    <div>
-                      <h3 className="text-lg font-bold font-serif-luxury text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">{fam.title}</h3>
-                      <span className="text-[11px] text-[#F0D080] font-semibold block drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]">{count} creaciones</span>
-                    </div>
-                  </div>
+                <div className="space-y-1">
+                  <h3 className={`text-lg font-bold font-serif-luxury ${
+                    isLight ? 'text-[#09090b]' : 'text-stone-100'
+                  }`}>{fam.title}</h3>
+                  <span className={`text-[11px] font-semibold block ${
+                    isLight ? 'text-[#926615]' : 'text-[#F0D080]'
+                  }`}>{count} creaciones</span>
                 </div>
 
                 <div className="space-y-2 flex-1">
@@ -326,7 +348,7 @@ export const FamilyExplorer: React.FC<FamilyExplorerProps> = ({
                   : 'bg-[#181818] text-stone-300 hover:bg-[#222] border-stone-800'
               }`}
             >
-              <span>{f.emoji} {f.title}</span>
+              <span>{f.title}</span>
             </button>
           ))}
           <button
@@ -351,16 +373,13 @@ export const FamilyExplorer: React.FC<FamilyExplorerProps> = ({
         }`}>
           <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             <div className="flex items-start gap-4">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border shrink-0 relative shadow-md group">
-                <img
+              <div className="photo-keep w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border shrink-0 relative shadow-md group">
+                <FamilyPhoto
                   src={getStoredFamilyPhoto(currentFamilyObj.id, currentFamilyObj.image)}
+                  fallback={currentFamilyObj.image}
                   alt={currentFamilyObj.title}
-                  referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-black/40 flex items-center justify-center text-3xl">
-                  {currentFamilyObj.emoji}
-                </div>
                 <button
                   type="button"
                   onClick={() => setEditingFamilyPhoto(currentFamilyObj.id)}

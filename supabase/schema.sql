@@ -88,6 +88,7 @@ CREATE TABLE IF NOT EXISTS public.fragrances (
     sensation TEXT,                                          -- Sensación que transmite (editada desde el panel)
     environment VARCHAR(50),                                 -- 'Día', 'Noche' o 'Indistinto'
     main_accords JSONB DEFAULT '[]'::jsonb,                  -- Acordes visibles (editados desde el panel)
+    appearance JSONB DEFAULT '{}'::jsonb,                    -- Fondo y estilo de la ficha (imagen, velo, desenfoque)
     is_customized BOOLEAN NOT NULL DEFAULT false,            -- Marca las filas editadas desde el panel
     
     -- Arrays desnormalizados indexados con GIN para búsquedas combinadas instantáneas

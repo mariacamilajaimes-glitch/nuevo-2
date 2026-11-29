@@ -116,6 +116,42 @@ const AdminFragranceEditorModalContent: React.FC<
     (currentOverride.environment as any) || fragrance.environment || 'Indistinto'
   );
 
+  // Full fragrance profile (editable from the admin panel)
+  const [gender, setGender] = useState<'Dama' | 'Caballero' | 'Unisex'>(
+    (currentOverride.gender as any) || fragrance.gender || 'Unisex'
+  );
+  const [intensity, setIntensity] = useState<'Suave' | 'Moderada' | 'Intensa' | 'Envolvente'>(
+    (currentOverride.intensity as any) || fragrance.intensity || 'Moderada'
+  );
+  const [sweetness, setSweetness] = useState<'Fresco' | 'Moderado' | 'Muy Dulce' | 'Seco'>(
+    (currentOverride.sweetness as any) || fragrance.sweetness || 'Moderado'
+  );
+  const [skinCompat, setSkinCompat] = useState<
+    'Piel Seca' | 'Piel Grasa' | 'Piel Mixta' | 'Versátil'
+  >((currentOverride.skinCompat as any) || fragrance.skinCompat || 'Versátil');
+  const [ageRange, setAgeRange] = useState<string>(
+    currentOverride.ageRange || fragrance.ageRange || ''
+  );
+  const [personality, setPersonality] = useState<string>(
+    currentOverride.personality || fragrance.personality || ''
+  );
+  const [occasion, setOccasion] = useState<string>(
+    currentOverride.occasion || fragrance.occasion || ''
+  );
+
+  // Background of the fragrance card (ficha completa)
+  const [backgroundImage, setBackgroundImage] = useState<string>(
+    currentOverride.appearance?.backgroundImage || fragrance.appearance?.backgroundImage || ''
+  );
+  const [overlayOpacity, setOverlayOpacity] = useState<number>(
+    currentOverride.appearance?.overlayOpacity ??
+      fragrance.appearance?.overlayOpacity ??
+      82
+  );
+  const [backgroundBlur, setBackgroundBlur] = useState<number>(
+    currentOverride.appearance?.backgroundBlur ?? fragrance.appearance?.backgroundBlur ?? 2
+  );
+
   // Accords editor state - always sorted from highest to lowest percentage
   const initialAccords = (
     currentOverride.mainAccords ||
@@ -161,6 +197,32 @@ const AdminFragranceEditorModalContent: React.FC<
       setPasteNotice(notice);
     } finally {
       setIsProcessing(false);
+    }
+  };
+
+  // Background image for the fragrance card
+  const handleBackgroundFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsProcessing(true);
+    setPasteNotice('Optimizando imagen de fondo...');
+    try {
+      const reader = new FileReader();
+      const raw = await new Promise<string>((resolve, reject) => {
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const compressed = await compressImage(raw, 1600, 1000, 0.82);
+      setBackgroundImage(compressed || raw);
+      setPasteNotice('Fondo de la ficha listo. Guarda los cambios para aplicarlo.');
+    } catch {
+      setPasteNotice('No se pudo procesar la imagen de fondo.');
+    } finally {
+      setIsProcessing(false);
+      e.target.value = '';
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setPasteNotice(null), 4000);
     }
   };
 
@@ -375,6 +437,7 @@ const AdminFragranceEditorModalContent: React.FC<
         family: finalFamily,
         subfamily: finalSubfamily,
         mainCategory: fragranceMainCategory,
+        gender,
         image: finalImg || undefined,
         pyramid: {
           top: parsedTop,
@@ -384,8 +447,19 @@ const AdminFragranceEditorModalContent: React.FC<
         allNotes: allParsedNotes,
         description: description.trim() || undefined,
         sensation: sensation.trim() || undefined,
+        intensity,
+        sweetness,
+        skinCompat,
+        ageRange: ageRange.trim() || undefined,
+        personality: personality.trim() || undefined,
+        occasion: occasion.trim() || undefined,
         environment,
-        mainAccords: sortedAccords
+        mainAccords: sortedAccords,
+        appearance: {
+          backgroundImage: backgroundImage.trim() || undefined,
+          overlayOpacity,
+          backgroundBlur
+        }
       });
 
       const updatedFragrance: CatalogFragrance = {
@@ -396,6 +470,7 @@ const AdminFragranceEditorModalContent: React.FC<
         family: finalFamily,
         subfamily: finalSubfamily,
         mainCategory: fragranceMainCategory,
+        gender,
         image: finalImg || fragrance.image,
         pyramid: {
           top: parsedTop,
@@ -405,8 +480,19 @@ const AdminFragranceEditorModalContent: React.FC<
         allNotes: allParsedNotes,
         description: description.trim() || fragrance.description,
         sensation: sensation.trim() || fragrance.sensation,
+        intensity,
+        sweetness,
+        skinCompat,
+        ageRange: ageRange.trim() || fragrance.ageRange,
+        personality: personality.trim() || fragrance.personality,
+        occasion: occasion.trim() || fragrance.occasion,
         environment,
-        mainAccords: sortedAccords
+        mainAccords: sortedAccords,
+        appearance: {
+          backgroundImage: backgroundImage.trim() || undefined,
+          overlayOpacity,
+          backgroundBlur
+        }
       };
 
       setSaveSuccess(true);
@@ -445,6 +531,16 @@ const AdminFragranceEditorModalContent: React.FC<
         setDescription(fragrance.description);
         setSensation(fragrance.sensation);
         setEnvironment(fragrance.environment);
+        setGender(fragrance.gender || 'Unisex');
+        setIntensity(fragrance.intensity || 'Moderada');
+        setSweetness(fragrance.sweetness || 'Moderado');
+        setSkinCompat(fragrance.skinCompat || 'Versátil');
+        setAgeRange(fragrance.ageRange || '');
+        setPersonality(fragrance.personality || '');
+        setOccasion(fragrance.occasion || '');
+        setBackgroundImage(fragrance.appearance?.backgroundImage || '');
+        setOverlayOpacity(fragrance.appearance?.overlayOpacity ?? 82);
+        setBackgroundBlur(fragrance.appearance?.backgroundBlur ?? 2);
         setAccordsList(computeFragranticaAccords(
           fragrance.family,
           fragrance.allNotes,
@@ -626,7 +722,7 @@ const AdminFragranceEditorModalContent: React.FC<
             </div>
 
             <p className="text-[11px] text-stone-400 leading-relaxed bg-black/40 p-2.5 rounded-xl border border-stone-800/80">
-              💡 <strong className="text-stone-300">Nota:</strong> Fraganza comercializa las fragancias, pero aquí puedes personalizar el nombre, código oficial, la <strong className="text-[#F0D080]">casa creadora</strong> y la <strong className="text-[#F0D080]">familia olfativa</strong>. Todos los cambios se guardan en la base de datos de forma persistente.
+              <strong className="text-stone-300">Nota:</strong> Fraganza comercializa las fragancias, pero aquí puedes personalizar el nombre, código oficial, la <strong className="text-[#F0D080]">casa creadora</strong> y la <strong className="text-[#F0D080]">familia olfativa</strong>. Todos los cambios se guardan en la base de datos de forma persistente.
             </p>
           </div>
 
@@ -660,7 +756,7 @@ const AdminFragranceEditorModalContent: React.FC<
                   </div>
                 )}
                 <span className="absolute bottom-1.5 left-1.5 right-1.5 text-[9px] py-0.5 text-center rounded font-mono bg-black/85 backdrop-blur-sm text-[#F0D080] border border-[#C9A84C]/40 group-hover:bg-[#C9A84C] group-hover:text-stone-950 transition-colors">
-                  🔍 Clic para abrir Google Lens
+                  Clic para abrir Google Lens
                 </span>
               </div>
 
@@ -734,9 +830,206 @@ const AdminFragranceEditorModalContent: React.FC<
                         : 'text-stone-400 hover:text-stone-200'
                     }`}
                   >
-                    {mode === 'Día' ? '☀️ Día' : mode === 'Noche' ? '🌙 Noche' : '✨ Versátil'}
+                    {mode === 'Día' ? 'Día' : mode === 'Noche' ? 'Noche' : 'Versátil'}
                   </button>
                 ))}
+              </div>
+            </div>
+          </div>
+
+          {/* PERFIL COMPLETO DE LA FICHA */}
+          <div className="p-5 rounded-2xl bg-[#141414] border border-stone-800 space-y-4">
+            <label className="text-xs uppercase font-bold tracking-wider text-[#F0D080] flex items-center gap-2">
+              <Tag className="w-4 h-4" />
+              <span>Perfil Completo de la Ficha</span>
+            </label>
+            <p className="text-[11px] text-stone-400">
+              Estos datos aparecen en la ficha del perfume, en el comparador y en el test inteligente.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-[11px] text-stone-300 font-semibold block mb-1">
+                  Género
+                </label>
+                <select
+                  value={gender}
+                  onChange={(e) => setGender(e.target.value as any)}
+                  className="w-full bg-black/70 border border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-100 focus:outline-none focus:border-[#C9A84C]"
+                >
+                  <option value="Dama">Dama</option>
+                  <option value="Caballero">Caballero</option>
+                  <option value="Unisex">Unisex</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-[11px] text-stone-300 font-semibold block mb-1">
+                  Intensidad
+                </label>
+                <select
+                  value={intensity}
+                  onChange={(e) => setIntensity(e.target.value as any)}
+                  className="w-full bg-black/70 border border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-100 focus:outline-none focus:border-[#C9A84C]"
+                >
+                  <option value="Suave">Suave</option>
+                  <option value="Moderada">Moderada</option>
+                  <option value="Intensa">Intensa</option>
+                  <option value="Envolvente">Envolvente</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-[11px] text-stone-300 font-semibold block mb-1">
+                  Dulzor
+                </label>
+                <select
+                  value={sweetness}
+                  onChange={(e) => setSweetness(e.target.value as any)}
+                  className="w-full bg-black/70 border border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-100 focus:outline-none focus:border-[#C9A84C]"
+                >
+                  <option value="Fresco">Fresco</option>
+                  <option value="Moderado">Moderado</option>
+                  <option value="Muy Dulce">Muy Dulce</option>
+                  <option value="Seco">Seco</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-[11px] text-stone-300 font-semibold block mb-1">
+                  Compatibilidad de piel
+                </label>
+                <select
+                  value={skinCompat}
+                  onChange={(e) => setSkinCompat(e.target.value as any)}
+                  className="w-full bg-black/70 border border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-100 focus:outline-none focus:border-[#C9A84C]"
+                >
+                  <option value="Versátil">Versátil</option>
+                  <option value="Piel Seca">Piel Seca</option>
+                  <option value="Piel Grasa">Piel Grasa</option>
+                  <option value="Piel Mixta">Piel Mixta</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-[11px] text-stone-300 font-semibold block mb-1">
+                  Rango de edad
+                </label>
+                <input
+                  type="text"
+                  value={ageRange}
+                  onChange={(e) => setAgeRange(e.target.value)}
+                  placeholder="Ej: 21-30 años"
+                  className="w-full bg-black/70 border border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-100 placeholder-stone-600 focus:outline-none focus:border-[#C9A84C]"
+                />
+              </div>
+
+              <div>
+                <label className="text-[11px] text-stone-300 font-semibold block mb-1">
+                  Personalidad
+                </label>
+                <input
+                  type="text"
+                  value={personality}
+                  onChange={(e) => setPersonality(e.target.value)}
+                  placeholder="Ej: Elegante, magnética y segura"
+                  className="w-full bg-black/70 border border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-100 placeholder-stone-600 focus:outline-none focus:border-[#C9A84C]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-[11px] text-stone-300 font-semibold block mb-1">
+                Ocasión ideal
+              </label>
+              <input
+                type="text"
+                value={occasion}
+                onChange={(e) => setOccasion(e.target.value)}
+                placeholder="Ej: Citas nocturnas, eventos especiales y fiestas"
+                className="w-full bg-black/70 border border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-100 placeholder-stone-600 focus:outline-none focus:border-[#C9A84C]"
+              />
+            </div>
+          </div>
+
+          {/* FONDO DE LA FICHA */}
+          <div className="p-5 rounded-2xl bg-[#141414] border border-stone-800 space-y-4">
+            <label className="text-xs uppercase font-bold tracking-wider text-[#F0D080] flex items-center gap-2">
+              <ImageIcon className="w-4 h-4" />
+              <span>Fondo de la Ficha del Perfume</span>
+            </label>
+            <p className="text-[11px] text-stone-400">
+              La foto se aplica como fondo de la ficha. El velo y el desenfoque mantienen los textos legibles.
+            </p>
+
+            <div className="flex flex-col sm:flex-row gap-3 items-start">
+              <div className="relative shrink-0 w-full sm:w-40 h-24 rounded-xl overflow-hidden border border-stone-700 bg-black/60">
+                {backgroundImage ? (
+                  <img
+                    src={backgroundImage}
+                    alt="Fondo de la ficha"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#C9A84C]/30 via-[#F0D080]/20 to-stone-800">
+                    <ImageIcon className="w-6 h-6 text-[#F0D080]" />
+                  </div>
+                )}
+              </div>
+
+              <div className="flex-1 w-full space-y-2">
+                <input
+                  type="text"
+                  value={backgroundImage}
+                  onChange={(e) => setBackgroundImage(e.target.value)}
+                  placeholder="https://... o sube una imagen de tu dispositivo"
+                  className="w-full bg-black/70 border border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-100 placeholder-stone-600 focus:outline-none focus:border-[#C9A84C]"
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 border border-stone-700 text-[11px] font-semibold text-stone-200 cursor-pointer transition-colors">
+                    <Upload className="w-3.5 h-3.5 text-[#C9A84C]" />
+                    <span>Subir imagen</span>
+                    <input type="file" accept="image/*" onChange={handleBackgroundFile} className="hidden" />
+                  </label>
+                  {backgroundImage && (
+                    <button
+                      type="button"
+                      onClick={() => setBackgroundImage('')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-[11px] font-semibold text-red-300 transition-colors"
+                    >
+                      <X className="w-3 h-3" /> Quitar fondo
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-[11px] text-stone-300 font-semibold block mb-1">
+                  Velo de lectura: {overlayOpacity}%
+                </label>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={overlayOpacity}
+                  onChange={(e) => setOverlayOpacity(Number(e.target.value))}
+                  className="w-full accent-[#C9A84C]"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] text-stone-300 font-semibold block mb-1">
+                  Desenfoque: {backgroundBlur}px
+                </label>
+                <input
+                  type="range"
+                  min={0}
+                  max={20}
+                  value={backgroundBlur}
+                  onChange={(e) => setBackgroundBlur(Number(e.target.value))}
+                  className="w-full accent-[#C9A84C]"
+                />
               </div>
             </div>
           </div>
@@ -980,7 +1273,7 @@ const AdminFragranceEditorModalContent: React.FC<
             <div className="space-y-2 p-3 rounded-xl bg-black/40 border border-stone-800/80">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-bold text-[#F0D080] flex items-center gap-1.5">
-                  <span>🍃 Notas de Salida (Primeros 15 min):</span>
+                  <span>Notas de Salida (Primeros 15 min):</span>
                 </label>
                 <span className="text-[10px] text-stone-500 font-mono">
                   {cleanArray(topNotes).length} notas
@@ -1024,7 +1317,7 @@ const AdminFragranceEditorModalContent: React.FC<
             <div className="space-y-2 p-3 rounded-xl bg-black/40 border border-stone-800/80">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-bold text-rose-300 flex items-center gap-1.5">
-                  <span>🌸 Notas de Corazón (2 a 4 horas):</span>
+                  <span>Notas de Corazón (2 a 4 horas):</span>
                 </label>
                 <span className="text-[10px] text-stone-500 font-mono">
                   {cleanArray(heartNotes).length} notas
@@ -1068,7 +1361,7 @@ const AdminFragranceEditorModalContent: React.FC<
             <div className="space-y-2 p-3 rounded-xl bg-black/40 border border-stone-800/80">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
-                  <span>🪵 Notas de Fondo / Base (Fijación prolongada):</span>
+                  <span>Notas de Fondo / Base (Fijación prolongada):</span>
                 </label>
                 <span className="text-[10px] text-stone-500 font-mono">
                   {cleanArray(baseNotes).length} notas

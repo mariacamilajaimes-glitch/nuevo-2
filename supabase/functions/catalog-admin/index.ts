@@ -123,6 +123,7 @@ const ALLOWED_FIELDS = new Set([
   'sensation',
   'environment',
   'main_accords',
+  'appearance',
   'is_customized'
 ]);
 

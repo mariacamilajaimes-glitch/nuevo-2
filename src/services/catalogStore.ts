@@ -1,4 +1,13 @@
-import { CatalogFragrance, CATALOG, OlfactoryPyramid, MainCategory, sanitizeNotesArray } from '../data/fraganzaCatalog';
+import {
+  CatalogFragrance,
+  CATALOG,
+  OlfactoryPyramid,
+  MainCategory,
+  GenderType,
+  SkinCompatibility,
+  FragranceAppearance,
+  sanitizeNotesArray
+} from '../data/fraganzaCatalog';
 import { idbGet, idbSet, idbDelete } from './dbStorage';
 import { compressImage } from '../utils/imageCompressor';
 import {
@@ -32,6 +41,7 @@ export interface FragranceOverride {
   family?: string;
   subfamily?: string;
   mainCategory?: MainCategory;
+  gender?: GenderType;
   image?: string;
   pyramid?: OlfactoryPyramid;
   allNotes?: string[];
@@ -41,7 +51,11 @@ export interface FragranceOverride {
   intensity?: 'Suave' | 'Moderada' | 'Intensa' | 'Envolvente';
   environment?: 'Día' | 'Noche' | 'Indistinto';
   occasion?: string;
+  personality?: string;
+  ageRange?: string;
+  skinCompat?: SkinCompatibility;
   mainAccords?: AccordItem[];
+  appearance?: FragranceAppearance;
   themeMode?: 'black' | 'white';
   updatedAt?: string;
 }
@@ -208,6 +222,7 @@ function remoteRowToOverride(row: RemoteCustomizedRow): FragranceOverride {
     family: row.family,
     subfamily: row.subfamily,
     mainCategory: row.main_category as MainCategory | undefined,
+    gender: row.gender as GenderType | undefined,
     image: row.image_url || undefined,
     pyramid,
     allNotes,
@@ -217,7 +232,14 @@ function remoteRowToOverride(row: RemoteCustomizedRow): FragranceOverride {
     intensity: row.intensity as FragranceOverride['intensity'],
     environment: row.environment as FragranceOverride['environment'],
     occasion: row.occasion,
+    personality: row.personality,
+    ageRange: row.age_range,
+    skinCompat: row.skin_compat as SkinCompatibility | undefined,
     mainAccords,
+    appearance:
+      row.appearance && typeof row.appearance === 'object'
+        ? (row.appearance as FragranceAppearance)
+        : undefined,
     updatedAt: new Date().toISOString()
   };
 }
@@ -293,6 +315,7 @@ export function getCustomizedCatalog(): CatalogFragrance[] {
       family: override.family || fragrance.family,
       subfamily: override.subfamily || fragrance.subfamily,
       mainCategory: override.mainCategory || fragrance.mainCategory,
+      gender: override.gender || fragrance.gender,
       image: override.image || fragrance.image,
       pyramid: updatedPyramid,
       allNotes: computedAllNotes,
@@ -302,8 +325,12 @@ export function getCustomizedCatalog(): CatalogFragrance[] {
       intensity: (override.intensity as any) || fragrance.intensity,
       environment: (override.environment as any) || fragrance.environment,
       occasion: override.occasion || fragrance.occasion,
+      personality: override.personality || fragrance.personality,
+      ageRange: override.ageRange || fragrance.ageRange,
+      skinCompat: (override.skinCompat as any) || fragrance.skinCompat,
       mainAccords: override.mainAccords ? [...override.mainAccords].sort((a, b) => b.percentage - a.percentage) : undefined,
       themeMode: override.themeMode,
+      appearance: override.appearance || fragrance.appearance,
     };
   });
 }

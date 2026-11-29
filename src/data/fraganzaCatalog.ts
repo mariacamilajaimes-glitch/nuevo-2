@@ -18,6 +18,15 @@ export type IntensityLevel = 'Suave' | 'Moderada' | 'Intensa' | 'Envolvente';
 
 export type SkinCompatibility = 'Piel Seca' | 'Piel Grasa' | 'Piel Mixta' | 'Versátil';
 
+export interface FragranceAppearance {
+  /** Imagen de fondo de la ficha del perfume. */
+  backgroundImage?: string;
+  /** Opacidad del velo sobre la imagen (0–100). */
+  overlayOpacity?: number;
+  /** Desenfoque de la imagen de fondo (0–20 px). */
+  backgroundBlur?: number;
+}
+
 export interface CatalogFragrance {
   id: string;
   idNum: number;
@@ -45,6 +54,7 @@ export interface CatalogFragrance {
   image: string;
   mainAccords?: { name: string; percentage: number; color?: string; textColor?: string }[];
   themeMode?: 'black' | 'white';
+  appearance?: FragranceAppearance;
 }
 
 export function splitCompoundNote(rawNote: string): string[] {

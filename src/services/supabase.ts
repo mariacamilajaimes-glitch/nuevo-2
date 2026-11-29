@@ -207,7 +207,8 @@ export async function fetchCatalogFromSupabase(): Promise<CatalogFragrance[]> {
           occasion: row.occasion || '',
           tags: [row.family, row.gender, row.intensity],
           description: row.description || '',
-          image: row.image_url || ''
+          image: row.image_url || '',
+          appearance: row.appearance && typeof row.appearance === 'object' ? row.appearance : undefined
         }));
       }
     }
@@ -303,6 +304,7 @@ export async function updateFragranceInSupabase(code: string, updates: Record<st
   if (updates.family !== undefined) payload.family = updates.family;
   if (updates.subfamily !== undefined) payload.subfamily = updates.subfamily;
   if (updates.mainCategory !== undefined) payload.main_category = updates.mainCategory;
+  if (updates.gender !== undefined) payload.gender = updates.gender;
   // The Supabase schema uses image_url / top_notes / heart_notes / base_notes.
   if (updates.image !== undefined) payload.image_url = updates.image;
   if (updates.pyramid?.top !== undefined) payload.top_notes = updates.pyramid.top;
@@ -313,9 +315,13 @@ export async function updateFragranceInSupabase(code: string, updates: Record<st
   if (updates.intensity !== undefined) payload.intensity = updates.intensity;
   if (updates.sweetness !== undefined) payload.sweetness = updates.sweetness;
   if (updates.occasion !== undefined) payload.occasion = updates.occasion;
+  if (updates.personality !== undefined) payload.personality = updates.personality;
+  if (updates.ageRange !== undefined) payload.age_range = updates.ageRange;
+  if (updates.skinCompat !== undefined) payload.skin_compat = updates.skinCompat;
   if (updates.sensation !== undefined) payload.sensation = updates.sensation;
   if (updates.environment !== undefined) payload.environment = updates.environment;
   if (updates.mainAccords !== undefined) payload.main_accords = updates.mainAccords;
+  if (updates.appearance !== undefined) payload.appearance = updates.appearance;
   // Marca la fila como personalizada para que el catálogo público la lea.
   payload.is_customized = true;
 
@@ -352,6 +358,7 @@ export async function insertFragranceInSupabase(updates: Record<string, any>): P
     'sensation',
     'environment',
     'main_accords',
+    'appearance',
     'is_customized'
   ]) {
     if (updates[field] !== undefined && updates[field] !== '') payload[field] = updates[field];
@@ -561,6 +568,7 @@ export interface RemoteCustomizedRow {
   family?: string;
   subfamily?: string;
   main_category?: string;
+  gender?: string;
   image_url?: string;
   top_notes?: string[];
   heart_notes?: string[];
@@ -571,8 +579,12 @@ export interface RemoteCustomizedRow {
   intensity?: string;
   sweetness?: string;
   occasion?: string;
+  personality?: string;
+  age_range?: string;
+  skin_compat?: string;
   environment?: string;
   main_accords?: unknown;
+  appearance?: unknown;
 }
 
 export async function fetchCustomizedFragranceRows(): Promise<RemoteCustomizedRow[]> {
@@ -587,6 +599,7 @@ export async function fetchCustomizedFragranceRows(): Promise<RemoteCustomizedRo
       'family',
       'subfamily',
       'main_category',
+      'gender',
       'image_url',
       'top_notes',
       'heart_notes',
@@ -597,8 +610,12 @@ export async function fetchCustomizedFragranceRows(): Promise<RemoteCustomizedRo
       'intensity',
       'sweetness',
       'occasion',
+      'personality',
+      'age_range',
+      'skin_compat',
       'environment',
-      'main_accords'
+      'main_accords',
+      'appearance'
     ].join(',');
 
     const res = await fetch(

@@ -13,6 +13,7 @@ import {
   subscribeQuizConfig
 } from '../services/quizConfigStore';
 import { includesNormalized, normalizeText } from '../utils/textNormalize';
+import { QUIZ_OPTION_IMAGES, getQuizSubfamilyImage } from '../data/quizVisuals';
 import { QuizResultCard } from './QuizResultCard';
 import confetti from 'canvas-confetti';
 import {
@@ -91,6 +92,16 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
   const optionLabel = (questionId: number, optionId: string) =>
     getQuizOptionLabel(quizConfig, questionId, optionId);
   const familySubfamilies = getQuizSubfamilies(quizConfig, familyChoice);
+
+  const optionImage = (questionId: number, optionId: string, custom?: string) =>
+    (custom && custom.trim()) || QUIZ_OPTION_IMAGES[String(questionId)]?.[optionId] || '';
+
+  const quizBackground = quizConfig.appearance?.backgroundImage?.trim() || '';
+  const quizOverlay = Math.min(
+    100,
+    Math.max(0, quizConfig.appearance?.overlayOpacity ?? 78)
+  );
+  const quizBlur = Math.min(20, Math.max(0, quizConfig.appearance?.backgroundBlur ?? 2));
 
   const handleSelectAnswer = (qIndex: number, answer: any) => {
     switch (qIndex) {
@@ -543,11 +554,33 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
       </div>
 
       {/* Main Question Card with Gold Glow */}
-      <div className={`relative rounded-3xl border p-6 md:p-10 shadow-2xl backdrop-blur-xl ${
+      <div className={`relative rounded-3xl border p-6 md:p-10 shadow-2xl backdrop-blur-xl overflow-hidden ${
         isLight
           ? 'bg-white border-stone-200 text-[#09090b] shadow-stone-900/5'
           : 'bg-[#0d0d0d] border-[#C9A84C]/30 text-stone-100 shadow-[#C9A84C]/10'
       }`}>
+        {quizBackground && (
+          <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none">
+            <div
+              className="absolute inset-0 bg-cover bg-center"
+              style={{
+                backgroundImage: `url("${quizBackground}")`,
+                filter: `blur(${quizBlur}px)`,
+                transform: 'scale(1.06)'
+              }}
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                backgroundColor: isLight
+                  ? `rgba(255,255,255,${quizOverlay / 100})`
+                  : `rgba(13,13,13,${quizOverlay / 100})`
+              }}
+            />
+          </div>
+        )}
+
+        <div className="relative z-10">
         {/* Subtle decorative top bar */}
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#A07830] via-[#F0D080] to-[#A07830]" />
 
@@ -599,7 +632,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                   key={opt.id}
                   type="button"
                   onClick={() => handleSelectAnswer(0, opt.id)}
-                  className={`p-6 rounded-2xl text-left border transition-all duration-300 ${
+                  className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 ${
                     targetUser === opt.id
                       ? isLight
                         ? 'bg-amber-100/90 border-[#C9A84C] text-[#09090b] shadow-md ring-1 ring-[#C9A84C]'
@@ -609,13 +642,24 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       : 'bg-[#141414] border-stone-800 text-stone-300 hover:border-[#C9A84C]/40 hover:bg-[#1a1a1a]'
                   }`}
                 >
-                  <div className="flex justify-between items-center mb-2">
-                    <span className={`text-lg font-bold font-serif-luxury ${
-                      isLight ? 'text-[#09090b]' : 'text-stone-100'
-                    }`}>{opt.label}</span>
-                    <ArrowRight className="w-4 h-4 text-[#C9A84C]" />
+                  <div className="relative h-28 w-full overflow-hidden">
+                    <QuizVisual
+                      src={optionImage(0, opt.id, opt.image)}
+                      alt={opt.label}
+                      className="h-full w-full transition-transform duration-500 hover:scale-105"
+                      roundedClassName="rounded-none"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
                   </div>
-                  <p className={`text-xs leading-relaxed ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>{opt.description}</p>
+                  <div className="p-5">
+                    <div className="flex justify-between items-center mb-2">
+                      <span className={`text-lg font-bold font-serif-luxury ${
+                        isLight ? 'text-[#09090b]' : 'text-stone-100'
+                      }`}>{opt.label}</span>
+                      <ArrowRight className="w-4 h-4 text-[#C9A84C]" />
+                    </div>
+                    <p className={`text-xs leading-relaxed ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>{opt.description}</p>
+                  </div>
                 </button>
               ))}
             </div>
@@ -642,7 +686,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                   key={opt.id}
                   type="button"
                   onClick={() => handleSelectAnswer(1, opt.id)}
-                  className={`p-6 rounded-2xl text-left border transition-all duration-300 ${
+                  className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 ${
                     genderChoice === opt.id
                       ? isLight
                         ? 'bg-amber-100/90 border-[#C9A84C] text-[#09090b] shadow-md ring-1 ring-[#C9A84C]'
@@ -652,21 +696,32 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       : 'bg-[#141414] border-stone-800 text-stone-300 hover:border-[#C9A84C]/40 hover:bg-[#1a1a1a]'
                   }`}
                 >
-                  <div className="flex justify-between items-center mb-2">
-                    <span className={`text-lg font-bold font-serif-luxury ${
-                      isLight ? 'text-[#09090b]' : 'text-stone-100'
-                    }`}>{opt.label}</span>
-                    {opt.codeRef && (
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold border ${
-                        isLight
-                          ? 'bg-amber-100 text-[#926615] border-amber-300'
-                          : 'bg-stone-900 text-[#F0D080] border-stone-700'
-                      }`}>
-                        {opt.codeRef}
-                      </span>
-                    )}
+                  <div className="relative h-28 w-full overflow-hidden">
+                    <QuizVisual
+                      src={optionImage(1, opt.id, opt.image)}
+                      alt={opt.label}
+                      className="h-full w-full transition-transform duration-500 hover:scale-105"
+                      roundedClassName="rounded-none"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
                   </div>
-                  <p className={`text-xs leading-relaxed ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>{opt.description}</p>
+                  <div className="p-5">
+                    <div className="flex justify-between items-center mb-2">
+                      <span className={`text-lg font-bold font-serif-luxury ${
+                        isLight ? 'text-[#09090b]' : 'text-stone-100'
+                      }`}>{opt.label}</span>
+                      {opt.codeRef && (
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold border ${
+                          isLight
+                            ? 'bg-amber-100 text-[#926615] border-amber-300'
+                            : 'bg-stone-900 text-[#F0D080] border-stone-700'
+                        }`}>
+                          {opt.codeRef}
+                        </span>
+                      )}
+                    </div>
+                    <p className={`text-xs leading-relaxed ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>{opt.description}</p>
+                  </div>
                 </button>
               ))}
             </div>
@@ -693,7 +748,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                   key={opt.id}
                   type="button"
                   onClick={() => handleSelectAnswer(2, opt.id)}
-                  className={`p-5 rounded-2xl text-center border transition-all duration-300 ${
+                  className={`p-0 overflow-hidden rounded-2xl text-center border transition-all duration-300 ${
                     ageRange === opt.id
                       ? isLight
                         ? 'bg-amber-100/90 border-[#C9A84C] text-[#09090b] shadow-md ring-1 ring-[#C9A84C]'
@@ -703,10 +758,21 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       : 'bg-[#141414] border-stone-800 text-stone-300 hover:border-[#C9A84C]/40 hover:bg-[#1a1a1a]'
                   }`}
                 >
-                  <p className={`font-serif-luxury font-bold text-base mb-1 ${
-                    isLight ? 'text-[#09090b]' : 'text-stone-100'
-                  }`}>{opt.label}</p>
-                  <p className={`text-[11px] ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>{opt.description}</p>
+                  <div className="relative h-24 w-full overflow-hidden">
+                    <QuizVisual
+                      src={optionImage(2, opt.id, opt.image)}
+                      alt={opt.label}
+                      className="h-full w-full transition-transform duration-500 hover:scale-105"
+                      roundedClassName="rounded-none"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+                  </div>
+                  <div className="p-4">
+                    <p className={`font-serif-luxury font-bold text-base mb-1 ${
+                      isLight ? 'text-[#09090b]' : 'text-stone-100'
+                    }`}>{opt.label}</p>
+                    <p className={`text-[11px] ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>{opt.description}</p>
+                  </div>
                 </button>
               ))}
             </div>
@@ -733,7 +799,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => handleSelectAnswer(3, item.id)}
-                  className={`p-5 rounded-2xl text-left border transition-all duration-300 ${
+                  className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 ${
                     skinType === item.id
                       ? isLight
                         ? 'bg-amber-100/90 border-[#C9A84C] text-[#09090b] shadow-md ring-1 ring-[#C9A84C]'
@@ -743,13 +809,23 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       : 'bg-[#141414] border-stone-800 text-stone-300 hover:border-[#C9A84C]/40 hover:bg-[#1a1a1a]'
                   }`}
                 >
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span className="text-xl">{item.icon}</span>
-                    <span className={`font-serif-luxury font-bold text-base ${
-                      isLight ? 'text-[#09090b]' : 'text-stone-100'
-                    }`}>{item.label}</span>
+                  <div className="relative h-32 w-full overflow-hidden">
+                    <QuizVisual
+                      src={optionImage(3, item.id, item.image)}
+                      alt={item.label}
+                      className="h-full w-full transition-transform duration-500 hover:scale-105"
+                      roundedClassName="rounded-none"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
                   </div>
-                  <p className={`text-xs leading-relaxed ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>{item.description}</p>
+                  <div className="p-5">
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className={`font-serif-luxury font-bold text-base ${
+                        isLight ? 'text-[#09090b]' : 'text-stone-100'
+                      }`}>{item.label}</span>
+                    </div>
+                    <p className={`text-xs leading-relaxed ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>{item.description}</p>
+                  </div>
                 </button>
               ))}
             </div>
@@ -776,7 +852,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                   key={opt.id}
                   type="button"
                   onClick={() => handleSelectAnswer(4, opt.id)}
-                  className={`p-6 rounded-2xl text-left border transition-all duration-300 ${
+                  className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 ${
                     intensityChoice === opt.id
                       ? isLight
                         ? 'bg-amber-100/90 border-[#C9A84C] text-[#09090b] shadow-md ring-1 ring-[#C9A84C]'
@@ -786,13 +862,23 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       : 'bg-[#141414] border-stone-800 text-stone-300 hover:border-[#C9A84C]/40 hover:bg-[#1a1a1a]'
                   }`}
                 >
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="text-2xl">{opt.icon}</span>
-                    <span className={`font-serif-luxury font-bold text-base ${
-                      isLight ? 'text-[#09090b]' : 'text-stone-100'
-                    }`}>{opt.label}</span>
+                  <div className="relative h-28 w-full overflow-hidden">
+                    <QuizVisual
+                      src={optionImage(4, opt.id, opt.image)}
+                      alt={opt.label}
+                      className="h-full w-full transition-transform duration-500 hover:scale-105"
+                      roundedClassName="rounded-none"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
                   </div>
-                  <p className={`text-xs leading-relaxed ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>{opt.description}</p>
+                  <div className="p-5">
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className={`font-serif-luxury font-bold text-base ${
+                        isLight ? 'text-[#09090b]' : 'text-stone-100'
+                      }`}>{opt.label}</span>
+                    </div>
+                    <p className={`text-xs leading-relaxed ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>{opt.description}</p>
+                  </div>
                 </button>
               ))}
             </div>
@@ -819,7 +905,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                   key={fam.id}
                   type="button"
                   onClick={() => handleSelectAnswer(5, fam.id as MainCategory)}
-                  className={`p-6 rounded-2xl text-left border transition-all duration-300 ${
+                  className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 ${
                     familyChoice === fam.id
                       ? isLight
                         ? 'bg-amber-100/90 border-[#C9A84C] text-[#09090b] shadow-md ring-1 ring-[#C9A84C]'
@@ -829,13 +915,23 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       : 'bg-[#141414] border-stone-800 text-stone-300 hover:border-[#C9A84C]/40 hover:bg-[#1a1a1a]'
                   }`}
                 >
-                  <div className="flex items-center gap-3 mb-2">
-                    <span className="text-2xl">{fam.icon}</span>
-                    <span className={`font-serif-luxury font-bold text-lg ${
-                      isLight ? 'text-[#09090b]' : 'text-stone-100'
-                    }`}>{fam.label}</span>
+                  <div className="relative h-32 w-full overflow-hidden">
+                    <QuizVisual
+                      src={optionImage(5, fam.id, fam.image)}
+                      alt={fam.label}
+                      className="h-full w-full transition-transform duration-500 hover:scale-105"
+                      roundedClassName="rounded-none"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
                   </div>
-                  <p className={`text-xs leading-relaxed ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>{fam.description}</p>
+                  <div className="p-5">
+                    <div className="flex items-center gap-3 mb-2">
+                      <span className={`font-serif-luxury font-bold text-lg ${
+                        isLight ? 'text-[#09090b]' : 'text-stone-100'
+                      }`}>{fam.label}</span>
+                    </div>
+                    <p className={`text-xs leading-relaxed ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>{fam.description}</p>
+                  </div>
                 </button>
               ))}
             </div>
@@ -911,7 +1007,12 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                     >
                       <div className="flex items-start justify-between w-full gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="text-2xl">{sub.icon}</span>
+                          <QuizVisual
+                            src={sub.image || getQuizSubfamilyImage(sub.notesSample)}
+                            alt={sub.label}
+                            className="w-10 h-10 shrink-0"
+                            roundedClassName="rounded-xl"
+                          />
                           <div>
                             <span className={`text-sm font-bold block transition-colors ${
                               isLight
@@ -1008,7 +1109,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                   key={opt.id}
                   type="button"
                   onClick={() => handleSelectAnswer(7, opt.id)}
-                  className={`p-5 rounded-2xl text-left border transition-all duration-300 flex flex-col justify-between space-y-2 group cursor-pointer ${
+                  className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 flex flex-col group cursor-pointer ${
                     personalityChoice === opt.id
                       ? isLight
                         ? 'bg-amber-100/90 border-[#C9A84C] text-[#09090b] shadow-md ring-1 ring-[#C9A84C]'
@@ -1018,8 +1119,16 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       : 'bg-[#141414] border-stone-800 text-stone-300 hover:border-[#C9A84C]/40 hover:bg-[#1a1a1a]'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-2xl">{opt.icon}</span>
+                  <div className="relative h-24 w-full overflow-hidden">
+                    <QuizVisual
+                      src={optionImage(7, opt.id, opt.image)}
+                      alt={opt.label}
+                      className="h-full w-full transition-transform duration-500 group-hover:scale-105"
+                      roundedClassName="rounded-none"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+                  </div>
+                  <div className="p-4 space-y-2">
                     <p className={`font-serif-luxury font-bold text-sm transition-colors ${
                       isLight
                         ? 'text-[#09090b] group-hover:text-[#926615]'
@@ -1027,12 +1136,12 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                     }`}>
                       {opt.label}
                     </p>
+                    <p className={`text-[11px] leading-relaxed ${
+                      isLight ? 'text-stone-600' : 'text-stone-400'
+                    }`}>
+                      {opt.description}
+                    </p>
                   </div>
-                  <p className={`text-[11px] leading-relaxed ${
-                    isLight ? 'text-stone-600' : 'text-stone-400'
-                  }`}>
-                    {opt.description}
-                  </p>
                 </button>
               ))}
             </div>
@@ -1059,7 +1168,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                   key={opt.id}
                   type="button"
                   onClick={() => handleSelectAnswer(8, opt.id)}
-                  className={`p-5 rounded-2xl text-left border transition-all duration-300 ${
+                  className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 ${
                     exclusionChoice === opt.id
                       ? isLight
                         ? 'bg-amber-100/90 border-[#C9A84C] text-[#09090b] shadow-md ring-1 ring-[#C9A84C]'
@@ -1069,10 +1178,21 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       : 'bg-[#141414] border-stone-800 text-stone-300 hover:border-[#C9A84C]/40 hover:bg-[#1a1a1a]'
                   }`}
                 >
-                  <p className={`font-serif-luxury font-bold text-sm mb-1 ${
-                    isLight ? 'text-[#09090b]' : 'text-stone-100'
-                  }`}>{opt.label}</p>
-                  <p className={`text-[11px] ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>{opt.description}</p>
+                  <div className="relative h-20 w-full overflow-hidden">
+                    <QuizVisual
+                      src={optionImage(8, opt.id, opt.image)}
+                      alt={opt.label}
+                      className="h-full w-full transition-transform duration-500 hover:scale-105"
+                      roundedClassName="rounded-none"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+                  </div>
+                  <div className="p-4">
+                    <p className={`font-serif-luxury font-bold text-sm mb-1 ${
+                      isLight ? 'text-[#09090b]' : 'text-stone-100'
+                    }`}>{opt.label}</p>
+                    <p className={`text-[11px] ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>{opt.description}</p>
+                  </div>
                 </button>
               ))}
             </div>
@@ -1099,7 +1219,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => handleSelectAnswer(9, item.id)}
-                  className={`p-6 rounded-2xl text-left border transition-all duration-300 ${
+                  className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 ${
                     occasionChoice === item.id
                       ? isLight
                         ? 'bg-amber-100/90 border-[#C9A84C] text-[#09090b] shadow-md ring-1 ring-[#C9A84C]'
@@ -1109,15 +1229,25 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       : 'bg-[#141414] border-stone-800 text-stone-300 hover:border-[#C9A84C]/40 hover:bg-[#1a1a1a]'
                   }`}
                 >
-                  <div className="flex items-center gap-3 mb-2">
-                    <span className="text-2xl">{item.icon}</span>
-                    <span className={`font-serif-luxury font-bold text-lg ${
-                      isLight ? 'text-[#09090b]' : 'text-stone-100'
-                    }`}>{item.label}</span>
+                  <div className="relative h-32 w-full overflow-hidden">
+                    <QuizVisual
+                      src={optionImage(9, item.id, item.image)}
+                      alt={item.label}
+                      className="h-full w-full transition-transform duration-500 hover:scale-105"
+                      roundedClassName="rounded-none"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
                   </div>
-                  <p className={`text-xs italic leading-relaxed ${
-                    isLight ? 'text-stone-600' : 'text-stone-400'
-                  }`}>{item.description}</p>
+                  <div className="p-5">
+                    <div className="flex items-center gap-3 mb-2">
+                      <span className={`font-serif-luxury font-bold text-lg ${
+                        isLight ? 'text-[#09090b]' : 'text-stone-100'
+                      }`}>{item.label}</span>
+                    </div>
+                    <p className={`text-xs italic leading-relaxed ${
+                      isLight ? 'text-stone-600' : 'text-stone-400'
+                    }`}>{item.description}</p>
+                  </div>
                 </button>
               ))}
             </div>
@@ -1146,7 +1276,39 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
             </span>
           </div>
         )}
+        </div>
       </div>
     </div>
+  );
+};
+
+/** Imagen de una opción con respaldo elegante si la URL falla. */
+const QuizVisual: React.FC<{
+  src?: string;
+  alt: string;
+  className?: string;
+  roundedClassName?: string;
+}> = ({ src, alt, className = '', roundedClassName = 'rounded-xl' }) => {
+  const [failed, setFailed] = useState(false);
+
+  if (!src || failed) {
+    return (
+      <div
+        className={`flex items-center justify-center bg-gradient-to-br from-[#C9A84C]/35 via-[#F0D080]/25 to-stone-200/40 ${roundedClassName} ${className}`}
+        aria-hidden="true"
+      >
+        <Sparkles className="w-7 h-7 text-[#A07830]" />
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className={`object-cover ${roundedClassName} ${className}`}
+    />
   );
 };

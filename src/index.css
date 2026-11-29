@@ -94,31 +94,49 @@
 .theme-light [class*="bg-gradient-to-"][class*="from-stone-950"],
 .theme-light [class*="bg-gradient-to-"][class*="from-\[\#1e1708\]"],
 .theme-light [class*="bg-gradient-to-"][class*="from-\[\#0d0d0d\]"],
-.theme-light [class*="bg-gradient-to-"][class*="from-black"],
-.theme-light [class*="bg-gradient-to-"][class*="to-black"],
 .theme-light [class*="bg-gradient-to-"][class*="to-\[\#121212\]"] {
   background-image: none !important;
   background-color: #ffffff !important;
 }
+
+/* Los degradados negros suelen ser velos sobre fotos: en modo día deben
+   seguir oscureciendo la imagen para que el texto sea legible y la foto no
+   desaparezca bajo un recuadro blanco. */
 
 /* Remove bottom black fade overlay on bottle photos in light mode */
 .theme-light .from-black.via-transparent.to-transparent {
   display: none !important;
 }
 
-/* Bottle image containers in white mode: pure white background + mix-blend-multiply so only the bottle is visible */
-.theme-light img[src*="aistudio"],
-.theme-light img[src*="fraganza"],
-.theme-light img[src*="unsplash"],
+/* Solo las fotos de frascos con fondo recortado se funden con el blanco.
+   Las fotos de familias, notas y del test conservan sus colores reales
+   aunque sean muy claras. */
 .theme-light .perfume-bottle-img,
-.theme-light img[alt*="Perfume"],
-.theme-light img[alt*="Fragancia"],
-.theme-light img[alt*="Nitro"],
-.theme-light img[alt*="Dior"],
-.theme-light img[alt*="Sauvage"],
-.theme-light img[alt*="Aventus"],
-.theme-light img[alt*="Creed"] {
+.theme-light .bottle-container img {
   mix-blend-mode: multiply !important;
+}
+
+/* Cualquier imagen marcada como foto debe verse siempre con su color real. */
+.theme-light .photo-keep,
+.theme-light .photo-keep img {
+  mix-blend-mode: normal !important;
+  background-color: transparent !important;
+}
+
+/* Texto que va encima de una foto: siempre blanco/dorado claro para que se
+   lea sobre el velo oscuro, incluso en modo día. */
+.theme-light .photo-keep h1,
+.theme-light .photo-keep h2,
+.theme-light .photo-keep h3,
+.theme-light .photo-keep h4,
+.theme-light .photo-keep .text-white {
+  color: #ffffff !important;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+}
+
+.theme-light .photo-keep .text-\[\#F0D080\],
+.theme-light .photo-keep .text-\[\#C9A84C\] {
+  color: #F0D080 !important;
 }
 
 .theme-light .perfume-photo-card,

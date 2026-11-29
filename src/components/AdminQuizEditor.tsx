@@ -1,18 +1,22 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MainCategory } from '../data/fraganzaCatalog';
 import {
+  QuizAppearance,
   QuizConfig,
   QuizQuestion,
   QuizSubfamily,
+  DEFAULT_QUIZ_APPEARANCE,
   getDefaultQuizConfig,
   normalizeQuizConfig
 } from '../data/quizConfig';
+import { QUIZ_OPTION_IMAGES, getQuizSubfamilyImage } from '../data/quizVisuals';
 import {
   getCachedQuizConfig,
   loadQuizConfig,
   resetQuizConfig,
   saveQuizConfig
 } from '../services/quizConfigStore';
+import { compressImage } from '../utils/imageCompressor';
 import {
   Save,
   RotateCcw,
@@ -23,7 +27,10 @@ import {
   Loader2,
   CheckCircle2,
   AlertCircle,
-  ListChecks
+  ListChecks,
+  Image as ImageIcon,
+  Upload,
+  X
 } from 'lucide-react';
 
 const FAMILIES: MainCategory[] = [
@@ -86,7 +93,13 @@ export const AdminQuizEditor: React.FC = () => {
   const updateOption = (
     questionId: number,
     optionId: string,
-    patch: { label?: string; description?: string; icon?: string; codeRef?: string }
+    patch: {
+      label?: string;
+      description?: string;
+      icon?: string;
+      image?: string;
+      codeRef?: string;
+    }
   ) => {
     setConfig((prev) => ({
       ...prev,
@@ -100,6 +113,18 @@ export const AdminQuizEditor: React.FC = () => {
             }
           : question
       )
+    }));
+    setStatus(null);
+  };
+
+  const updateAppearance = (patch: Partial<QuizAppearance>) => {
+    setConfig((prev) => ({
+      ...prev,
+      appearance: {
+        ...DEFAULT_QUIZ_APPEARANCE,
+        ...(prev.appearance || {}),
+        ...patch
+      }
     }));
     setStatus(null);
   };
@@ -204,6 +229,55 @@ export const AdminQuizEditor: React.FC = () => {
           Supabase y se aplican a todo el mundo. Los identificadores internos se conservan para que
           el algoritmo siga acertando.
         </p>
+      </div>
+
+      <div className="p-4 rounded-2xl bg-[#121212] border border-stone-800 space-y-3">
+        <div className="flex items-center gap-2">
+          <ImageIcon className="w-4 h-4 text-[#F0D080]" />
+          <h5 className="text-xs font-bold text-stone-100 uppercase tracking-wider">
+            Fondo del Test
+          </h5>
+        </div>
+        <p className="text-[11px] text-stone-400">
+          Sube una foto o pega una URL para el fondo de la tarjeta del test. El velo y el desenfoque
+          mantienen los textos legibles.
+        </p>
+
+        <ImageField
+          label="Imagen de fondo"
+          value={config.appearance?.backgroundImage || ''}
+          onChange={(value) => updateAppearance({ backgroundImage: value })}
+          aspect="wide"
+        />
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className={labelClass}>
+              Velo de lectura: {config.appearance?.overlayOpacity ?? 78}%
+            </label>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={config.appearance?.overlayOpacity ?? 78}
+              onChange={(e) => updateAppearance({ overlayOpacity: Number(e.target.value) })}
+              className="w-full accent-[#C9A84C]"
+            />
+          </div>
+          <div>
+            <label className={labelClass}>
+              Desenfoque: {config.appearance?.backgroundBlur ?? 2}px
+            </label>
+            <input
+              type="range"
+              min={0}
+              max={20}
+              value={config.appearance?.backgroundBlur ?? 2}
+              onChange={(e) => updateAppearance({ backgroundBlur: Number(e.target.value) })}
+              className="w-full accent-[#C9A84C]"
+            />
+          </div>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -364,16 +438,7 @@ export const AdminQuizEditor: React.FC = () => {
                             className="p-3 rounded-xl bg-stone-900/60 border border-stone-800 space-y-2"
                           >
                             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                              <div className="sm:col-span-2">
-                                <label className={labelClass}>Icono</label>
-                                <input
-                                  type="text"
-                                  value={sub.icon}
-                                  onChange={(e) => updateSubfamily(index, { icon: e.target.value })}
-                                  className={inputClass}
-                                />
-                              </div>
-                              <div className="sm:col-span-5">
+                              <div className="sm:col-span-6">
                                 <label className={labelClass}>Acorde</label>
                                 <input
                                   type="text"
@@ -382,7 +447,7 @@ export const AdminQuizEditor: React.FC = () => {
                                   className={inputClass}
                                 />
                               </div>
-                              <div className="sm:col-span-5">
+                              <div className="sm:col-span-6">
                                 <label className={labelClass}>Grupo</label>
                                 <input
                                   type="text"
@@ -403,6 +468,12 @@ export const AdminQuizEditor: React.FC = () => {
                                 className={inputClass}
                               />
                             </div>
+                            <ImageField
+                              label="Imagen del acorde"
+                              value={sub.image || ''}
+                              fallback={getQuizSubfamilyImage(sub.notesSample)}
+                              onChange={(value) => updateSubfamily(index, { image: value })}
+                            />
                             <div>
                               <label className={labelClass}>
                                 Notas que lo activan (separadas por coma)
@@ -444,19 +515,6 @@ export const AdminQuizEditor: React.FC = () => {
                             key={option.id}
                             className="p-3 rounded-xl bg-stone-900/60 border border-stone-800 grid grid-cols-1 sm:grid-cols-12 gap-2"
                           >
-                            {(option.icon !== undefined || question.id === 3) && (
-                              <div className="sm:col-span-2">
-                                <label className={labelClass}>Icono</label>
-                                <input
-                                  type="text"
-                                  value={option.icon || ''}
-                                  onChange={(e) =>
-                                    updateOption(question.id, option.id, { icon: e.target.value })
-                                  }
-                                  className={inputClass}
-                                />
-                              </div>
-                            )}
                             {option.codeRef !== undefined && (
                               <div className="sm:col-span-2">
                                 <label className={labelClass}>Código</label>
@@ -472,7 +530,7 @@ export const AdminQuizEditor: React.FC = () => {
                                 />
                               </div>
                             )}
-                            <div className={option.codeRef !== undefined ? 'sm:col-span-8' : 'sm:col-span-10'}>
+                            <div className={option.codeRef !== undefined ? 'sm:col-span-10' : 'sm:col-span-12'}>
                               <label className={labelClass}>Etiqueta</label>
                               <input
                                 type="text"
@@ -496,6 +554,16 @@ export const AdminQuizEditor: React.FC = () => {
                                 className={inputClass}
                               />
                             </div>
+                            <div className="sm:col-span-12">
+                              <ImageField
+                                label="Imagen de la opción"
+                                value={option.image || ''}
+                                fallback={QUIZ_OPTION_IMAGES[String(question.id)]?.[option.id]}
+                                onChange={(value) =>
+                                  updateOption(question.id, option.id, { image: value })
+                                }
+                              />
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -510,6 +578,111 @@ export const AdminQuizEditor: React.FC = () => {
             </div>
           );
         })}
+      </div>
+    </div>
+  );
+};
+
+/** Campo de imagen con vista previa, URL y subida desde el dispositivo. */
+const ImageField: React.FC<{
+  label: string;
+  value: string;
+  fallback?: string;
+  onChange: (value: string) => void;
+  aspect?: 'wide' | 'square';
+}> = ({ label, value, fallback, onChange, aspect = 'wide' }) => {
+  const [failed, setFailed] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const preview = (value || fallback || '').trim();
+
+  const handleFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setIsUploading(true);
+    try {
+      const reader = new FileReader();
+      const raw = await new Promise<string>((resolve, reject) => {
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const optimized = await compressImage(
+        raw,
+        aspect === 'wide' ? 1200 : 800,
+        aspect === 'wide' ? 800 : 800,
+        0.82
+      );
+      onChange(optimized || raw);
+      setFailed(false);
+    } catch {
+      // Si falla la optimización, conservamos la imagen original.
+    } finally {
+      setIsUploading(false);
+      event.target.value = '';
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      <label className={labelClass}>{label}</label>
+      <div className="flex flex-col sm:flex-row gap-3 items-start">
+        <div
+          className={`relative shrink-0 overflow-hidden rounded-xl border border-stone-700 bg-black/60 ${
+            aspect === 'wide' ? 'w-full sm:w-40 h-24' : 'w-24 h-24'
+          }`}
+        >
+          {preview && !failed ? (
+            <img
+              src={preview}
+              alt={label}
+              loading="lazy"
+              onError={() => setFailed(true)}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#C9A84C]/30 via-[#F0D080]/20 to-stone-800">
+              <ImageIcon className="w-6 h-6 text-[#F0D080]" />
+            </div>
+          )}
+        </div>
+
+        <div className="flex-1 w-full space-y-2">
+          <input
+            type="text"
+            value={value}
+            onChange={(e) => {
+              onChange(e.target.value);
+              setFailed(false);
+            }}
+            placeholder="https://... o ./assets/..."
+            className={inputClass}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 border border-stone-700 text-[11px] font-semibold text-stone-200 cursor-pointer transition-colors">
+              {isUploading ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#C9A84C]" />
+              ) : (
+                <Upload className="w-3.5 h-3.5 text-[#C9A84C]" />
+              )}
+              <span>{isUploading ? 'Optimizando…' : 'Subir imagen'}</span>
+              <input type="file" accept="image/*" onChange={handleFile} className="hidden" />
+            </label>
+            {value && (
+              <button
+                type="button"
+                onClick={() => onChange('')}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-[11px] font-semibold text-red-300 transition-colors"
+              >
+                <X className="w-3 h-3" /> Quitar imagen
+              </button>
+            )}
+          </div>
+          {!value && fallback && (
+            <p className="text-[10px] text-stone-500">
+              Se está usando la imagen predeterminada. Sube o pega otra para reemplazarla.
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );

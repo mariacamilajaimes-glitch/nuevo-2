@@ -193,7 +193,7 @@ export const FragranceComparator: React.FC<FragranceComparatorProps> = ({
               Afinidad Olfativa: <span className="text-[#F0D080]">{similarityScore}% de Coincidencia</span>
             </h4>
             <p className="text-xs text-stone-400 mt-0.5">
-              Comparten <strong className="text-stone-200">{sharedNotes.length} ingredientes en común</strong> (resaltados con brillo dorado ✨).
+              Comparten <strong className="text-stone-200">{sharedNotes.length} ingredientes en común</strong> (resaltados con brillo dorado).
             </p>
           </div>
         </div>
@@ -205,7 +205,7 @@ export const FragranceComparator: React.FC<FragranceComparatorProps> = ({
                 key={n}
                 className="text-[10px] px-2 py-0.5 rounded-md bg-[#C9A84C]/20 border border-[#C9A84C]/50 text-[#F0D080] font-bold"
               >
-                ✨ {n}
+                {n}
               </span>
             ))}
           </div>

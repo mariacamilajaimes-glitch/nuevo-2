@@ -15,8 +15,20 @@ export interface QuizOption {
   id: string;
   label: string;
   description: string;
+  /** @deprecated Se conserva como respaldo para configuraciones antiguas. */
   icon?: string;
+  /** Imagen representativa de la opción (foto, URL o data URI). */
+  image?: string;
   codeRef?: string;
+}
+
+export interface QuizAppearance {
+  /** Imagen de fondo del test. */
+  backgroundImage?: string;
+  /** Opacidad del velo sobre la imagen (0–100). */
+  overlayOpacity?: number;
+  /** Desenfoque de la imagen de fondo (0–20 px). */
+  backgroundBlur?: number;
 }
 
 export interface QuizQuestion {
@@ -32,7 +44,10 @@ export interface QuizSubfamily {
   /** Valor interno que usa el algoritmo. No se edita desde el panel. */
   id: string;
   label: string;
+  /** @deprecated Se conserva como respaldo para configuraciones antiguas. */
   icon: string;
+  /** Imagen representativa del acorde. */
+  image?: string;
   subgroup: string;
   notesSample: string[];
   desc: string;
@@ -42,6 +57,7 @@ export interface QuizConfig {
   version: number;
   questions: QuizQuestion[];
   subfamilies: Record<MainCategory, QuizSubfamily[]>;
+  appearance?: QuizAppearance;
 }
 
 export const QUIZ_CONFIG_VERSION = 1;
@@ -382,10 +398,17 @@ const DEFAULT_QUESTIONS: QuizQuestion[] = [
   }
 ];
 
+export const DEFAULT_QUIZ_APPEARANCE: QuizAppearance = {
+  backgroundImage: '',
+  overlayOpacity: 78,
+  backgroundBlur: 2
+};
+
 export const DEFAULT_QUIZ_CONFIG: QuizConfig = {
   version: QUIZ_CONFIG_VERSION,
   questions: DEFAULT_QUESTIONS,
-  subfamilies: EXPANDED_SUBFAMILIES_FOR_QUIZ
+  subfamilies: EXPANDED_SUBFAMILIES_FOR_QUIZ,
+  appearance: { ...DEFAULT_QUIZ_APPEARANCE }
 };
 
 export function cloneQuizConfig(config: QuizConfig): QuizConfig {
@@ -468,6 +491,10 @@ export function normalizeQuizConfig(raw: unknown): QuizConfig {
           typeof incomingOption.icon === 'string' && incomingOption.icon.trim()
             ? incomingOption.icon
             : defaultOption.icon,
+        image:
+          typeof incomingOption.image === 'string' && incomingOption.image.trim()
+            ? incomingOption.image
+            : defaultOption.image,
         codeRef:
           typeof incomingOption.codeRef === 'string' && incomingOption.codeRef.trim()
             ? incomingOption.codeRef
@@ -514,6 +541,7 @@ export function normalizeQuizConfig(raw: unknown): QuizConfig {
               ? item.label
               : 'Acorde sin nombre',
           icon: typeof item.icon === 'string' ? item.icon : '✨',
+          image: typeof item.image === 'string' ? item.image : undefined,
           subgroup: typeof item.subgroup === 'string' ? item.subgroup : 'Acordes',
           notesSample: Array.isArray(item.notesSample)
             ? item.notesSample.filter((note): note is string => typeof note === 'string')
@@ -524,9 +552,32 @@ export function normalizeQuizConfig(raw: unknown): QuizConfig {
     });
   }
 
+  const incomingAppearance =
+    candidate.appearance && typeof candidate.appearance === 'object'
+      ? candidate.appearance
+      : {};
+
+  const appearance: QuizAppearance = {
+    backgroundImage:
+      typeof incomingAppearance.backgroundImage === 'string'
+        ? incomingAppearance.backgroundImage
+        : DEFAULT_QUIZ_APPEARANCE.backgroundImage,
+    overlayOpacity:
+      typeof incomingAppearance.overlayOpacity === 'number' &&
+      Number.isFinite(incomingAppearance.overlayOpacity)
+        ? Math.min(100, Math.max(0, incomingAppearance.overlayOpacity))
+        : DEFAULT_QUIZ_APPEARANCE.overlayOpacity,
+    backgroundBlur:
+      typeof incomingAppearance.backgroundBlur === 'number' &&
+      Number.isFinite(incomingAppearance.backgroundBlur)
+        ? Math.min(20, Math.max(0, incomingAppearance.backgroundBlur))
+        : DEFAULT_QUIZ_APPEARANCE.backgroundBlur
+  };
+
   return {
     version: QUIZ_CONFIG_VERSION,
     questions,
-    subfamilies
+    subfamilies,
+    appearance
   };
 }
