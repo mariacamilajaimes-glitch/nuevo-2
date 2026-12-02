@@ -103,6 +103,14 @@ export default function App() {
     });
   };
 
+  const goToQuiz = () => {
+    setActiveLine('perfumes');
+    setActiveTab('quiz');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   // Favorites state persisted in localStorage
   const [favorites, setFavorites] = useState<string[]>(() => {
     try {
@@ -793,6 +801,7 @@ export default function App() {
             theme={theme}
             isAdmin={isAdmin}
             onRequireAdminAuth={() => setIsAdminModalOpen(true)}
+            onGoToQuiz={goToQuiz}
           />
         )}
 
@@ -802,6 +811,7 @@ export default function App() {
             theme={theme}
             isAdmin={isAdmin}
             onRequireAdminAuth={() => setIsAdminModalOpen(true)}
+            onGoToQuiz={goToQuiz}
           />
         )}
 
@@ -811,6 +821,7 @@ export default function App() {
             theme={theme}
             isAdmin={isAdmin}
             onRequireAdminAuth={() => setIsAdminModalOpen(true)}
+            onGoToQuiz={goToQuiz}
           />
         )}
 

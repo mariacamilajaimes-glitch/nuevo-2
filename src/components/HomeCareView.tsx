@@ -18,6 +18,7 @@ interface HomeCareViewProps {
   theme?: 'light' | 'dark';
   isAdmin?: boolean;
   onRequireAdminAuth?: () => void;
+  onGoToQuiz?: () => void;
 }
 
 const ATELIER_LINE: Record<string, 'perfume' | 'diffuser' | 'ambient' | 'essence'> = {
@@ -30,7 +31,8 @@ export const HomeCareView: React.FC<HomeCareViewProps> = ({
   line,
   theme = 'dark',
   isAdmin = false,
-  onRequireAdminAuth
+  onRequireAdminAuth,
+  onGoToQuiz
 }) => {
   const isLight = theme === 'light';
   const meta = HOME_CARE_LINES.find((item) => item.id === line);
@@ -89,7 +91,7 @@ export const HomeCareView: React.FC<HomeCareViewProps> = ({
   return (
     <div className="space-y-12">
       {atelierLine && (
-        <AtelierBuilder line={atelierLine} theme={theme} />
+        <AtelierBuilder line={atelierLine} theme={theme} onGoToQuiz={onGoToQuiz} />
       )}
 
       <section className="space-y-5">
