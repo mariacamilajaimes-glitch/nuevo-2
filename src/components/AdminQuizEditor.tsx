@@ -5,6 +5,8 @@ import {
   QuizConfig,
   QuizQuestion,
   QuizSubfamily,
+  QuizImageShape,
+  QuizImagePosition,
   DEFAULT_QUIZ_APPEARANCE,
   getDefaultQuizConfig,
   normalizeQuizConfig
@@ -98,6 +100,9 @@ export const AdminQuizEditor: React.FC = () => {
       description?: string;
       icon?: string;
       image?: string;
+      imageShape?: QuizImageShape;
+      imagePosition?: QuizImagePosition;
+      hideImage?: boolean;
       codeRef?: string;
     }
   ) => {
@@ -409,6 +414,32 @@ export const AdminQuizEditor: React.FC = () => {
                     )}
                   </div>
 
+                  <div className={`flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border ${
+                    question.showImages === false
+                      ? 'bg-red-500/10 border-red-500/30'
+                      : 'bg-stone-900/60 border-stone-800'
+                  }`}>
+                    <div>
+                      <span className={labelClass}>Imágenes de esta pregunta</span>
+                      <p className="text-[10px] text-stone-500">
+                        Desactívalas si esta pregunta debe verse solo con texto.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateQuestion(question.id, { showImages: question.showImages === false })
+                      }
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border ${
+                        question.showImages === false
+                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+                          : 'bg-red-500/10 text-red-300 border-red-500/30'
+                      }`}
+                    >
+                      {question.showImages === false ? 'Activar imágenes' : 'Quitar imágenes'}
+                    </button>
+                  </div>
+
                   {isFamilyQuestion ? (
                     <div className="space-y-3">
                       <div>
@@ -563,6 +594,63 @@ export const AdminQuizEditor: React.FC = () => {
                                   updateOption(question.id, option.id, { image: value })
                                 }
                               />
+                            </div>
+                            <div className="sm:col-span-6">
+                              <label className={labelClass}>Forma de la imagen</label>
+                              <select
+                                value={option.imageShape || 'banner'}
+                                onChange={(e) =>
+                                  updateOption(question.id, option.id, {
+                                    imageShape: e.target.value as QuizImageShape
+                                  })
+                                }
+                                className={inputClass}
+                              >
+                                <option value="banner">Panorámica (ancho completo)</option>
+                                <option value="soft">Panorámica redondeada</option>
+                                <option value="square">Cuadrada</option>
+                                <option value="circle">Círculo</option>
+                              </select>
+                            </div>
+                            <div className="sm:col-span-6">
+                              <label className={labelClass}>Encuadre de la imagen</label>
+                              <select
+                                value={option.imagePosition || 'center'}
+                                onChange={(e) =>
+                                  updateOption(question.id, option.id, {
+                                    imagePosition: e.target.value as QuizImagePosition
+                                  })
+                                }
+                                className={inputClass}
+                              >
+                                <option value="center">Centro</option>
+                                <option value="top">Arriba</option>
+                                <option value="bottom">Abajo</option>
+                                <option value="left">Izquierda</option>
+                                <option value="right">Derecha</option>
+                              </select>
+                            </div>
+                            <div className="sm:col-span-12 flex items-center justify-between gap-2 p-2 rounded-lg bg-black/30 border border-stone-800">
+                              <span className="text-[10px] text-stone-400">
+                                {option.hideImage
+                                  ? 'Imagen oculta para esta opción.'
+                                  : 'La imagen se muestra en la tarjeta.'}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateOption(question.id, option.id, {
+                                    hideImage: !option.hideImage
+                                  })
+                                }
+                                className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border ${
+                                  option.hideImage
+                                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+                                    : 'bg-red-500/10 text-red-300 border-red-500/30'
+                                }`}
+                              >
+                                {option.hideImage ? 'Mostrar imagen' : 'Ocultar imagen'}
+                              </button>
                             </div>
                           </div>
                         ))}

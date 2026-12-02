@@ -557,6 +557,42 @@ export async function saveQuizConfigInSupabase(config: QuizConfig): Promise<bool
 }
 
 // ---------------------------------------------------------------------------
+// Configuración global (`app_settings`): moneda, IVA, tasa BCV e imágenes del
+// armador. Lectura pública y escritura solo desde el panel de administrador.
+// ---------------------------------------------------------------------------
+export type AppSettingsMap = Record<string, unknown>;
+
+export async function fetchAppSettingsFromSupabase(): Promise<AppSettingsMap | null> {
+  const config = getSupabaseConfig();
+  if (!config.isConfigured) return null;
+
+  try {
+    const res = await fetch(
+      `${config.url}/rest/v1/app_settings?id=eq.default&select=value`,
+      {
+        headers: {
+          apikey: config.anonKey,
+          Authorization: `Bearer ${config.anonKey}`
+        }
+      }
+    );
+    if (!res.ok) return null;
+    const rows = await res.json();
+    const raw = Array.isArray(rows) ? rows[0]?.value : null;
+    if (!raw || typeof raw !== 'object') return null;
+    return raw as AppSettingsMap;
+  } catch (err) {
+    console.warn('Could not load app settings from Supabase:', err);
+    return null;
+  }
+}
+
+/** Guarda la configuración global (solo administrador autenticado). */
+export async function saveAppSettingsInSupabase(settings: AppSettingsMap): Promise<boolean> {
+  return callCatalogAdmin({ action: 'settings_save', settings });
+}
+
+// ---------------------------------------------------------------------------
 // Lectura de las filas personalizadas desde el panel de administrador.
 // El catálogo local (JSON) sigue siendo la base; estas filas se aplican como
 // overrides para que las ediciones se vean en todos los dispositivos.

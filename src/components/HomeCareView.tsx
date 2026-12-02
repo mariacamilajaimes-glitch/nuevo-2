@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AtelierBuilder } from './AtelierBuilder';
 import { HomeCareAdminModal } from './HomeCareAdminModal';
 import {
@@ -10,7 +10,9 @@ import {
   loadHomeCareProducts,
   saveHomeCareProduct
 } from '../services/homeCareStore';
-import { formatPrice } from '../data/atelierConfig';
+import { formatMoney } from '../services/currencyStore';
+import { useCurrency } from '../hooks/useCurrency';
+import { AromaOption } from '../data/atelierConfig';
 import { Plus, Pencil, Sparkles, PackageOpen, ShieldCheck } from 'lucide-react';
 
 interface HomeCareViewProps {
@@ -36,6 +38,7 @@ export const HomeCareView: React.FC<HomeCareViewProps> = ({
 }) => {
   const isLight = theme === 'light';
   const meta = HOME_CARE_LINES.find((item) => item.id === line);
+  const { currency, settings } = useCurrency();
   const [products, setProducts] = useState<HomeCareProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<HomeCareProduct | null>(null);
@@ -54,6 +57,17 @@ export const HomeCareView: React.FC<HomeCareViewProps> = ({
   }, [line]);
 
   const lineProducts = products.filter((product) => product.line === line);
+
+  const aromas = useMemo<AromaOption[]>(
+    () =>
+      lineProducts.map((product) => ({
+        id: product.id || `home-${product.name}`,
+        label: product.name,
+        family: product.family || meta?.title || '',
+        notes: product.notes || []
+      })),
+    [lineProducts, meta?.title]
+  );
 
   const openNew = () => {
     if (!isAdmin) {
@@ -91,7 +105,14 @@ export const HomeCareView: React.FC<HomeCareViewProps> = ({
   return (
     <div className="space-y-12">
       {atelierLine && (
-        <AtelierBuilder line={atelierLine} theme={theme} onGoToQuiz={onGoToQuiz} />
+        <AtelierBuilder
+          line={atelierLine}
+          theme={theme}
+          isAdmin={isAdmin}
+          onRequireAdminAuth={onRequireAdminAuth}
+          onGoToQuiz={onGoToQuiz}
+          aromas={aromas}
+        />
       )}
 
       <section className="space-y-5">
@@ -246,7 +267,7 @@ export const HomeCareView: React.FC<HomeCareViewProps> = ({
                     </span>
                     {product.price != null && (
                       <span className={`text-sm font-extrabold ${isLight ? 'text-[#926615]' : 'text-[#F0D080]'}`}>
-                        {formatPrice(product.price)}
+                        {formatMoney(product.price, currency, settings)}
                       </span>
                     )}
                   </div>

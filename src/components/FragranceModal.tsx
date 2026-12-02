@@ -34,7 +34,10 @@ import {
   Save,
   Layers,
   Upload,
-  Compass
+  Compass,
+  Sun,
+  Moon,
+  Users
 } from 'lucide-react';
 import {
   Radar,
@@ -45,162 +48,8 @@ import {
   ResponsiveContainer,
   Tooltip
 } from 'recharts';
-
-export interface RadarDataPoint {
-  category: string;
-  intensity: number;
-  fullMark: number;
-  color: string;
-  description: string;
-}
-
-export function computeFragranceRadarData(
-  fragrance: CatalogFragrance,
-  mainAccords: { name: string; percentage: number }[]
-): RadarDataPoint[] {
-  const familyStr = `${fragrance.family || ''} ${fragrance.subfamily || ''} ${fragrance.mainCategory || ''}`.toLowerCase();
-
-  const getAccordScore = (keywords: string[]): number => {
-    let highest = 0;
-    for (const accord of mainAccords) {
-      const accName = accord.name.toLowerCase();
-      if (keywords.some((k) => accName.includes(k))) {
-        if (accord.percentage > highest) highest = accord.percentage;
-      }
-    }
-    return highest;
-  };
-
-  const countNoteMatches = (keywords: string[]): number => {
-    let count = 0;
-    for (const note of fragrance.allNotes || []) {
-      const n = note.toLowerCase();
-      if (keywords.some((k) => n.includes(k))) count++;
-    }
-    return count;
-  };
-
-  // 1. FLORAL
-  const floralKeywords = [
-    'floral', 'rosa', 'jazmín', 'jazmin', 'lavanda', 'azahar', 'neroli',
-    'violeta', 'iris', 'lirio', 'peonía', 'peonia', 'nardo', 'tuberosa',
-    'gardenia', 'ylang', 'geranio', 'orquídea', 'orquidea', 'flor', 'flores'
-  ];
-  const floralAccord = getAccordScore(['floral', 'rosas', 'flores blancas', 'fresco floral', 'atalcado', 'floral amarillo']);
-  const floralNotesCount = countNoteMatches(floralKeywords);
-  const floralFamilyBonus = familyStr.includes('floral') ? 45 : 0;
-  let floralScore = floralAccord > 0
-    ? floralAccord
-    : Math.min(95, 20 + floralFamilyBonus + floralNotesCount * 18);
-  if (floralFamilyBonus > 0 && floralScore < 60) floralScore = 65;
-  if (floralScore === 0) floralScore = 15;
-
-  // 2. AMADERADO
-  const woodKeywords = [
-    'madera', 'amaderad', 'cedro', 'sándalo', 'sandalo', 'vetiver', 'oud',
-    'pachulí', 'patchouli', 'musgo', 'ciprés', 'cipres', 'gaiac', 'guayaco',
-    'ébano', 'ebano', 'abedul', 'pino', 'roble', 'cuero', 'leather'
-  ];
-  const woodAccord = getAccordScore(['amaderado', 'maderas', 'terroso', 'oud', 'pachulí', 'cuero', 'musgo', 'amaderada']);
-  const woodNotesCount = countNoteMatches(woodKeywords);
-  const woodFamilyBonus = familyStr.includes('amaderad') || familyStr.includes('madera') ? 45 : 0;
-  let woodScore = woodAccord > 0
-    ? woodAccord
-    : Math.min(95, 20 + woodFamilyBonus + woodNotesCount * 18);
-  if (woodFamilyBonus > 0 && woodScore < 60) woodScore = 65;
-  if (woodScore === 0) woodScore = 15;
-
-  // 3. CÍTRICO
-  const citrusKeywords = [
-    'cítric', 'citric', 'bergamota', 'limón', 'limon', 'mandarina', 'pomelo',
-    'naranja', 'lima', 'yuzu', 'pomelo rosado', 'naranjo', 'petitgrain',
-    'fresco', 'acuátic', 'acuatic', 'marina', 'marino', 'calone', 'ozónico'
-  ];
-  const citrusAccord = getAccordScore(['cítrico', 'citrico', 'fresco', 'aromático', 'aromatico', 'marino', 'acuático', 'verde']);
-  const citrusNotesCount = countNoteMatches(citrusKeywords);
-  const citrusFamilyBonus = familyStr.includes('cítric') || familyStr.includes('acuátic') ? 45 : 0;
-  let citrusScore = citrusAccord > 0
-    ? citrusAccord
-    : Math.min(95, 20 + citrusFamilyBonus + citrusNotesCount * 18);
-  if (citrusFamilyBonus > 0 && citrusScore < 60) citrusScore = 65;
-  if (citrusScore === 0) citrusScore = 15;
-
-  // 4. ESPECIADO
-  const spiceKeywords = [
-    'especiad', 'spicy', 'pimienta', 'cardamomo', 'canela', 'jengibre', 'clavo',
-    'nuez moscada', 'azafrán', 'azafran', 'anís', 'anis', 'comino', 'cilantro',
-    'oriental', 'incienso', 'ámbar', 'ambar'
-  ];
-  const spiceAccord = getAccordScore(['especiado', 'cálido especiado', 'fresco especiado', 'oriental', 'ámbar']);
-  const spiceNotesCount = countNoteMatches(spiceKeywords);
-  const spiceFamilyBonus = (familyStr.includes('especiad') || familyStr.includes('oriental')) ? 45 : 0;
-  let spiceScore = spiceAccord > 0
-    ? spiceAccord
-    : Math.min(95, 20 + spiceFamilyBonus + spiceNotesCount * 18);
-  if (spiceFamilyBonus > 0 && spiceScore < 60) spiceScore = 65;
-  if (spiceScore === 0) spiceScore = 15;
-
-  // 5. DULCE
-  const sweetKeywords = [
-    'vainilla', 'caramelo', 'tonka', 'miel', 'praliné', 'praline', 'chocolate',
-    'cacao', 'azúcar', 'azucar', 'algodón', 'dulce', 'gourmand', 'coco',
-    'malvavisco', 'benjuí', 'benjui'
-  ];
-  const sweetAccord = getAccordScore(['dulce', 'avainillado', 'gourmand', 'afrutado', 'caramelo', 'miel']);
-  const sweetNotesCount = countNoteMatches(sweetKeywords);
-  let sweetnessBase = 25;
-  if (fragrance.sweetness === 'Muy Dulce') sweetnessBase = 88;
-  else if (fragrance.sweetness === 'Moderado') sweetnessBase = 55;
-  else if (fragrance.sweetness === 'Fresco') sweetnessBase = 35;
-  else if (fragrance.sweetness === 'Seco') sweetnessBase = 18;
-
-  let sweetScore = sweetAccord > 0
-    ? Math.max(sweetAccord, sweetnessBase)
-    : Math.min(98, sweetnessBase + sweetNotesCount * 10);
-  if (familyStr.includes('dulce') || familyStr.includes('gourmand')) {
-    sweetScore = Math.max(sweetScore, 75);
-  }
-
-  const clamp = (val: number) => Math.max(15, Math.min(98, Math.round(val)));
-
-  return [
-    {
-      category: 'Floral',
-      intensity: clamp(floralScore),
-      fullMark: 100,
-      color: '#ec4899',
-      description: 'Pétalos, flores blancas y bouquet'
-    },
-    {
-      category: 'Amaderado',
-      intensity: clamp(woodScore),
-      fullMark: 100,
-      color: '#a16207',
-      description: 'Sándalo, cedro, vetiver y resinas'
-    },
-    {
-      category: 'Cítrico',
-      intensity: clamp(citrusScore),
-      fullMark: 100,
-      color: '#eab308',
-      description: 'Bergamota, limón y brisa fresca'
-    },
-    {
-      category: 'Especiado',
-      intensity: clamp(spiceScore),
-      fullMark: 100,
-      color: '#ea580c',
-      description: 'Pimienta, canela y calidez exótica'
-    },
-    {
-      category: 'Dulce',
-      intensity: clamp(sweetScore),
-      fullMark: 100,
-      color: '#d97706',
-      description: 'Vainilla, caramelo, haba tonka y miel'
-    },
-  ];
-}
+import { computeFragranceRadarData } from '../utils/fragranceRadar';
+import type { RadarDataPoint } from '../utils/fragranceRadar';
 
 interface FragranceModalProps {
   fragrance: CatalogFragrance | null;
@@ -964,7 +813,7 @@ export const FragranceModal: React.FC<FragranceModalProps> = ({
                     ? 'bg-amber-50 text-amber-900 border-amber-300'
                     : 'bg-black text-[#F0D080] border-[#C9A84C]/50'
                 }`}>
-                  Visualización Recharts
+                  Perfil olfativo
                 </span>
               </div>
 
@@ -998,6 +847,27 @@ export const FragranceModal: React.FC<FragranceModalProps> = ({
                         strokeWidth={2.5}
                         fill="#C9A84C"
                         fillOpacity={isLight ? 0.45 : 0.4}
+                        dot={(props: any) => {
+                          const { cx, cy, payload, index } = props;
+                          if (typeof cx !== 'number' || typeof cy !== 'number') return null;
+                          return (
+                            <circle
+                              key={`radar-dot-${payload?.category || index}`}
+                              cx={cx}
+                              cy={cy}
+                              r={4}
+                              fill={payload?.color || '#C9A84C'}
+                              stroke={isLight ? '#ffffff' : '#0a0a0a'}
+                              strokeWidth={1.5}
+                            />
+                          );
+                        }}
+                        activeDot={{
+                          r: 7,
+                          fill: '#F0D080',
+                          stroke: '#09090b',
+                          strokeWidth: 2
+                        }}
                       />
                       <Tooltip
                         content={({ active, payload }) => {
@@ -1177,12 +1047,52 @@ export const FragranceModal: React.FC<FragranceModalProps> = ({
               }`}>
                 {getOccasionDescription(fragrance.occasion)}
               </p>
-              <div className={`pt-2 text-xs flex flex-wrap items-center gap-3 border-t ${
-                isLight ? 'text-stone-600 border-stone-200' : 'text-stone-400 border-stone-800/80'
+              <div className={`pt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5 border-t ${
+                isLight ? 'border-stone-200' : 'border-stone-800/80'
               }`}>
-                <span>Ambiente: <strong className={isLight ? 'text-[#09090b] font-bold' : 'text-stone-200'}>{fragrance.environment}</strong></span>
-                <span>•</span>
-                <span>Rango de edad recomendado: <strong className={isLight ? 'text-[#09090b] font-bold' : 'text-stone-200'}>{fragrance.ageRange}</strong></span>
+                <div className={`flex items-center gap-2.5 p-3 rounded-2xl border ${
+                  isLight
+                    ? 'bg-amber-50 border-amber-200 text-[#09090b]'
+                    : 'bg-[#C9A84C]/10 border-[#C9A84C]/30 text-stone-100'
+                }`}>
+                  <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                    isLight ? 'bg-white text-amber-700' : 'bg-[#C9A84C]/20 text-[#F0D080]'
+                  }`}>
+                    {fragrance.environment === 'Noche' ? (
+                      <Moon className="w-4 h-4" />
+                    ) : (
+                      <Sun className="w-4 h-4" />
+                    )}
+                  </span>
+                  <span className="min-w-0">
+                    <span className={`block text-[10px] uppercase tracking-wider font-bold ${
+                      isLight ? 'text-stone-500' : 'text-stone-400'
+                    }`}>
+                      Momento ideal
+                    </span>
+                    <strong className="block text-sm truncate">{fragrance.environment}</strong>
+                  </span>
+                </div>
+
+                <div className={`flex items-center gap-2.5 p-3 rounded-2xl border ${
+                  isLight
+                    ? 'bg-amber-50 border-amber-200 text-[#09090b]'
+                    : 'bg-[#C9A84C]/10 border-[#C9A84C]/30 text-stone-100'
+                }`}>
+                  <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                    isLight ? 'bg-white text-amber-700' : 'bg-[#C9A84C]/20 text-[#F0D080]'
+                  }`}>
+                    <Users className="w-4 h-4" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className={`block text-[10px] uppercase tracking-wider font-bold ${
+                      isLight ? 'text-stone-500' : 'text-stone-400'
+                    }`}>
+                      Rango de edad
+                    </span>
+                    <strong className="block text-sm truncate">{fragrance.ageRange || 'Para todos'}</strong>
+                  </span>
+                </div>
               </div>
             </div>
 

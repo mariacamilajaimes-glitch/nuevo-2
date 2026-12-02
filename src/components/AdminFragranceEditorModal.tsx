@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { CatalogFragrance, ALL_UNIQUE_NOTES, MainCategory } from '../data/fraganzaCatalog';
+import { CatalogFragrance, ALL_UNIQUE_NOTES, MainCategory, RadarAppearance } from '../data/fraganzaCatalog';
 import { saveAdminFragranceUpdate, resetAdminFragranceUpdate, getStoredOverrides, AccordItem } from '../services/catalogStore';
 import { getPerfumeBottlePhoto, computeFragranticaAccords, getAccordColor, FRAGRANTICA_ACCORD_COLORS, syncAccordsWithNotes } from '../data/fragranceVisuals';
+import { computeFragranceRadarData } from '../utils/fragranceRadar';
 import { compressImage } from '../utils/imageCompressor';
+import { removeUniformBackground } from '../utils/backgroundRemover';
 import { includesNormalized } from '../utils/textNormalize';
 import { GoogleImageUploadModal } from './GoogleImageUploadModal';
 import {
@@ -165,6 +167,19 @@ const AdminFragranceEditorModalContent: React.FC<
   const [accordsList, setAccordsList] = useState<AccordItem[]>(initialAccords);
   const [newAccordName, setNewAccordName] = useState<string>('');
 
+  // Radar olfativo editable. Por defecto muestra los valores calculados a
+  // partir de las notas y acordes del perfume.
+  const autoRadar = computeFragranceRadarData(fragrance, initialAccords);
+  const initialRadar: RadarAppearance =
+    currentOverride.appearance?.radar || fragrance.appearance?.radar || {};
+  const [radarValues, setRadarValues] = useState<Required<RadarAppearance>>(() => ({
+    floral: initialRadar.floral ?? autoRadar[0].intensity,
+    amaderado: initialRadar.amaderado ?? autoRadar[1].intensity,
+    citrico: initialRadar.citrico ?? autoRadar[2].intensity,
+    especiado: initialRadar.especiado ?? autoRadar[3].intensity,
+    dulce: initialRadar.dulce ?? autoRadar[4].intensity
+  }));
+
   const [saveSuccess, setSaveSuccess] = useState<boolean>(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [pasteNotice, setPasteNotice] = useState<string | null>(null);
@@ -187,8 +202,9 @@ const AdminFragranceEditorModalContent: React.FC<
     setIsProcessing(true);
     setPasteNotice('Optimizando y ajustando foto del perfume...');
     try {
-      const compressed = await compressImage(rawSrc, 600, 600, 0.8);
-      setImageUrl(compressed || rawSrc);
+      const compressed = await compressImage(rawSrc, 600, 600, 0.82);
+      const cleaned = await removeUniformBackground(compressed || rawSrc);
+      setImageUrl(cleaned || compressed || rawSrc);
       setPasteNotice(notice);
       if (timerRef.current) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => setPasteNotice(null), 3500);
@@ -458,7 +474,8 @@ const AdminFragranceEditorModalContent: React.FC<
         appearance: {
           backgroundImage: backgroundImage.trim() || undefined,
           overlayOpacity,
-          backgroundBlur
+          backgroundBlur,
+          radar: { ...radarValues }
         }
       });
 
@@ -491,7 +508,8 @@ const AdminFragranceEditorModalContent: React.FC<
         appearance: {
           backgroundImage: backgroundImage.trim() || undefined,
           overlayOpacity,
-          backgroundBlur
+          backgroundBlur,
+          radar: { ...radarValues }
         }
       };
 
@@ -541,6 +559,24 @@ const AdminFragranceEditorModalContent: React.FC<
         setBackgroundImage(fragrance.appearance?.backgroundImage || '');
         setOverlayOpacity(fragrance.appearance?.overlayOpacity ?? 82);
         setBackgroundBlur(fragrance.appearance?.backgroundBlur ?? 2);
+        {
+          const auto = computeFragranceRadarData(
+            fragrance,
+            computeFragranticaAccords(
+              fragrance.family,
+              fragrance.allNotes,
+              fragrance.sweetness,
+              fragrance.intensity
+            )
+          );
+          setRadarValues({
+            floral: auto[0].intensity,
+            amaderado: auto[1].intensity,
+            citrico: auto[2].intensity,
+            especiado: auto[3].intensity,
+            dulce: auto[4].intensity
+          });
+        }
         setAccordsList(computeFragranticaAccords(
           fragrance.family,
           fragrance.allNotes,
@@ -1031,6 +1067,63 @@ const AdminFragranceEditorModalContent: React.FC<
                   className="w-full accent-[#C9A84C]"
                 />
               </div>
+            </div>
+          </div>
+
+          {/* RADAR OLFATIVO EDITABLE */}
+          <div className="p-5 rounded-2xl bg-[#141414] border border-stone-800 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs uppercase font-bold tracking-wider text-[#F0D080] flex items-center gap-2">
+                <Sparkles className="w-4 h-4" />
+                <span>Radar Olfativo Editable</span>
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  const auto = computeFragranceRadarData(fragrance, accordsList);
+                  setRadarValues({
+                    floral: auto[0].intensity,
+                    amaderado: auto[1].intensity,
+                    citrico: auto[2].intensity,
+                    especiado: auto[3].intensity,
+                    dulce: auto[4].intensity
+                  });
+                }}
+                className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-stone-800 hover:bg-stone-700 border border-stone-700 text-stone-200 flex items-center gap-1"
+              >
+                <RotateCcw className="w-3 h-3 text-[#C9A84C]" /> Automático
+              </button>
+            </div>
+            <p className="text-[11px] text-stone-400">
+              Ajusta la intensidad de cada familia. Al pasar el cursor por un punto del radar, se resalta con otro color.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {(
+                [
+                  { key: 'floral', label: 'Floral' },
+                  { key: 'amaderado', label: 'Amaderado' },
+                  { key: 'citrico', label: 'Cítrico' },
+                  { key: 'especiado', label: 'Especiado' },
+                  { key: 'dulce', label: 'Dulce' }
+                ] as const
+              ).map(({ key, label }) => (
+                <div key={key}>
+                  <label className="text-[11px] text-stone-300 font-semibold block mb-1">
+                    {label}: {radarValues[key]}%
+                  </label>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={radarValues[key]}
+                    onChange={(e) =>
+                      setRadarValues((prev) => ({ ...prev, [key]: Number(e.target.value) }))
+                    }
+                    className="w-full accent-[#C9A84C]"
+                  />
+                </div>
+              ))}
             </div>
           </div>
 

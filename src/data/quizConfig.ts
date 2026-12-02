@@ -10,6 +10,9 @@ import { EXPANDED_SUBFAMILIES_FOR_QUIZ } from './fragranticaNotesDictionary';
  * nunca rompan la recomendación.
  */
 
+export type QuizImageShape = 'banner' | 'soft' | 'square' | 'circle';
+export type QuizImagePosition = 'center' | 'top' | 'bottom' | 'left' | 'right';
+
 export interface QuizOption {
   /** Valor interno que usa el algoritmo. No se edita desde el panel. */
   id: string;
@@ -19,6 +22,12 @@ export interface QuizOption {
   icon?: string;
   /** Imagen representativa de la opción (foto, URL o data URI). */
   image?: string;
+  /** Forma de la imagen en la tarjeta del test. */
+  imageShape?: QuizImageShape;
+  /** Punto de encuadre de la imagen. */
+  imagePosition?: QuizImagePosition;
+  /** Oculta la imagen de esta opción (incluida la predeterminada). */
+  hideImage?: boolean;
   codeRef?: string;
 }
 
@@ -37,6 +46,8 @@ export interface QuizQuestion {
   titleForOther?: string;
   subtitle?: string;
   subtitleForOther?: string;
+  /** Si es false, la pregunta se muestra solo con texto (sin imágenes). */
+  showImages?: boolean;
   options: QuizOption[];
 }
 
@@ -495,6 +506,25 @@ export function normalizeQuizConfig(raw: unknown): QuizConfig {
           typeof incomingOption.image === 'string' && incomingOption.image.trim()
             ? incomingOption.image
             : defaultOption.image,
+        imageShape:
+          incomingOption.imageShape === 'banner' ||
+          incomingOption.imageShape === 'soft' ||
+          incomingOption.imageShape === 'square' ||
+          incomingOption.imageShape === 'circle'
+            ? incomingOption.imageShape
+            : defaultOption.imageShape,
+        imagePosition:
+          incomingOption.imagePosition === 'center' ||
+          incomingOption.imagePosition === 'top' ||
+          incomingOption.imagePosition === 'bottom' ||
+          incomingOption.imagePosition === 'left' ||
+          incomingOption.imagePosition === 'right'
+            ? incomingOption.imagePosition
+            : defaultOption.imagePosition,
+        hideImage:
+          typeof incomingOption.hideImage === 'boolean'
+            ? incomingOption.hideImage
+            : defaultOption.hideImage,
         codeRef:
           typeof incomingOption.codeRef === 'string' && incomingOption.codeRef.trim()
             ? incomingOption.codeRef
@@ -520,6 +550,10 @@ export function normalizeQuizConfig(raw: unknown): QuizConfig {
         typeof incoming.subtitleForOther === 'string'
           ? incoming.subtitleForOther
           : defaultQuestion.subtitleForOther,
+      showImages:
+        typeof incoming.showImages === 'boolean'
+          ? incoming.showImages
+          : defaultQuestion.showImages,
       options
     };
   });

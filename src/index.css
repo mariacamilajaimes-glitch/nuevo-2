@@ -203,3 +203,82 @@
   background-color: #f4f4f5 !important;
   border-color: rgba(0, 0, 0, 0.08) !important;
 }
+
+/* =========================================================================
+   FONDO DE LUCES DORADAS ANIMADAS
+   ========================================================================= */
+.golden-aurora {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0.9;
+  background-image:
+    radial-gradient(42vmax 42vmax at 12% 18%, rgba(201, 168, 76, 0.20), transparent 70%),
+    radial-gradient(34vmax 34vmax at 88% 8%, rgba(240, 208, 128, 0.14), transparent 70%),
+    radial-gradient(46vmax 46vmax at 78% 88%, rgba(201, 168, 76, 0.18), transparent 72%),
+    radial-gradient(32vmax 32vmax at 28% 92%, rgba(160, 120, 48, 0.14), transparent 70%);
+  animation: golden-glow 18s ease-in-out infinite alternate;
+}
+
+.golden-aurora::before,
+.golden-aurora::after {
+  content: '';
+  position: absolute;
+  width: 62vmax;
+  height: 62vmax;
+  border-radius: 9999px;
+  filter: blur(90px);
+  will-change: transform, opacity;
+}
+
+.golden-aurora::before {
+  top: -22vmax;
+  left: -18vmax;
+  background: radial-gradient(circle, rgba(201, 168, 76, 0.65) 0%, rgba(201, 168, 76, 0.18) 45%, transparent 72%);
+  animation: golden-drift-a 26s ease-in-out infinite alternate;
+}
+
+.golden-aurora::after {
+  bottom: -26vmax;
+  right: -18vmax;
+  background: radial-gradient(circle, rgba(240, 208, 128, 0.55) 0%, rgba(160, 120, 48, 0.16) 50%, transparent 75%);
+  animation: golden-drift-b 32s ease-in-out infinite alternate;
+}
+
+/* En modo día las luces se aclaran para no ensuciar el blanco. */
+.theme-light .golden-aurora {
+  opacity: 0.55;
+  background-image:
+    radial-gradient(42vmax 42vmax at 12% 18%, rgba(240, 200, 110, 0.16), transparent 70%),
+    radial-gradient(34vmax 34vmax at 88% 8%, rgba(201, 168, 76, 0.10), transparent 70%),
+    radial-gradient(46vmax 46vmax at 78% 88%, rgba(240, 200, 110, 0.13), transparent 72%),
+    radial-gradient(32vmax 32vmax at 28% 92%, rgba(201, 168, 76, 0.09), transparent 70%);
+}
+
+@keyframes golden-glow {
+  0%   { transform: scale(1) rotate(0deg); filter: saturate(0.95); }
+  50%  { transform: scale(1.04) rotate(0.6deg); filter: saturate(1.1); }
+  100% { transform: scale(1.01) rotate(-0.4deg); filter: saturate(1); }
+}
+
+@keyframes golden-drift-a {
+  0%   { transform: translate3d(0, 0, 0) scale(1); opacity: 0.75; }
+  50%  { transform: translate3d(6vw, 5vh, 0) scale(1.12); opacity: 1; }
+  100% { transform: translate3d(12vw, 9vh, 0) scale(1.02); opacity: 0.7; }
+}
+
+@keyframes golden-drift-b {
+  0%   { transform: translate3d(0, 0, 0) scale(1.05); opacity: 0.7; }
+  50%  { transform: translate3d(-5vw, -6vh, 0) scale(1.16); opacity: 0.95; }
+  100% { transform: translate3d(-10vw, -10vh, 0) scale(1.02); opacity: 0.65; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .golden-aurora,
+  .golden-aurora::before,
+  .golden-aurora::after {
+    animation: none !important;
+  }
+}

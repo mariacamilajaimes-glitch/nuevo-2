@@ -39,11 +39,12 @@ import {
   PawPrint
 } from 'lucide-react';
 
-type BusinessLine = 'perfumes' | 'diffusers' | 'essences' | 'ambients' | 'atelier' | 'special';
+type BusinessLine = 'perfumes' | 'diffusers' | 'essences' | 'ambients' | 'special';
 
 export default function App() {
   const [activeLine, setActiveLine] = useState<BusinessLine>('perfumes');
-  const [activeTab, setActiveTab] = useState<'quiz' | 'search' | 'families' | 'catalog' | 'favorites'>('quiz');
+  const [activeTab, setActiveTab] = useState<'quiz' | 'search' | 'families' | 'catalog' | 'favorites' | 'atelier'>('quiz');
+  const [atelierHasAroma, setAtelierHasAroma] = useState(false);
   const [selectedFragrance, setSelectedFragrance] = useState<CatalogFragrance | null>(null);
   const [isSupabaseDrawerOpen, setIsSupabaseDrawerOpen] = useState<boolean>(false);
   const [isAdminModalOpen, setIsAdminModalOpen] = useState<boolean>(false);
@@ -241,7 +242,10 @@ export default function App() {
   const savedFragrances = catalogList.filter((f) => favorites.includes(f.id));
 
   return (
-    <div className={`min-h-screen ${theme === 'light' ? 'theme-light bg-white text-[#09090b]' : 'theme-dark bg-[#0a0a0a] text-stone-100'} flex flex-col selection:bg-[#C9A84C] selection:text-stone-950 font-sans transition-colors duration-300`}>
+    <div className={`relative min-h-screen ${theme === 'light' ? 'theme-light bg-white text-[#09090b]' : 'theme-dark bg-[#0a0a0a] text-stone-100'} flex flex-col selection:bg-[#C9A84C] selection:text-stone-950 font-sans transition-colors duration-300`}>
+      {/* Luces doradas animadas de fondo */}
+      <div className="golden-aurora" aria-hidden="true" />
+
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed bottom-6 right-6 z-50 bg-[#161616] border border-[#C9A84C]/50 text-stone-100 px-4 py-2.5 rounded-2xl shadow-2xl text-xs font-semibold flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200">
@@ -295,11 +299,6 @@ export default function App() {
                 className="flex items-center gap-3 cursor-pointer group select-none shrink-0"
                 title="FRAGANZA - Alta Perfumería"
               >
-                <img
-                  src="./assets/aistudio/fraganza_logo_d0313cc4.png"
-                  alt="Fraganza Logo"
-                  className="h-10 sm:h-12 w-auto object-contain drop-shadow-[0_0_12px_rgba(201,168,76,0.35)] group-hover:scale-105 transition-transform duration-300"
-                />
                 <div className="flex flex-col justify-center">
                   <span className="text-xl sm:text-2xl font-bold font-serif-luxury tracking-[0.2em] text-transparent bg-clip-text bg-gradient-to-r from-[#F0D080] via-[#C9A84C] to-[#A07830] leading-none">
                     FRAGANZA
@@ -362,14 +361,6 @@ export default function App() {
                 />
                 <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5 pointer-events-auto">
                   {headerSearchQuery && (
-                    <img
-                      src="./assets/aistudio/fraganza_logo_d0313cc4.png"
-                      alt="Logo Fraganza"
-                      className="h-5 w-auto object-contain opacity-90 drop-shadow animate-in fade-in zoom-in-75 duration-200 shrink-0"
-                      title="Fraganza"
-                    />
-                  )}
-                  {headerSearchQuery && (
                     <button
                       type="button"
                       onClick={() => {
@@ -395,11 +386,6 @@ export default function App() {
                     theme === 'light' ? 'bg-stone-50 border-stone-200 text-stone-700' : 'bg-stone-950/80 border-stone-800 text-stone-400'
                   }`}>
                     <div className="flex items-center gap-2">
-                      <img
-                        src="./assets/aistudio/fraganza_logo_d0313cc4.png"
-                        alt="Fraganza Logo"
-                        className="h-6 w-auto object-contain drop-shadow"
-                      />
                       <span className="font-serif-luxury tracking-wide text-xs">
                         Búsqueda Oficial Fraganza ({quickSearchResults.length})
                       </span>
@@ -410,11 +396,6 @@ export default function App() {
                   <div className="max-h-72 overflow-y-auto divide-y divide-stone-800/40">
                     {quickSearchResults.length === 0 ? (
                       <div className="p-6 text-center space-y-2.5">
-                        <img
-                          src="./assets/aistudio/fraganza_logo_d0313cc4.png"
-                          alt="Fraganza"
-                          className="h-12 w-auto mx-auto object-contain opacity-85 drop-shadow"
-                        />
                         <p className="text-xs text-stone-400 font-medium">
                           No se encontraron fragancias para "{headerSearchQuery}"
                         </p>
@@ -563,7 +544,6 @@ export default function App() {
                   { id: 'diffusers', label: 'Difusores', Icon: Wind },
                   { id: 'essences', label: 'Esencias de humidificadores', Icon: FlaskConical },
                   { id: 'ambients', label: 'Ambientadores', Icon: Home },
-                  { id: 'atelier', label: 'Arma tu perfume', Icon: Palette },
                   { id: 'special', label: 'Líneas especiales', Icon: PawPrint }
                 ] as const
               ).map(({ id, label, Icon }) => (
@@ -594,7 +574,7 @@ export default function App() {
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
+      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
         {activeLine === 'perfumes' && (
           <div className="space-y-8">
             {/* Perfumes sub-navigation */}
@@ -605,7 +585,8 @@ export default function App() {
                     { id: 'quiz', label: 'Test Inteligente', Icon: Sparkles },
                     { id: 'search', label: 'Buscador por Notas', Icon: Search },
                     { id: 'families', label: 'Familias Olfativas', Icon: Compass },
-                    { id: 'catalog', label: 'Catálogo', Icon: Layers }
+                    { id: 'catalog', label: 'Catálogo', Icon: Layers },
+                    { id: 'atelier', label: 'Arma tu perfume', Icon: Palette }
                   ] as const
                 ).map(({ id, label, Icon }) => (
                   <button
@@ -633,7 +614,7 @@ export default function App() {
             onToggleFavorite={handleToggleFavorite}
             theme={theme}
             onGoToAtelier={() => {
-              setActiveLine('atelier');
+              setActiveTab('atelier');
               if (typeof window !== 'undefined') {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }
@@ -680,6 +661,54 @@ export default function App() {
             initialSearchTerm={catalogSearchTerm}
             initialFamilyFilter={catalogFamilyFilter}
           />
+        )}
+
+        {/* Arma tu perfume (dentro de Perfumes) */}
+        {activeTab === 'atelier' && (
+          <div className="space-y-10">
+            <AtelierBuilder
+              line="perfume"
+              theme={theme}
+              isAdmin={isAdmin}
+              onRequireAdminAuth={() => setIsAdminModalOpen(true)}
+              onGoToQuiz={goToQuiz}
+              onAromaChange={(next) => setAtelierHasAroma(Boolean(next))}
+            />
+
+            {!atelierHasAroma && (
+              <section className="space-y-5">
+                <div className={`rounded-3xl border p-5 sm:p-6 ${
+                  theme === 'light'
+                    ? 'bg-white border-stone-200'
+                    : 'bg-[#0e0e0e] border-stone-800'
+                }`}>
+                  <span className={`text-[11px] uppercase tracking-widest font-bold block mb-1 ${
+                    theme === 'light' ? 'text-[#926615]' : 'text-[#F0D080]'
+                  }`}>
+                    Catálogo de perfumes
+                  </span>
+                  <h2 className={`text-2xl md:text-3xl font-bold font-serif-luxury ${
+                    theme === 'light' ? 'text-[#09090b]' : 'text-stone-100'
+                  }`}>
+                    Explora antes de armar
+                  </h2>
+                  <p className={`text-sm mt-1 ${theme === 'light' ? 'text-stone-600' : 'text-stone-400'}`}>
+                    Todavía no has elegido un aroma. Aquí tienes el catálogo completo para inspirarte.
+                  </p>
+                </div>
+                <OfficialCatalogView
+                  onSelectFragrance={(perfume) => setSelectedFragrance(perfume)}
+                  favorites={favorites}
+                  onToggleFavorite={handleToggleFavorite}
+                  isAdmin={isAdmin}
+                  onRequireAdminAuth={() => setIsAdminModalOpen(true)}
+                  theme={theme}
+                  initialSearchTerm={catalogSearchTerm}
+                  initialFamilyFilter={catalogFamilyFilter}
+                />
+              </section>
+            )}
+          </div>
         )}
 
         {/* Favorites Tab */}
@@ -825,20 +854,6 @@ export default function App() {
           />
         )}
 
-        {activeLine === 'atelier' && (
-          <AtelierBuilder
-            line="perfume"
-            theme={theme}
-            onGoToQuiz={() => {
-              setActiveLine('perfumes');
-              setActiveTab('quiz');
-              if (typeof window !== 'undefined') {
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }
-            }}
-          />
-        )}
-
         {activeLine === 'special' && (
           <SpecialLinesView
             theme={theme}
@@ -878,14 +893,9 @@ export default function App() {
       />
 
       {/* Luxury Footer */}
-      <footer className="bg-[#080808] border-t border-stone-800/80 py-12 mt-16 text-center text-xs text-stone-500">
+      <footer className="relative z-10 bg-[#080808] border-t border-stone-800/80 py-12 mt-16 text-center text-xs text-stone-500">
         <div className="max-w-7xl mx-auto px-4 space-y-5">
           <div className="flex items-center justify-center gap-3">
-            <img
-              src="./assets/aistudio/fraganza_logo_d0313cc4.png"
-              alt="Fraganza"
-              className="h-10 w-auto object-contain opacity-80"
-            />
             <span className="font-serif-luxury text-stone-300 font-bold tracking-widest text-base">
               FRAGANZA
             </span>

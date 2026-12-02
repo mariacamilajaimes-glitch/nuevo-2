@@ -3,6 +3,8 @@ import { CatalogFragrance, CATALOG, MainCategory } from '../data/fraganzaCatalog
 import { getCustomizedCatalog } from '../services/catalogStore';
 import {
   QuizConfig,
+  QuizImageShape,
+  QuizImagePosition,
   getQuizOptionLabel,
   getQuizQuestion,
   getQuizSubfamilies
@@ -95,8 +97,21 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
     getQuizOptionLabel(quizConfig, questionId, optionId);
   const familySubfamilies = getQuizSubfamilies(quizConfig, familyChoice);
 
-  const optionImage = (questionId: number, optionId: string, custom?: string) =>
-    (custom && custom.trim()) || QUIZ_OPTION_IMAGES[String(questionId)]?.[optionId] || '';
+  const optionImage = (questionId: number, optionId: string, custom?: string) => {
+    const questionConfig = getQuizQuestion(quizConfig, questionId);
+    if (questionConfig.showImages === false) return '';
+    const optionConfig = questionConfig.options.find((option) => option.id === optionId);
+    if (optionConfig?.hideImage) return '';
+    return (custom && custom.trim()) || QUIZ_OPTION_IMAGES[String(questionId)]?.[optionId] || '';
+  };
+
+  const optionImageShape = (questionId: number, optionId: string) =>
+    getQuizQuestion(quizConfig, questionId).options.find((option) => option.id === optionId)
+      ?.imageShape || 'banner';
+
+  const optionImagePosition = (questionId: number, optionId: string) =>
+    getQuizQuestion(quizConfig, questionId).options.find((option) => option.id === optionId)
+      ?.imagePosition || 'center';
 
   const quizBackground = quizConfig.appearance?.backgroundImage?.trim() || '';
   const quizOverlay = Math.min(
@@ -660,15 +675,13 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       : 'bg-[#141414] border-stone-800 text-stone-300 hover:border-[#C9A84C]/40 hover:bg-[#1a1a1a]'
                   }`}
                 >
-                  <div className="relative h-28 w-full overflow-hidden">
-                    <QuizVisual
-                      src={optionImage(0, opt.id, opt.image)}
-                      alt={opt.label}
-                      className="h-full w-full transition-transform duration-500 hover:scale-105"
-                      roundedClassName="rounded-none"
-                    />
-
-                  </div>
+                  <OptionVisual
+                    src={optionImage(0, opt.id, opt.image)}
+                    alt={opt.label}
+                    heightClass="h-28"
+                    shape={optionImageShape(0, opt.id)}
+                    position={optionImagePosition(0, opt.id)}
+                  />
                   <div className="p-5">
                     <div className="flex justify-between items-center mb-2">
                       <span className={`text-lg font-bold font-serif-luxury ${
@@ -714,15 +727,13 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       : 'bg-[#141414] border-stone-800 text-stone-300 hover:border-[#C9A84C]/40 hover:bg-[#1a1a1a]'
                   }`}
                 >
-                  <div className="relative h-28 w-full overflow-hidden">
-                    <QuizVisual
-                      src={optionImage(1, opt.id, opt.image)}
-                      alt={opt.label}
-                      className="h-full w-full transition-transform duration-500 hover:scale-105"
-                      roundedClassName="rounded-none"
-                    />
-
-                  </div>
+                  <OptionVisual
+                    src={optionImage(1, opt.id, opt.image)}
+                    alt={opt.label}
+                    heightClass="h-28"
+                    shape={optionImageShape(1, opt.id)}
+                    position={optionImagePosition(1, opt.id)}
+                  />
                   <div className="p-5">
                     <div className="flex justify-between items-center mb-2">
                       <span className={`text-lg font-bold font-serif-luxury ${
@@ -776,15 +787,13 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       : 'bg-[#141414] border-stone-800 text-stone-300 hover:border-[#C9A84C]/40 hover:bg-[#1a1a1a]'
                   }`}
                 >
-                  <div className="relative h-24 w-full overflow-hidden">
-                    <QuizVisual
-                      src={optionImage(2, opt.id, opt.image)}
-                      alt={opt.label}
-                      className="h-full w-full transition-transform duration-500 hover:scale-105"
-                      roundedClassName="rounded-none"
-                    />
-
-                  </div>
+                  <OptionVisual
+                    src={optionImage(2, opt.id, opt.image)}
+                    alt={opt.label}
+                    heightClass="h-24"
+                    shape={optionImageShape(2, opt.id)}
+                    position={optionImagePosition(2, opt.id)}
+                  />
                   <div className="p-4">
                     <p className={`font-serif-luxury font-bold text-base mb-1 ${
                       isLight ? 'text-[#09090b]' : 'text-stone-100'
@@ -827,15 +836,13 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       : 'bg-[#141414] border-stone-800 text-stone-300 hover:border-[#C9A84C]/40 hover:bg-[#1a1a1a]'
                   }`}
                 >
-                  <div className="relative h-32 w-full overflow-hidden">
-                    <QuizVisual
-                      src={optionImage(3, item.id, item.image)}
-                      alt={item.label}
-                      className="h-full w-full transition-transform duration-500 hover:scale-105"
-                      roundedClassName="rounded-none"
-                    />
-
-                  </div>
+                  <OptionVisual
+                    src={optionImage(3, item.id, item.image)}
+                    alt={item.label}
+                    heightClass="h-32"
+                    shape={optionImageShape(3, item.id)}
+                    position={optionImagePosition(3, item.id)}
+                  />
                   <div className="p-5">
                     <div className="flex items-center gap-2 mb-1.5">
                       <span className={`font-serif-luxury font-bold text-base ${
@@ -880,15 +887,13 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       : 'bg-[#141414] border-stone-800 text-stone-300 hover:border-[#C9A84C]/40 hover:bg-[#1a1a1a]'
                   }`}
                 >
-                  <div className="relative h-28 w-full overflow-hidden">
-                    <QuizVisual
-                      src={optionImage(4, opt.id, opt.image)}
-                      alt={opt.label}
-                      className="h-full w-full transition-transform duration-500 hover:scale-105"
-                      roundedClassName="rounded-none"
-                    />
-
-                  </div>
+                  <OptionVisual
+                    src={optionImage(4, opt.id, opt.image)}
+                    alt={opt.label}
+                    heightClass="h-28"
+                    shape={optionImageShape(4, opt.id)}
+                    position={optionImagePosition(4, opt.id)}
+                  />
                   <div className="p-5">
                     <div className="flex items-center gap-2 mb-2">
                       <span className={`font-serif-luxury font-bold text-base ${
@@ -933,15 +938,13 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       : 'bg-[#141414] border-stone-800 text-stone-300 hover:border-[#C9A84C]/40 hover:bg-[#1a1a1a]'
                   }`}
                 >
-                  <div className="relative h-32 w-full overflow-hidden">
-                    <QuizVisual
-                      src={optionImage(5, fam.id, fam.image)}
-                      alt={fam.label}
-                      className="h-full w-full transition-transform duration-500 hover:scale-105"
-                      roundedClassName="rounded-none"
-                    />
-
-                  </div>
+                  <OptionVisual
+                    src={optionImage(5, fam.id, fam.image)}
+                    alt={fam.label}
+                    heightClass="h-32"
+                    shape={optionImageShape(5, fam.id)}
+                    position={optionImagePosition(5, fam.id)}
+                  />
                   <div className="p-5">
                     <div className="flex items-center gap-3 mb-2">
                       <span className={`font-serif-luxury font-bold text-lg ${
@@ -1137,15 +1140,14 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       : 'bg-[#141414] border-stone-800 text-stone-300 hover:border-[#C9A84C]/40 hover:bg-[#1a1a1a]'
                   }`}
                 >
-                  <div className="relative h-24 w-full overflow-hidden">
-                    <QuizVisual
-                      src={optionImage(7, opt.id, opt.image)}
-                      alt={opt.label}
-                      className="h-full w-full transition-transform duration-500 group-hover:scale-105"
-                      roundedClassName="rounded-none"
-                    />
-
-                  </div>
+                  <OptionVisual
+                    src={optionImage(7, opt.id, opt.image)}
+                    alt={opt.label}
+                    heightClass="h-24"
+                    shape={optionImageShape(7, opt.id)}
+                    position={optionImagePosition(7, opt.id)}
+                    hoverScale
+                  />
                   <div className="p-4 space-y-2">
                     <p className={`font-serif-luxury font-bold text-sm transition-colors ${
                       isLight
@@ -1196,15 +1198,13 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       : 'bg-[#141414] border-stone-800 text-stone-300 hover:border-[#C9A84C]/40 hover:bg-[#1a1a1a]'
                   }`}
                 >
-                  <div className="relative h-20 w-full overflow-hidden">
-                    <QuizVisual
-                      src={optionImage(8, opt.id, opt.image)}
-                      alt={opt.label}
-                      className="h-full w-full transition-transform duration-500 hover:scale-105"
-                      roundedClassName="rounded-none"
-                    />
-
-                  </div>
+                  <OptionVisual
+                    src={optionImage(8, opt.id, opt.image)}
+                    alt={opt.label}
+                    heightClass="h-20"
+                    shape={optionImageShape(8, opt.id)}
+                    position={optionImagePosition(8, opt.id)}
+                  />
                   <div className="p-4">
                     <p className={`font-serif-luxury font-bold text-sm mb-1 ${
                       isLight ? 'text-[#09090b]' : 'text-stone-100'
@@ -1247,15 +1247,13 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                       : 'bg-[#141414] border-stone-800 text-stone-300 hover:border-[#C9A84C]/40 hover:bg-[#1a1a1a]'
                   }`}
                 >
-                  <div className="relative h-32 w-full overflow-hidden">
-                    <QuizVisual
-                      src={optionImage(9, item.id, item.image)}
-                      alt={item.label}
-                      className="h-full w-full transition-transform duration-500 hover:scale-105"
-                      roundedClassName="rounded-none"
-                    />
-
-                  </div>
+                  <OptionVisual
+                    src={optionImage(9, item.id, item.image)}
+                    alt={item.label}
+                    heightClass="h-32"
+                    shape={optionImageShape(9, item.id)}
+                    position={optionImagePosition(9, item.id)}
+                  />
                   <div className="p-5">
                     <div className="flex items-center gap-3 mb-2">
                       <span className={`font-serif-luxury font-bold text-lg ${
@@ -1300,13 +1298,53 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
   );
 };
 
+/** Imagen de una opción con la forma y el encuadre elegidos en el panel. */
+const OptionVisual: React.FC<{
+  src?: string;
+  alt: string;
+  heightClass: string;
+  shape: QuizImageShape;
+  position: QuizImagePosition;
+  hoverScale?: boolean;
+}> = ({ src, alt, heightClass, shape, position, hoverScale }) => {
+  if (!src) return null;
+  const contained = shape === 'square' || shape === 'circle';
+  const rounded =
+    shape === 'circle'
+      ? 'rounded-full'
+      : shape === 'square'
+      ? 'rounded-xl'
+      : shape === 'soft'
+      ? 'rounded-2xl'
+      : 'rounded-none';
+
+  return (
+    <div
+      className={`relative w-full overflow-hidden ${heightClass} ${
+        contained ? 'flex items-center justify-center p-3' : shape === 'soft' ? 'p-2' : ''
+      }`}
+    >
+      <QuizVisual
+        src={src}
+        alt={alt}
+        objectPosition={position}
+        roundedClassName={rounded}
+        className={`${contained ? 'h-full w-auto aspect-square' : 'h-full w-full'} object-cover transition-transform duration-500 ${
+          hoverScale ? 'group-hover:scale-105' : 'hover:scale-105'
+        }`}
+      />
+    </div>
+  );
+};
+
 /** Imagen de una opción con respaldo elegante si la URL falla. */
 const QuizVisual: React.FC<{
   src?: string;
   alt: string;
   className?: string;
   roundedClassName?: string;
-}> = ({ src, alt, className = '', roundedClassName = 'rounded-xl' }) => {
+  objectPosition?: QuizImagePosition;
+}> = ({ src, alt, className = '', roundedClassName = 'rounded-xl', objectPosition = 'center' }) => {
   const [failed, setFailed] = useState(false);
 
   if (!src || failed) {
@@ -1326,6 +1364,7 @@ const QuizVisual: React.FC<{
       alt={alt}
       loading="lazy"
       onError={() => setFailed(true)}
+      style={{ objectPosition }}
       className={`object-cover ${roundedClassName} ${className}`}
     />
   );

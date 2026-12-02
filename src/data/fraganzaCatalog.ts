@@ -18,13 +18,27 @@ export type IntensityLevel = 'Suave' | 'Moderada' | 'Intensa' | 'Envolvente';
 
 export type SkinCompatibility = 'Piel Seca' | 'Piel Grasa' | 'Piel Mixta' | 'Versátil';
 
+export type RadarCategory = 'floral' | 'amaderado' | 'citrico' | 'especiado' | 'dulce';
+
+/** Valores manuales del radar olfativo (0-100). Si falta una categoría se
+ *  calcula automáticamente a partir de las notas del perfume. */
+export interface RadarAppearance {
+  floral?: number;
+  amaderado?: number;
+  citrico?: number;
+  especiado?: number;
+  dulce?: number;
+}
+
 export interface FragranceAppearance {
   /** Imagen de fondo de la ficha del perfume. */
   backgroundImage?: string;
-  /** Opacidad del velo sobre la imagen (0–100). */
+  /** Opacidad del velo sobre la imagen (0-100). */
   overlayOpacity?: number;
-  /** Desenfoque de la imagen de fondo (0–20 px). */
+  /** Desenfoque de la imagen de fondo (0-20 px). */
   backgroundBlur?: number;
+  /** Valores editables del radar olfativo. */
+  radar?: RadarAppearance;
 }
 
 export interface CatalogFragrance {

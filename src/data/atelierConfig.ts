@@ -1,5 +1,4 @@
 import { CATALOG } from './fraganzaCatalog';
-import { EXPANDED_SUBFAMILIES_FOR_QUIZ } from './fragranticaNotesDictionary';
 
 /**
  * Configuración del armador "Arma tu perfume" y de las líneas de hogar.
@@ -13,6 +12,7 @@ export interface AtelierOption {
   label: string;
   extra: number;
   swatch?: string;
+  image?: string;
 }
 
 export interface CapacityOption {
@@ -31,10 +31,11 @@ export interface AtelierLineConfig {
   capacities: CapacityOption[];
   shapes: AtelierOption[];
   colors: AtelierOption[];
+  caps: AtelierOption[];
   intensities: AtelierOption[];
   allowsIntensity: boolean;
   allowsContainer: boolean;
-  /** Nota que se muestra bajo el total. */
+  /** Aroma que se muestra bajo el total. */
   note: string;
 }
 
@@ -64,11 +65,15 @@ export const ATELIER_LINES: Record<AtelierLineId, AtelierLineConfig> = {
       { id: 'dorado', label: 'Dorado', extra: 5000, swatch: '#c9a84c' },
       { id: 'rosado', label: 'Rosado', extra: 4000, swatch: '#d98c9a' }
     ],
+    caps: [
+      { id: 'dorada', label: 'Tapa dorada', extra: 0, swatch: '#c9a84c' },
+      { id: 'negra', label: 'Tapa negra', extra: 1000, swatch: '#111111' },
+      { id: 'plateada', label: 'Tapa plateada', extra: 1500, swatch: '#bfc3c9' },
+      { id: 'madera', label: 'Tapa de madera', extra: 2500, swatch: '#7a5230' }
+    ],
     intensities: [
-      { id: 'suave', label: 'Suave', extra: 0 },
-      { id: 'moderada', label: 'Moderada', extra: 3000 },
-      { id: 'intensa', label: 'Intensa', extra: 6000 },
-      { id: 'envolvente', label: 'Envolvente', extra: 9000 }
+      { id: '35', label: '35% de fragancia', extra: 0 },
+      { id: '50', label: '50% de fragancia', extra: 8000 }
     ],
     allowsIntensity: true,
     allowsContainer: true,
@@ -95,6 +100,11 @@ export const ATELIER_LINES: Record<AtelierLineId, AtelierLineConfig> = {
       { id: 'negro', label: 'Negro', extra: 3000, swatch: '#111111' },
       { id: 'dorado', label: 'Dorado', extra: 5000, swatch: '#c9a84c' }
     ],
+    caps: [
+      { id: 'madera', label: 'Tapa de madera', extra: 0, swatch: '#7a5230' },
+      { id: 'dorada', label: 'Tapa dorada', extra: 1500, swatch: '#c9a84c' },
+      { id: 'negra', label: 'Tapa negra', extra: 1000, swatch: '#111111' }
+    ],
     intensities: [
       { id: 'suave', label: 'Suave', extra: 0 },
       { id: 'moderada', label: 'Moderada', extra: 3000 },
@@ -118,6 +128,7 @@ export const ATELIER_LINES: Record<AtelierLineId, AtelierLineConfig> = {
     ],
     shapes: [],
     colors: [],
+    caps: [],
     intensities: [],
     allowsIntensity: false,
     allowsContainer: false,
@@ -133,6 +144,7 @@ export const ATELIER_LINES: Record<AtelierLineId, AtelierLineConfig> = {
     ],
     shapes: [],
     colors: [],
+    caps: [],
     intensities: [],
     allowsIntensity: false,
     allowsContainer: false,
@@ -147,41 +159,20 @@ export interface AromaOption {
   notes: string[];
 }
 
-/** Aromas disponibles: acordes del test + familias del catálogo. */
-export const AROMA_OPTIONS: AromaOption[] = (() => {
-  const seen = new Set<string>();
-  const list: AromaOption[] = [];
+/**
+ * Aromas del armador de perfumes. Salen directamente del catálogo real: cada
+ * perfume es un aroma disponible. Así, cualquier perfume que el administrador
+ * agregue al catálogo aparece también en el armador.
+ */
+export const PERFUME_AROMA_OPTIONS: AromaOption[] = CATALOG.map((fragrance) => ({
+  id: `perfume-${fragrance.id}`,
+  label: fragrance.name,
+  family: fragrance.family || fragrance.mainCategory,
+  notes: (fragrance.allNotes || []).slice(0, 6)
+}));
 
-  (Object.keys(EXPANDED_SUBFAMILIES_FOR_QUIZ) as Array<keyof typeof EXPANDED_SUBFAMILIES_FOR_QUIZ>).forEach(
-    (family) => {
-      EXPANDED_SUBFAMILIES_FOR_QUIZ[family].forEach((sub) => {
-        if (seen.has(sub.id)) return;
-        seen.add(sub.id);
-        list.push({
-          id: sub.id,
-          label: sub.label,
-          family: String(family),
-          notes: sub.notesSample
-        });
-      });
-    }
-  );
-
-  // Añade aromas presentes en el catálogo real que no estén en la lista.
-  CATALOG.forEach((fragrance) => {
-    const key = fragrance.family;
-    if (!key || seen.has(key)) return;
-    seen.add(key);
-    list.push({
-      id: key,
-      label: key,
-      family: fragrance.mainCategory,
-      notes: fragrance.allNotes.slice(0, 6)
-    });
-  });
-
-  return list;
-})();
+/** Compatibilidad con versiones anteriores del armador. */
+export const AROMA_OPTIONS: AromaOption[] = PERFUME_AROMA_OPTIONS;
 
 export const ATELIER_CURRENCY = new Intl.NumberFormat('es-CO', {
   style: 'currency',

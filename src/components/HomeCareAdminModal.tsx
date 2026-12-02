@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { HomeCareLine, HomeCareProduct } from '../services/homeCareStore';
 import { compressImage } from '../utils/imageCompressor';
+import { removeUniformBackground } from '../utils/backgroundRemover';
 import { X, Upload, Save, ImageIcon, Trash2, AlertCircle } from 'lucide-react';
 
 interface HomeCareAdminModalProps {
@@ -60,8 +61,9 @@ export const HomeCareAdminModal: React.FC<HomeCareAdminModalProps> = ({
         reader.onerror = reject;
         reader.readAsDataURL(file);
       });
-      const compressed = await compressImage(raw, 900, 900, 0.82);
-      setImage(compressed || raw);
+      const compressed = await compressImage(raw, 900, 900, 0.85);
+      const cleaned = await removeUniformBackground(compressed || raw);
+      setImage(cleaned || compressed || raw);
     } catch {
       setError('No se pudo procesar la imagen.');
     } finally {

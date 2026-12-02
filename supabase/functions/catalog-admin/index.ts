@@ -168,6 +168,7 @@ Deno.serve(async (req: Request) => {
     familyId?: string;
     notes?: Array<{ name?: string; category?: string }>;
     config?: unknown;
+    settings?: Record<string, unknown>;
     product?: Record<string, unknown>;
   };
   try {
@@ -210,6 +211,41 @@ Deno.serve(async (req: Request) => {
       );
     }
     return json({ ok: true, action: 'quiz_config_save' });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Configuración global (tabla `app_settings`): moneda, IVA, tasa BCV e
+  // imágenes del armador. Lectura pública, escritura solo administrador.
+  // ---------------------------------------------------------------------------
+  if (action === 'settings_save') {
+    const settings = body?.settings;
+    if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
+      return json({ error: 'invalid_settings' }, 400);
+    }
+
+    const res = await fetch(`${supabaseUrl}/rest/v1/app_settings?on_conflict=id`, {
+      method: 'POST',
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=representation'
+      },
+      body: JSON.stringify({
+        id: 'default',
+        value: settings,
+        updated_at: new Date().toISOString()
+      })
+    });
+
+    const text = await res.text();
+    if (!res.ok) {
+      return json(
+        { error: 'database_error', status: res.status, detail: text.slice(0, 400) },
+        502
+      );
+    }
+    return json({ ok: true, action: 'settings_save' });
   }
 
   // ---------------------------------------------------------------------------
