@@ -168,6 +168,7 @@ Deno.serve(async (req: Request) => {
     familyId?: string;
     notes?: Array<{ name?: string; category?: string }>;
     config?: unknown;
+    product?: Record<string, unknown>;
   };
   try {
     body = await req.json();
@@ -448,6 +449,86 @@ Deno.serve(async (req: Request) => {
       return json({ error: 'database_error', detail: (await res.text()).slice(0, 400) }, 502);
     }
     return json({ ok: true, action, familyId });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Catálogo de hogar y líneas especiales (difusores, esencias, ambientadores,
+  // textiles, mascotas y barbería).
+  // ---------------------------------------------------------------------------
+  if (action === 'home_care_save' || action === 'home_care_delete') {
+    const raw = (body as { product?: Record<string, unknown> }).product;
+    const productId = typeof raw?.id === 'string' ? raw.id : '';
+
+    if (action === 'home_care_delete') {
+      if (!productId) return json({ error: 'missing_product_id' }, 400);
+      const res = await fetch(
+        `${supabaseUrl}/rest/v1/home_care_products?id=eq.${encodeURIComponent(productId)}`,
+        {
+          method: 'DELETE',
+          headers: {
+            apikey: serviceKey,
+            Authorization: `Bearer ${serviceKey}`,
+            'Content-Type': 'application/json'
+          }
+        }
+      );
+      if (!res.ok) {
+        return json({ error: 'database_error', detail: (await res.text()).slice(0, 400) }, 502);
+      }
+      return json({ ok: true, action, id: productId });
+    }
+
+    const allowedLines = new Set(['diffuser', 'essence', 'ambient', 'textile', 'pet', 'barber']);
+    const line = typeof raw?.line === 'string' ? raw.line : '';
+    const name = typeof raw?.name === 'string' ? raw.name.trim() : '';
+    if (!allowedLines.has(line)) return json({ error: 'invalid_line' }, 400);
+    if (!name) return json({ error: 'missing_name' }, 400);
+
+    const notesValue = raw?.notes;
+    const notes = Array.isArray(notesValue)
+      ? notesValue.map((note) => String(note).trim()).filter(Boolean)
+      : [];
+
+    const payload: Record<string, unknown> = {
+      line,
+      name,
+      family: typeof raw?.family === 'string' ? raw.family.trim() : null,
+      notes,
+      description: typeof raw?.description === 'string' ? raw.description.trim() : null,
+      image_url: typeof raw?.image === 'string' ? raw.image.trim() : null,
+      price:
+        typeof raw?.price === 'number' && Number.isFinite(raw.price)
+          ? raw.price
+          : typeof raw?.price === 'string' && raw.price.trim() !== ''
+          ? Number(raw.price)
+          : null,
+      capacity: typeof raw?.capacity === 'string' ? raw.capacity.trim() : null,
+      is_customized: true
+    };
+
+    const isUpdate = Boolean(productId);
+    const res = await fetch(
+      isUpdate
+        ? `${supabaseUrl}/rest/v1/home_care_products?id=eq.${encodeURIComponent(productId)}`
+        : `${supabaseUrl}/rest/v1/home_care_products`,
+      {
+        method: isUpdate ? 'PATCH' : 'POST',
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+          'Content-Type': 'application/json',
+          Prefer: 'return=representation'
+        },
+        body: JSON.stringify(payload)
+      }
+    );
+
+    const text = await res.text();
+    if (!res.ok) {
+      return json({ error: 'database_error', status: res.status, detail: text.slice(0, 400) }, 502);
+    }
+
+    return json({ ok: true, action, product: payload });
   }
 
   const code = typeof body?.code === 'string' ? body.code.trim() : '';

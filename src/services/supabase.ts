@@ -636,3 +636,73 @@ export async function fetchCustomizedFragranceRows(): Promise<RemoteCustomizedRo
     return [];
   }
 }
+
+// ---------------------------------------------------------------------------
+// Catálogo de hogar y líneas especiales (difusores, esencias, ambientadores,
+// textiles, mascotas y barbería).
+// ---------------------------------------------------------------------------
+
+export interface RemoteHomeCareProduct {
+  id: string;
+  line: string;
+  name: string;
+  family: string | null;
+  notes: string[] | null;
+  description: string | null;
+  image_url: string | null;
+  price: number | null;
+  capacity: string | null;
+}
+
+/**
+ * Devuelve `null` cuando no se pudo consultar Supabase (sin configurar, sin
+ * red o error del servidor) para que el llamador pueda distinguir un catálogo
+ * realmente vacío de una caída de red.
+ */
+export async function fetchHomeCareProductsFromSupabase(): Promise<RemoteHomeCareProduct[] | null> {
+  const config = getSupabaseConfig();
+  if (!config.isConfigured) return null;
+
+  try {
+    const fields = 'id,line,name,family,notes,description,image_url,price,capacity';
+    const res = await fetch(
+      `${config.url}/rest/v1/home_care_products?select=${fields}&order=created_at.asc`,
+      {
+        headers: {
+          apikey: config.anonKey,
+          Authorization: `Bearer ${config.anonKey}`
+        }
+      }
+    );
+
+    if (!res.ok) return null;
+    const data = await res.json();
+    return Array.isArray(data) ? data : null;
+  } catch (err) {
+    console.warn('Could not load home care products from Supabase:', err);
+    return null;
+  }
+}
+
+export async function saveHomeCareProductInSupabase(
+  product: RemoteHomeCareProduct
+): Promise<boolean> {
+  return callCatalogAdmin({
+    action: 'home_care_save',
+    product: {
+      id: product.id || undefined,
+      line: product.line,
+      name: product.name,
+      family: product.family || '',
+      notes: product.notes || [],
+      description: product.description || '',
+      image: product.image_url || '',
+      price: product.price ?? null,
+      capacity: product.capacity || ''
+    }
+  });
+}
+
+export async function deleteHomeCareProductInSupabase(id: string): Promise<boolean> {
+  return callCatalogAdmin({ action: 'home_care_delete', product: { id } });
+}

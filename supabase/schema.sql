@@ -295,3 +295,41 @@ DROP TRIGGER IF EXISTS trg_fragrances_updated_at ON public.fragrances;
 CREATE TRIGGER trg_fragrances_updated_at
 BEFORE UPDATE ON public.fragrances
 FOR EACH ROW EXECUTE PROCEDURE public.set_updated_at();
+
+-- ==============================================================================
+-- Catálogo de hogar y líneas especiales
+-- (difusores, esencias, ambientadores, textiles, mascotas y barbería)
+-- ==============================================================================
+CREATE TABLE IF NOT EXISTS public.home_care_products (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    line TEXT NOT NULL CHECK (line IN ('diffuser', 'essence', 'ambient', 'textile', 'pet', 'barber')),
+    name TEXT NOT NULL,
+    family TEXT,
+    notes JSONB DEFAULT '[]'::jsonb,
+    description TEXT,
+    image_url TEXT,
+    price NUMERIC(12, 2),
+    capacity TEXT,
+    is_customized BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS home_care_products_line_idx
+    ON public.home_care_products (line, created_at);
+
+ALTER TABLE public.home_care_products ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public read home_care_products" ON public.home_care_products FOR SELECT USING (true);
+
+CREATE OR REPLACE FUNCTION public.touch_home_care_products()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = now();
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS home_care_products_touch ON public.home_care_products;
+CREATE TRIGGER home_care_products_touch
+BEFORE UPDATE ON public.home_care_products
+FOR EACH ROW EXECUTE PROCEDURE public.touch_home_care_products();

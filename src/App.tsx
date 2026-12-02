@@ -8,6 +8,9 @@ import { FragranceModal } from './components/FragranceModal';
 import { OfficialCatalogView } from './components/OfficialCatalogView';
 import { SupabaseDrawer } from './components/SupabaseDrawer';
 import { AdminAuthModal } from './components/AdminAuthModal';
+import { AtelierBuilder } from './components/AtelierBuilder';
+import { HomeCareView } from './components/HomeCareView';
+import { SpecialLinesView } from './components/SpecialLinesView';
 import { hasAdminSession, clearAdminSession } from './services/adminAuth';
 import { getPerfumeBottlePhoto } from './data/fragranceVisuals';
 import { includesNormalized } from './utils/textNormalize';
@@ -28,10 +31,18 @@ import {
   ShieldAlert,
   Sun,
   Moon,
-  X
+  X,
+  Wind,
+  FlaskConical,
+  Home,
+  Palette,
+  PawPrint
 } from 'lucide-react';
 
+type BusinessLine = 'perfumes' | 'diffusers' | 'essences' | 'ambients' | 'atelier' | 'special';
+
 export default function App() {
+  const [activeLine, setActiveLine] = useState<BusinessLine>('perfumes');
   const [activeTab, setActiveTab] = useState<'quiz' | 'search' | 'families' | 'catalog' | 'favorites'>('quiz');
   const [selectedFragrance, setSelectedFragrance] = useState<CatalogFragrance | null>(null);
   const [isSupabaseDrawerOpen, setIsSupabaseDrawerOpen] = useState<boolean>(false);
@@ -295,7 +306,10 @@ export default function App() {
               <div className="flex items-center gap-1.5 md:hidden">
                 <button
                   type="button"
-                  onClick={() => setActiveTab('favorites')}
+                  onClick={() => {
+                    setActiveLine('perfumes');
+                    setActiveTab('favorites');
+                  }}
                   title="Ver Favoritos Guardados"
                   className="p-2 rounded-xl border transition cursor-pointer text-stone-300 hover:text-stone-100 border-stone-800 bg-[#121212]"
                 >
@@ -470,7 +484,10 @@ export default function App() {
               {/* Favorites quick trigger */}
               <button
                 type="button"
-                onClick={() => setActiveTab('favorites')}
+                onClick={() => {
+                  setActiveLine('perfumes');
+                  setActiveTab('favorites');
+                }}
                 title="Ver Favoritos Guardados"
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all duration-200 cursor-pointer ${
                   activeTab === 'favorites'
@@ -529,64 +546,40 @@ export default function App() {
             </div>
           </div>
 
-          {/* Tier 2: The 4 Navigation Tabs (Under Fraganza Logo) */}
-          <div className="py-2.5 overflow-x-auto no-scrollbar">
-            <nav className="flex items-center justify-start sm:justify-center gap-2 min-w-max mx-auto">
-              <button
-                onClick={() => setActiveTab('quiz')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all ${
-                  activeTab === 'quiz'
-                    ? 'bg-gradient-to-r from-[#C9A84C] to-[#F0D080] text-stone-950 font-bold shadow-lg shadow-[#C9A84C]/25 ring-1 ring-[#C9A84C]'
-                    : theme === 'light'
-                    ? 'text-stone-600 hover:text-stone-950 hover:bg-stone-100 border border-transparent hover:border-stone-200'
-                    : 'text-stone-300 hover:text-stone-100 hover:bg-[#141414] border border-transparent hover:border-stone-800'
-                }`}
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Test Inteligente</span>
-              </button>
-
-              <button
-                onClick={() => setActiveTab('search')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all ${
-                  activeTab === 'search'
-                    ? 'bg-gradient-to-r from-[#C9A84C] to-[#F0D080] text-stone-950 font-bold shadow-lg shadow-[#C9A84C]/25 ring-1 ring-[#C9A84C]'
-                    : theme === 'light'
-                    ? 'text-stone-600 hover:text-stone-950 hover:bg-stone-100 border border-transparent hover:border-stone-200'
-                    : 'text-stone-300 hover:text-stone-100 hover:bg-[#141414] border border-transparent hover:border-stone-800'
-                }`}
-              >
-                <Search className="w-3.5 h-3.5" />
-                <span>Buscador por Notas</span>
-              </button>
-
-              <button
-                onClick={() => setActiveTab('families')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all ${
-                  activeTab === 'families'
-                    ? 'bg-gradient-to-r from-[#C9A84C] to-[#F0D080] text-stone-950 font-bold shadow-lg shadow-[#C9A84C]/25 ring-1 ring-[#C9A84C]'
-                    : theme === 'light'
-                    ? 'text-stone-600 hover:text-stone-950 hover:bg-stone-100 border border-transparent hover:border-stone-200'
-                    : 'text-stone-300 hover:text-stone-100 hover:bg-[#141414] border border-transparent hover:border-stone-800'
-                }`}
-              >
-                <Compass className="w-3.5 h-3.5" />
-                <span>Familias Olfativas</span>
-              </button>
-
-              <button
-                onClick={() => setActiveTab('catalog')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all ${
-                  activeTab === 'catalog'
-                    ? 'bg-gradient-to-r from-[#C9A84C] to-[#F0D080] text-stone-950 font-bold shadow-lg shadow-[#C9A84C]/25 ring-1 ring-[#C9A84C]'
-                    : theme === 'light'
-                    ? 'text-stone-600 hover:text-stone-950 hover:bg-stone-100 border border-transparent hover:border-stone-200'
-                    : 'text-stone-300 hover:text-stone-100 hover:bg-[#141414] border border-transparent hover:border-stone-800'
-                }`}
-              >
-                <Layers className="w-3.5 h-3.5" />
-                <span>Catálogo</span>
-              </button>
+          {/* Tier 2: Líneas de negocio */}
+          <div className="py-2.5">
+            <nav className="flex flex-wrap items-center justify-center gap-2 mx-auto">
+              {(
+                [
+                  { id: 'perfumes', label: 'Perfumes', Icon: Layers },
+                  { id: 'diffusers', label: 'Difusores', Icon: Wind },
+                  { id: 'essences', label: 'Esencias de humidificadores', Icon: FlaskConical },
+                  { id: 'ambients', label: 'Ambientadores', Icon: Home },
+                  { id: 'atelier', label: 'Arma tu perfume', Icon: Palette },
+                  { id: 'special', label: 'Líneas especiales', Icon: PawPrint }
+                ] as const
+              ).map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  onClick={() => {
+                    setActiveLine(id);
+                    if (id === 'perfumes') setActiveTab('quiz');
+                    if (typeof window !== 'undefined') {
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                  }}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all whitespace-nowrap ${
+                    activeLine === id
+                      ? 'bg-gradient-to-r from-[#C9A84C] to-[#F0D080] text-stone-950 font-bold shadow-lg shadow-[#C9A84C]/25 ring-1 ring-[#C9A84C]'
+                      : theme === 'light'
+                      ? 'text-stone-600 hover:text-stone-950 hover:bg-stone-100 border border-transparent hover:border-stone-200'
+                      : 'text-stone-300 hover:text-stone-100 hover:bg-[#141414] border border-transparent hover:border-stone-800'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{label}</span>
+                </button>
+              ))}
             </nav>
           </div>
         </div>
@@ -594,12 +587,49 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
+        {activeLine === 'perfumes' && (
+          <div className="space-y-8">
+            {/* Perfumes sub-navigation */}
+            <div className="flex justify-center">
+              <nav className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                {(
+                  [
+                    { id: 'quiz', label: 'Test Inteligente', Icon: Sparkles },
+                    { id: 'search', label: 'Buscador por Notas', Icon: Search },
+                    { id: 'families', label: 'Familias Olfativas', Icon: Compass },
+                    { id: 'catalog', label: 'Catálogo', Icon: Layers }
+                  ] as const
+                ).map(({ id, label, Icon }) => (
+                  <button
+                    key={id}
+                    onClick={() => setActiveTab(id)}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all whitespace-nowrap ${
+                      activeTab === id
+                        ? 'bg-[#141414] text-[#F0D080] border border-[#C9A84C]/60 shadow'
+                        : theme === 'light'
+                        ? 'text-stone-600 hover:text-stone-950 hover:bg-stone-100 border border-transparent'
+                        : 'text-stone-400 hover:text-stone-100 hover:bg-[#141414] border border-transparent'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </nav>
+            </div>
+
         {activeTab === 'quiz' && (
           <SmartQuiz
             onSelectFragrance={(f) => setSelectedFragrance(f)}
             favorites={favorites}
             onToggleFavorite={handleToggleFavorite}
             theme={theme}
+            onGoToAtelier={() => {
+              setActiveLine('atelier');
+              if (typeof window !== 'undefined') {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }}
           />
         )}
 
@@ -753,6 +783,57 @@ export default function App() {
               </div>
             )}
           </div>
+        )}
+          </div>
+        )}
+
+        {activeLine === 'diffusers' && (
+          <HomeCareView
+            line="diffuser"
+            theme={theme}
+            isAdmin={isAdmin}
+            onRequireAdminAuth={() => setIsAdminModalOpen(true)}
+          />
+        )}
+
+        {activeLine === 'essences' && (
+          <HomeCareView
+            line="essence"
+            theme={theme}
+            isAdmin={isAdmin}
+            onRequireAdminAuth={() => setIsAdminModalOpen(true)}
+          />
+        )}
+
+        {activeLine === 'ambients' && (
+          <HomeCareView
+            line="ambient"
+            theme={theme}
+            isAdmin={isAdmin}
+            onRequireAdminAuth={() => setIsAdminModalOpen(true)}
+          />
+        )}
+
+        {activeLine === 'atelier' && (
+          <AtelierBuilder
+            line="perfume"
+            theme={theme}
+            onGoToQuiz={() => {
+              setActiveLine('perfumes');
+              setActiveTab('quiz');
+              if (typeof window !== 'undefined') {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }}
+          />
+        )}
+
+        {activeLine === 'special' && (
+          <SpecialLinesView
+            theme={theme}
+            isAdmin={isAdmin}
+            onRequireAdminAuth={() => setIsAdminModalOpen(true)}
+          />
         )}
       </main>
 

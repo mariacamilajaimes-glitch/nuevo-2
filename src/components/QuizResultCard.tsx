@@ -34,6 +34,7 @@ interface QuizResultCardProps {
   intensityAnswer: string;
   onSelectFragrance: (fragrance: CatalogFragrance) => void;
   onRestartQuiz: () => void;
+  onGoToAtelier?: () => void;
   favorites: string[];
   onToggleFavorite: (id: string) => void;
   theme?: 'light' | 'dark';
@@ -47,6 +48,7 @@ export const QuizResultCard: React.FC<QuizResultCardProps> = ({
   intensityAnswer,
   onSelectFragrance,
   onRestartQuiz,
+  onGoToAtelier,
   favorites,
   onToggleFavorite,
   theme = 'dark',
@@ -480,6 +482,18 @@ export const QuizResultCard: React.FC<QuizResultCardProps> = ({
             <span>Repetir Test</span>
           </button>
         </div>
+
+        {onGoToAtelier && (
+          <button
+            type="button"
+            onClick={onGoToAtelier}
+            className="mt-3 w-full py-3.5 rounded-2xl border border-[#C9A84C]/50 bg-[#C9A84C]/10 text-[#F0D080] font-bold text-xs tracking-wide hover:bg-[#C9A84C]/20 transition-colors flex items-center justify-center gap-2"
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>Arma tu perfume con este aroma</span>
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
       {/* PERFUMES SIMILARES (Sin mención técnica de Jaccard en el nombre) */}

@@ -40,6 +40,7 @@ interface SmartQuizProps {
   favorites: string[];
   onToggleFavorite: (id: string) => void;
   theme?: 'light' | 'dark';
+  onGoToAtelier?: () => void;
 }
 
 export const SmartQuiz: React.FC<SmartQuizProps> = ({
@@ -47,6 +48,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
   favorites,
   onToggleFavorite,
   theme = 'dark',
+  onGoToAtelier,
 }) => {
   const isLight =
     theme === 'light' ||
@@ -493,6 +495,21 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
     setWinnerMatchPercent(topMatch.matchPercent);
     setIsFinished(true);
 
+    // Guarda el resultado para que "Arma tu perfume" lo use como aroma.
+    try {
+      localStorage.setItem(
+        'fraganza_last_quiz_result',
+        JSON.stringify({
+          code: topMatch.perfume.code,
+          name: topMatch.perfume.name,
+          family: topMatch.perfume.family,
+          mainCategory: topMatch.perfume.mainCategory,
+          notes: (topMatch.perfume.allNotes || []).slice(0, 12),
+          matchPercent: topMatch.matchPercent
+        })
+      );
+    } catch {}
+
     // Launch luxury gold confetti
     try {
       confetti({
@@ -525,6 +542,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
         favorites={favorites}
         onToggleFavorite={onToggleFavorite}
         theme={theme}
+        onGoToAtelier={onGoToAtelier}
       />
     );
   }
