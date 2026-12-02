@@ -8,7 +8,8 @@ import {
   loadHomeCareProducts,
   saveHomeCareProduct
 } from '../services/homeCareStore';
-import { formatPrice } from '../data/atelierConfig';
+import { formatMoney } from '../services/currencyStore';
+import { useCurrency } from '../hooks/useCurrency';
 import { Plus, Pencil, PackageOpen, ShieldCheck, Sparkles } from 'lucide-react';
 
 interface SpecialLinesViewProps {
@@ -41,6 +42,7 @@ export const SpecialLinesView: React.FC<SpecialLinesViewProps> = ({
   onRequireAdminAuth
 }) => {
   const isLight = theme === 'light';
+  const { currency, settings } = useCurrency();
   const [activeLine, setActiveLine] = useState<HomeCareLine>('textile');
   const [products, setProducts] = useState<HomeCareProduct[]>([]);
   const [loading, setLoading] = useState(true);
@@ -273,7 +275,7 @@ export const SpecialLinesView: React.FC<SpecialLinesViewProps> = ({
                     </span>
                     {product.price != null && (
                       <span className={`text-sm font-extrabold ${isLight ? 'text-[#926615]' : 'text-[#F0D080]'}`}>
-                        {formatPrice(product.price)}
+                        {formatMoney(product.price, currency, settings)}
                       </span>
                     )}
                   </div>
