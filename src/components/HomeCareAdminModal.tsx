@@ -128,13 +128,13 @@ export const HomeCareAdminModal: React.FC<HomeCareAdminModalProps> = ({
   return (
     <div className="fixed inset-0 z-\[70\] flex items-center justify-center p-3 bg-black/80 backdrop-blur-md overflow-y-auto">
       <div
-        className={`relative w-full max-w-lg rounded-3xl border shadow-2xl my-6 ${
+        className={`relative w-full max-w-lg rounded-3xl border shadow-2xl my-2 sm:my-6 flex flex-col max-h-[calc(100dvh-1.5rem)] ${
           isLight ? 'bg-white border-stone-200 text-[#09090b]' : 'bg-[#0c0c0c] border-stone-800 text-stone-100'
         }`}
         onClick={(event) => event.stopPropagation()}
       >
         <div
-          className={`flex items-center justify-between px-5 py-4 border-b ${
+          className={`flex items-center justify-between px-5 py-4 border-b shrink-0 ${
             isLight ? 'border-stone-200' : 'border-stone-800'
           }`}
         >
@@ -157,7 +157,7 @@ export const HomeCareAdminModal: React.FC<HomeCareAdminModalProps> = ({
           </button>
         </div>
 
-        <div className="p-5 space-y-4">
+        <div className="p-5 space-y-4 overflow-y-auto">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="sm:col-span-2">
               <label className={labelClass}>Nombre</label>
@@ -236,7 +236,7 @@ export const HomeCareAdminModal: React.FC<HomeCareAdminModalProps> = ({
                 }`}
               >
                 {image ? (
-                  <img src={image} alt="Producto" className="w-full h-full object-cover" />
+                  <img src={image} alt="Producto" className="w-full h-full object-contain p-1" />
                 ) : (
                   <ImageIcon className="w-6 h-6 text-stone-400" />
                 )}

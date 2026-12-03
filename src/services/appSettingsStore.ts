@@ -13,7 +13,7 @@ import {
  *
  * Estructura:
  *   {
- *     currency: { usdToCop, ivaPercent, bcvRate, bcvUpdatedAt },
+ *     currency: { usdToCop, bcvRate, bcvUpdatedAt },
  *     atelier:  { shapeImages: { [id]: dataUrl }, capImages: {...}, colorImages: {...} }
  *   }
  */

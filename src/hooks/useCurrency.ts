@@ -13,7 +13,7 @@ import {
 } from '../services/currencyStore';
 
 /**
- * Estado compartido de moneda: código elegido (COP/USD/Bs), tasas e IVA.
+ * Estado compartido de moneda: código elegido (COP/USD/Bs), tasas y BCV.
  * Se sincroniza entre componentes mediante eventos de ventana.
  */
 export function useCurrency() {

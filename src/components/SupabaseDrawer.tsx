@@ -244,26 +244,26 @@ WHERE code = '${selectedFragranceCode}';`;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
       <div
-        className="relative w-full max-w-4xl bg-[#0e0e0e] border border-[#C9A84C]/40 rounded-3xl shadow-2xl p-5 md:p-8 space-y-6 max-h-[92vh] overflow-y-auto"
+        className="relative w-full max-w-4xl bg-[#0e0e0e] border border-[#C9A84C]/40 rounded-3xl shadow-2xl p-4 sm:p-6 md:p-8 space-y-6 max-h-[calc(100dvh-1.5rem)] sm:max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 text-stone-400 hover:text-stone-100 bg-black rounded-full border border-stone-800 transition-colors"
+          className="absolute top-3 right-3 sm:top-4 sm:right-4 p-2 text-stone-400 hover:text-stone-100 bg-black rounded-full border border-stone-800 transition-colors z-10"
         >
           <X className="w-5 h-5" />
         </button>
 
         {/* Header */}
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#C9A84C]/20 border border-[#C9A84C]/40 flex items-center justify-center text-[#F0D080]">
+        <div className="flex items-start gap-3 pr-10">
+          <div className="w-10 h-10 rounded-xl bg-[#C9A84C]/20 border border-[#C9A84C]/40 flex items-center justify-center text-[#F0D080] shrink-0">
             <Database className="w-5 h-5" />
           </div>
-          <div>
-            <h3 className="text-xl md:text-2xl font-bold font-serif-luxury text-stone-100">
+          <div className="min-w-0">
+            <h3 className="text-lg sm:text-xl md:text-2xl font-bold font-serif-luxury text-stone-100 leading-tight">
               Gestor de Base de Datos Supabase (Fraganza)
             </h3>
-            <p className="text-xs text-stone-400">
+            <p className="text-[11px] sm:text-xs text-stone-400 leading-relaxed">
               Acceso a tu panel, tutorial para añadir colonias nuevas y esquema relacional
             </p>
           </div>

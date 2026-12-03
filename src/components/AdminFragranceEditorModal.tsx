@@ -605,20 +605,20 @@ const AdminFragranceEditorModalContent: React.FC<
       onPaste={handlePaste}
     >
       <div
-        className="relative w-full max-w-2xl bg-[#0e0e0e] border border-[#C9A84C]/60 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-[#C9A84C]/25 text-stone-100 max-h-[92vh] overflow-y-auto"
+        className="relative w-full max-w-2xl bg-[#0e0e0e] border border-[#C9A84C]/60 rounded-3xl p-4 sm:p-8 shadow-2xl shadow-[#C9A84C]/25 text-stone-100 max-h-[calc(100dvh-1.5rem)] sm:max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between border-b border-stone-800 pb-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-[#C9A84C]/20 border border-[#C9A84C]/40 text-[#F0D080]">
+        <div className="flex items-start justify-between gap-3 border-b border-stone-800 pb-4">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="p-2.5 rounded-xl bg-[#C9A84C]/20 border border-[#C9A84C]/40 text-[#F0D080] shrink-0">
               <ShieldCheck className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-[10px] uppercase font-mono tracking-wider text-[#F0D080] font-bold block">
                 Editor Administrador Exclusivo
               </span>
-              <h3 className="text-xl font-bold font-serif-luxury text-stone-100 flex items-center gap-2">
+              <h3 className="text-base sm:text-xl font-bold font-serif-luxury text-stone-100 flex flex-wrap items-center gap-x-2 gap-y-0.5 break-words">
                 <span>{fragrance.code}</span>
                 <span>·</span>
                 <span>{fragrance.name}</span>
@@ -628,7 +628,7 @@ const AdminFragranceEditorModalContent: React.FC<
 
           <button
             onClick={onClose}
-            className="p-2 rounded-full text-stone-400 hover:text-stone-100 bg-stone-900 border border-stone-800 transition-colors"
+            className="p-2 rounded-full text-stone-400 hover:text-stone-100 bg-stone-900 border border-stone-800 transition-colors shrink-0"
           >
             <X className="w-5 h-5" />
           </button>

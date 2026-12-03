@@ -296,11 +296,18 @@ export default function App() {
               {/* Logo Brand (Clicking 3 times opens secret Admin Login) */}
               <div
                 onClick={handleBrandClick}
-                className="flex items-center gap-3 cursor-pointer group select-none shrink-0"
+                className="flex items-center gap-2.5 cursor-pointer group select-none shrink-0"
                 title="FRAGANZA - Alta Perfumería"
               >
+                <div className="rounded-2xl bg-white p-1 sm:p-1.5 border border-[#C9A84C]/50 shadow-lg shadow-[#C9A84C]/10 group-hover:border-[#C9A84C] transition-colors">
+                  <img
+                    src={`${import.meta.env.BASE_URL}assets/aistudio/fraganza_logo_d0313cc4.png`}
+                    alt="Fraganza — Alta Perfumería"
+                    className="h-10 w-10 sm:h-14 sm:w-14 object-contain"
+                  />
+                </div>
                 <div className="flex flex-col justify-center">
-                  <span className="text-xl sm:text-2xl font-bold font-serif-luxury tracking-[0.2em] text-transparent bg-clip-text bg-gradient-to-r from-[#F0D080] via-[#C9A84C] to-[#A07830] leading-none">
+                  <span className="text-lg sm:text-2xl font-bold font-serif-luxury tracking-[0.18em] text-transparent bg-clip-text bg-gradient-to-r from-[#F0D080] via-[#C9A84C] to-[#A07830] leading-none">
                     FRAGANZA
                   </span>
                   <span className="text-[9px] sm:text-[10px] tracking-[0.25em] uppercase text-stone-400 font-medium mt-1">
@@ -579,7 +586,7 @@ export default function App() {
           <div className="space-y-8">
             {/* Perfumes sub-navigation */}
             <div className="flex justify-center">
-              <nav className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+              <nav className="flex flex-wrap items-center justify-center gap-2 rounded-2xl p-1.5 w-full sm:w-auto">
                 {(
                   [
                     { id: 'quiz', label: 'Test Inteligente', Icon: Sparkles },
@@ -592,7 +599,7 @@ export default function App() {
                   <button
                     key={id}
                     onClick={() => setActiveTab(id)}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all whitespace-nowrap ${
+                    className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-semibold tracking-wide transition-all whitespace-nowrap min-w-0 ${
                       activeTab === id
                         ? 'bg-[#141414] text-[#F0D080] border border-[#C9A84C]/60 shadow'
                         : theme === 'light'

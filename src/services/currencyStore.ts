@@ -2,8 +2,8 @@
  * Monedas del armador y del catálogo.
  *
  * Los precios base viven en pesos colombianos (COP). El administrador define
- * cuántos pesos vale un dólar y el IVA; la tasa del BCV se actualiza sola
- * desde la API pública de dolarapi.com.
+ * cuántos pesos vale un dólar; la tasa del BCV se actualiza sola desde la API
+ * pública de dolarapi.com y se aplica directamente, sin IVA.
  */
 
 import { getAdminToken } from './adminAuth';
@@ -13,7 +13,6 @@ export type CurrencyCode = 'COP' | 'USD' | 'VES';
 
 export interface CurrencySettings {
   usdToCop: number;
-  ivaPercent: number;
   bcvRate: number;
   bcvUpdatedAt: string | null;
 }
@@ -22,7 +21,6 @@ const STORAGE_KEY = 'fraganza_currency_settings_v1';
 
 export const DEFAULT_CURRENCY_SETTINGS: CurrencySettings = {
   usdToCop: 4000,
-  ivaPercent: 16,
   bcvRate: 0,
   bcvUpdatedAt: null
 };
@@ -37,10 +35,6 @@ export function getCurrencySettings(): CurrencySettings {
         typeof parsed.usdToCop === 'number' && parsed.usdToCop > 0
           ? parsed.usdToCop
           : DEFAULT_CURRENCY_SETTINGS.usdToCop,
-      ivaPercent:
-        typeof parsed.ivaPercent === 'number' && parsed.ivaPercent >= 0
-          ? parsed.ivaPercent
-          : DEFAULT_CURRENCY_SETTINGS.ivaPercent,
       bcvRate:
         typeof parsed.bcvRate === 'number' && parsed.bcvRate > 0
           ? parsed.bcvRate
@@ -91,10 +85,6 @@ export async function loadCurrencySettingsFromSupabase(): Promise<CurrencySettin
       typeof raw.usdToCop === 'number' && raw.usdToCop > 0
         ? raw.usdToCop
         : DEFAULT_CURRENCY_SETTINGS.usdToCop,
-    ivaPercent:
-      typeof raw.ivaPercent === 'number' && raw.ivaPercent >= 0
-        ? raw.ivaPercent
-        : DEFAULT_CURRENCY_SETTINGS.ivaPercent,
     bcvRate:
       typeof raw.bcvRate === 'number' && raw.bcvRate > 0
         ? raw.bcvRate
@@ -112,7 +102,6 @@ export async function persistCurrencySettings(settings: CurrencySettings): Promi
   return saveAppSettings({
     currency: {
       usdToCop: settings.usdToCop,
-      ivaPercent: settings.ivaPercent,
       bcvRate: settings.bcvRate,
       bcvUpdatedAt: settings.bcvUpdatedAt
     }
@@ -175,8 +164,7 @@ export function convertFromCop(cop: number, currency: CurrencyCode, settings: Cu
   if (currency === 'USD') return usd;
 
   const rate = settings.bcvRate > 0 ? settings.bcvRate : 0;
-  const withIva = usd * rate * (1 + Math.max(0, settings.ivaPercent) / 100);
-  return withIva;
+  return usd * rate;
 }
 
 const copFormatter = new Intl.NumberFormat('es-CO', {

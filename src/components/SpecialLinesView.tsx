@@ -220,7 +220,7 @@ export const SpecialLinesView: React.FC<SpecialLinesViewProps> = ({
                       src={product.image}
                       alt={product.name}
                       referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-contain p-3"
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">

@@ -618,24 +618,24 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#A07830] via-[#F0D080] to-[#A07830]" />
 
         {/* Stepper Header */}
-        <div className={`flex items-center justify-between pb-6 border-b mb-8 ${
+        <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-5 sm:pb-6 border-b mb-6 sm:mb-8 ${
           isLight ? 'border-stone-200' : 'border-stone-800/80'
         }`}>
           <div className="flex items-center gap-2">
-            <span className={`text-xs uppercase tracking-widest font-bold ${
+            <span className={`text-[11px] sm:text-xs uppercase tracking-widest font-bold leading-relaxed ${
               isLight ? 'text-[#926615]' : 'text-[#F0D080]'
             }`}>
               Pregunta {currentQ + 1} de 10
             </span>
           </div>
 
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1 sm:gap-1.5">
             {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((idx) => (
               <div
                 key={idx}
                 className={`h-1.5 rounded-full transition-all duration-300 ${
                   idx === currentQ
-                    ? 'w-7 bg-[#F0D080] shadow-sm shadow-[#C9A84C]'
+                    ? 'w-6 sm:w-7 bg-[#F0D080] shadow-sm shadow-[#C9A84C]'
                     : idx < currentQ
                     ? 'w-3 bg-[#A07830]'
                     : 'w-3 bg-stone-800'

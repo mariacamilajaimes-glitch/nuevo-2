@@ -86,9 +86,10 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
   // Admin Note Manager modal state
   const isAdmin = typeof window !== 'undefined' && hasAdminSession();
   const [isAdminNoteManagerOpen, setIsAdminNoteManagerOpen] = useState(false);
-  const [adminActiveTab, setAdminActiveTab] = useState<'delete' | 'merge' | 'category' | 'manage_families'>('delete');
+  const [adminActiveTab, setAdminActiveTab] = useState<'delete' | 'merge' | 'rename' | 'category' | 'manage_families'>('delete');
   const [adminSelectedNote, setAdminSelectedNote] = useState<string>('Vainilla');
   const [adminTargetMergeNote, setAdminTargetMergeNote] = useState<string>('Vainilla');
+  const [adminRenamedNote, setAdminRenamedNote] = useState<string>('');
   const [adminNewCategory, setAdminNewCategory] = useState<string>('Gourmand & Dulces');
   const [adminNewFamilyInput, setAdminNewFamilyInput] = useState<string>('');
   const [adminActionStatus, setAdminActionStatus] = useState<string | null>(null);
@@ -1354,27 +1355,27 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
           onClick={() => setIsAdminNoteManagerOpen(false)}
         >
           <div
-            className="relative w-full max-w-2xl bg-[#0f0f0f] border border-[#C9A84C]/50 rounded-3xl shadow-2xl p-6 sm:p-7 space-y-6 max-h-[92vh] overflow-y-auto"
+            className="relative w-full max-w-2xl bg-[#0f0f0f] border border-[#C9A84C]/50 rounded-3xl shadow-2xl p-4 sm:p-7 space-y-5 sm:space-y-6 max-h-[calc(100dvh-1.5rem)] sm:max-h-[92vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-stone-800 pb-4">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-[#C9A84C]/20 border border-[#C9A84C] text-[#F0D080]">
+            <div className="flex items-start justify-between gap-3 border-b border-stone-800 pb-4">
+              <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                <div className="p-2 rounded-xl bg-[#C9A84C]/20 border border-[#C9A84C] text-[#F0D080] shrink-0">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
-                <div>
-                  <h3 className="text-lg font-bold font-serif-luxury text-stone-100">
+                <div className="min-w-0">
+                  <h3 className="text-base sm:text-lg font-bold font-serif-luxury text-stone-100 leading-tight">
                     Panel Administrador de Notas Olfativas
                   </h3>
-                  <p className="text-xs text-stone-400">
-                    Elimina notas repetidas con coma o error tipográfico, fusiónalas y reorganiza sus familias.
+                  <p className="text-[11px] sm:text-xs text-stone-400 leading-relaxed">
+                    Elimina notas repetidas con coma o error tipográfico, fusiónalas, renómbralas y reorganiza sus familias.
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setIsAdminNoteManagerOpen(false)}
-                className="p-2 rounded-xl bg-stone-900 text-stone-400 hover:text-white hover:bg-stone-800 transition"
+                className="p-2 rounded-xl bg-stone-900 text-stone-400 hover:text-white hover:bg-stone-800 transition shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1389,53 +1390,68 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
             )}
 
             {/* Tabs */}
-            <div className="flex rounded-xl bg-stone-900 p-1 border border-stone-800 gap-1 text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-5 rounded-xl bg-stone-900 p-1 border border-stone-800 gap-1 text-[11px] sm:text-xs">
               <button
                 onClick={() => setAdminActiveTab('delete')}
-                className={`flex-1 py-2 rounded-lg font-bold flex items-center justify-center gap-1.5 transition ${
+                className={`w-full py-2 px-2 rounded-lg font-bold flex items-center justify-center gap-1.5 transition ${
                   adminActiveTab === 'delete'
                     ? 'bg-rose-500/20 text-rose-300 border border-rose-500/50'
                     : 'text-stone-400 hover:text-stone-200'
                 }`}
               >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Eliminar Nota</span>
+                <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Eliminar</span>
               </button>
 
               <button
                 onClick={() => setAdminActiveTab('merge')}
-                className={`flex-1 py-2 rounded-lg font-bold flex items-center justify-center gap-1.5 transition ${
+                className={`w-full py-2 px-2 rounded-lg font-bold flex items-center justify-center gap-1.5 transition ${
                   adminActiveTab === 'merge'
                     ? 'bg-[#C9A84C]/20 text-[#F0D080] border border-[#C9A84C]/50'
                     : 'text-stone-400 hover:text-stone-200'
                 }`}
               >
-                <GitMerge className="w-3.5 h-3.5" />
-                <span>Fusionar Repetidas</span>
+                <GitMerge className="w-3.5 h-3.5 shrink-0" />
+                <span>Fusionar</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  setAdminActiveTab('rename');
+                  setAdminRenamedNote((current) => current || adminSelectedNote);
+                }}
+                className={`w-full py-2 px-2 rounded-lg font-bold flex items-center justify-center gap-1.5 transition ${
+                  adminActiveTab === 'rename'
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/50'
+                    : 'text-stone-400 hover:text-stone-200'
+                }`}
+              >
+                <Edit3 className="w-3.5 h-3.5 shrink-0" />
+                <span>Renombrar</span>
               </button>
 
               <button
                 onClick={() => setAdminActiveTab('category')}
-                className={`flex-1 py-2 rounded-lg font-bold flex items-center justify-center gap-1.5 transition ${
+                className={`w-full py-2 px-2 rounded-lg font-bold flex items-center justify-center gap-1.5 transition ${
                   adminActiveTab === 'category'
                     ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/50'
                     : 'text-stone-400 hover:text-stone-200'
                 }`}
               >
-                <Layers className="w-3.5 h-3.5" />
-                <span>Corregir Familia</span>
+                <Layers className="w-3.5 h-3.5 shrink-0" />
+                <span>Familia</span>
               </button>
 
               <button
                 onClick={() => setAdminActiveTab('manage_families')}
-                className={`flex-1 py-2 rounded-lg font-bold flex items-center justify-center gap-1.5 transition ${
+                className={`w-full py-2 px-2 rounded-lg font-bold flex items-center justify-center gap-1.5 transition ${
                   adminActiveTab === 'manage_families'
                     ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50'
                     : 'text-stone-400 hover:text-stone-200'
                 }`}
               >
-                <Tag className="w-3.5 h-3.5" />
-                <span>Gestionar Familias</span>
+                <Tag className="w-3.5 h-3.5 shrink-0" />
+                <span>Familias</span>
               </button>
             </div>
 
@@ -1581,7 +1597,95 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
               </div>
             )}
 
-            {/* TAB 3: CORREGIR FAMILIA OLFATIVA DE LA NOTA */}
+            {/* TAB 3: RENOMBRAR NOTA DIRECTAMENTE */}
+            {adminActiveTab === 'rename' && (
+              <div className="space-y-4 text-xs">
+                <div>
+                  <label className={`font-semibold block mb-1 ${isLight ? 'text-stone-800' : 'text-stone-300'}`}>
+                    1. Nota actual que quieres corregir:
+                  </label>
+                  <select
+                    value={adminSelectedNote}
+                    onChange={(e) => {
+                      setAdminSelectedNote(e.target.value);
+                      setAdminRenamedNote(e.target.value);
+                    }}
+                    className={`w-full rounded-xl p-3 focus:border-emerald-500 focus:outline-none border ${
+                      isLight
+                        ? 'bg-white border-stone-300 text-stone-900'
+                        : 'bg-black/80 border-stone-700 text-stone-100'
+                    }`}
+                  >
+                    {availableNotesForPosition.map((n) => (
+                      <option key={n} value={n}>
+                        {n} ({noteFrequencyMap[n] || 0} perfumes)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className={`font-semibold block mb-1 ${isLight ? 'text-stone-800' : 'text-stone-300'}`}>
+                    2. Nombre correcto (se actualizará en todo el catálogo):
+                  </label>
+                  <input
+                    type="text"
+                    value={adminRenamedNote}
+                    onChange={(e) => setAdminRenamedNote(e.target.value)}
+                    placeholder="Ej: Vainilla"
+                    className={`w-full rounded-xl p-3 focus:border-emerald-500 focus:outline-none border ${
+                      isLight
+                        ? 'bg-white border-stone-300 text-stone-900'
+                        : 'bg-black/80 border-stone-700 text-stone-100'
+                    }`}
+                  />
+                  <div className="flex flex-wrap gap-1.5 pt-2">
+                    {availableNotesForPosition
+                      .filter((n) => n !== adminSelectedNote)
+                      .slice(0, 4)
+                      .map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => setAdminRenamedNote(n)}
+                          className={`px-2.5 py-1 rounded-lg border text-[10px] font-semibold transition ${
+                            isLight
+                              ? 'bg-stone-50 border-stone-200 text-stone-600 hover:border-emerald-400'
+                              : 'bg-black/50 border-stone-700 text-stone-300 hover:border-emerald-400/60'
+                          }`}
+                        >
+                          {n}
+                        </button>
+                      ))}
+                  </div>
+                </div>
+
+                <div className={`p-3.5 rounded-xl border text-[11px] leading-relaxed ${
+                  isLight
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                    : 'bg-emerald-950/20 border-emerald-900/60 text-emerald-300'
+                }`}>
+                  La nota <strong className={isLight ? 'text-emerald-900 font-bold' : 'text-emerald-100'}>"{adminSelectedNote}"</strong> pasará a llamarse <strong className={isLight ? 'text-emerald-800 font-bold' : 'text-emerald-200'}>"{adminRenamedNote.trim() || '…'}"</strong> en todas las pirámides y fichas. Si el nuevo nombre ya existe, las notas se unifican sin duplicados.
+                </div>
+
+                <button
+                  type="button"
+                  disabled={!adminRenamedNote.trim() || adminRenamedNote.trim().toLowerCase() === adminSelectedNote.trim().toLowerCase()}
+                  onClick={async () => {
+                    if (!adminSelectedNote.trim() || !adminRenamedNote.trim()) return;
+                    const count = await mergeNotesGlobally(adminSelectedNote.trim(), adminRenamedNote.trim());
+                    setAdminActionStatus(`Se renombró "${adminSelectedNote}" a "${adminRenamedNote.trim()}" en ${count} perfumes.`);
+                    setTimeout(() => setAdminActionStatus(null), 4000);
+                  }}
+                  className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 text-white font-bold flex items-center justify-center gap-2 shadow-lg hover:brightness-110 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Edit3 className="w-4 h-4" />
+                  <span>Renombrar "{adminSelectedNote}" → "{adminRenamedNote.trim() || '…'}"</span>
+                </button>
+              </div>
+            )}
+
+            {/* TAB 4: CORREGIR FAMILIA OLFATIVA DE LA NOTA */}
             {adminActiveTab === 'category' && (
               <div className="space-y-4 text-xs">
                 <div>

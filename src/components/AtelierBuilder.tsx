@@ -332,7 +332,7 @@ export const AtelierBuilder: React.FC<AtelierBuilderProps> = ({
             }`}
           >
             <ShieldCheck className="w-3.5 h-3.5" />
-            Tasas e IVA
+            Tasas BCV
           </button>
           <button
             type="button"
@@ -351,7 +351,7 @@ export const AtelierBuilder: React.FC<AtelierBuilderProps> = ({
               ? 'Precios en pesos colombianos'
               : currency === 'USD'
               ? `USD · 1 USD = ${settings.usdToCop.toLocaleString('es-CO')} COP`
-              : `Bs · BCV ${settings.bcvRate > 0 ? settings.bcvRate.toFixed(2) : '—'} + IVA ${settings.ivaPercent}%`}
+              : `Bs · BCV ${settings.bcvRate > 0 ? settings.bcvRate.toFixed(2) : '—'}`}
           </span>
         </div>
       </section>
@@ -379,7 +379,7 @@ export const AtelierBuilder: React.FC<AtelierBuilderProps> = ({
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className={`block text-[11px] font-bold uppercase tracking-wider mb-1 ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>
                 Pesos por 1 dólar (COP)
@@ -399,25 +399,7 @@ export const AtelierBuilder: React.FC<AtelierBuilderProps> = ({
             </div>
             <div>
               <label className={`block text-[11px] font-bold uppercase tracking-wider mb-1 ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>
-                IVA para bolívares (%)
-              </label>
-              <input
-                type="number"
-                min={0}
-                max={100}
-                step={1}
-                value={settings.ivaPercent}
-                onChange={(e) => updateSettings({ ivaPercent: Math.max(0, Number(e.target.value) || 0) })}
-                className={`w-full rounded-xl px-3 py-2 text-xs border focus:outline-none ${
-                  isLight
-                    ? 'bg-white border-stone-300 text-[#09090b] focus:border-amber-500'
-                    : 'bg-black/70 border-stone-700 text-stone-100 focus:border-[#C9A84C]'
-                }`}
-              />
-            </div>
-            <div>
-              <label className={`block text-[11px] font-bold uppercase tracking-wider mb-1 ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>
-                Tasa BCV (Bs por USD)
+                Tasa BCV del día (Bs por USD)
               </label>
               <div
                 className={`w-full rounded-xl px-3 py-2 text-xs border flex items-center justify-between ${
@@ -436,8 +418,8 @@ export const AtelierBuilder: React.FC<AtelierBuilderProps> = ({
             </div>
           </div>
           <p className={`text-[10px] leading-relaxed ${isLight ? 'text-stone-600' : 'text-stone-500'}`}>
-            Fórmula: USD = COP ÷ {settings.usdToCop.toLocaleString('es-CO')}. Bs = USD × tasa BCV ×
-            (1 + {settings.ivaPercent}%). La tasa se actualiza sola desde el BCV una vez al día.
+            Fórmula: USD = COP ÷ {settings.usdToCop.toLocaleString('es-CO')}. Bs = USD × tasa BCV del día.
+            La tasa se actualiza sola desde el BCV una vez al día.
           </p>
         </section>
       )}

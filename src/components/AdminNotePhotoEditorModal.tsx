@@ -265,20 +265,20 @@ const AdminNotePhotoEditorModalContent: React.FC<
       onPaste={handlePaste}
     >
       <div
-        className="relative w-full max-w-lg bg-[#0e0e0e] border border-[#C9A84C]/50 rounded-3xl p-5 sm:p-7 shadow-2xl text-stone-100 space-y-5 max-h-[92vh] overflow-y-auto"
+        className="relative w-full max-w-lg bg-[#0e0e0e] border border-[#C9A84C]/50 rounded-3xl p-4 sm:p-7 shadow-2xl text-stone-100 space-y-5 max-h-[calc(100dvh-1.5rem)] sm:max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-stone-800 pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-[#C9A84C]/20 border border-[#C9A84C]/40 text-[#F0D080]">
+        <div className="flex items-start justify-between gap-3 border-b border-stone-800 pb-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="p-2 rounded-xl bg-[#C9A84C]/20 border border-[#C9A84C]/40 text-[#F0D080] shrink-0">
               <Sparkles className="w-4 h-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-[10px] uppercase font-mono tracking-wider text-[#F0D080] font-bold block">
                 Editor de Notas Olfativas
               </span>
-              <h3 className="text-lg font-bold font-serif-luxury text-stone-100 capitalize">
+              <h3 className="text-base sm:text-lg font-bold font-serif-luxury text-stone-100 capitalize break-words">
                 {displayName || noteName}
               </h3>
             </div>
@@ -286,7 +286,7 @@ const AdminNotePhotoEditorModalContent: React.FC<
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-full text-stone-400 hover:text-stone-100 bg-stone-900 border border-stone-800"
+            className="p-1.5 rounded-full text-stone-400 hover:text-stone-100 bg-stone-900 border border-stone-800 shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
