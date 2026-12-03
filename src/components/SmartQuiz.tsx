@@ -5,6 +5,7 @@ import {
   QuizConfig,
   QuizImageShape,
   QuizImagePosition,
+  QuizImageSide,
   getQuizOptionLabel,
   getQuizQuestion,
   getQuizSubfamilies
@@ -112,6 +113,13 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
   const optionImagePosition = (questionId: number, optionId: string) =>
     getQuizQuestion(quizConfig, questionId).options.find((option) => option.id === optionId)
       ?.imagePosition || 'center';
+
+  const optionImageSide = (questionId: number, optionId: string): QuizImageSide =>
+    getQuizQuestion(quizConfig, questionId).options.find((option) => option.id === optionId)
+      ?.imageSide || 'top';
+
+  const optionCardLayout = (side: QuizImageSide) =>
+    side === 'left' ? 'flex flex-row' : side === 'right' ? 'flex flex-row-reverse' : 'flex flex-col';
 
   const quizBackground = quizConfig.appearance?.backgroundImage?.trim() || '';
   const quizOverlay = Math.min(
@@ -614,11 +622,8 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
         )}
 
         <div className="relative z-10">
-        {/* Subtle decorative top bar */}
-        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#A07830] via-[#F0D080] to-[#A07830]" />
-
         {/* Stepper Header */}
-        <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-5 sm:pb-6 border-b mb-6 sm:mb-8 ${
+        <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-5 sm:pb-6 mb-6 sm:mb-8 ${
           isLight ? 'border-stone-200' : 'border-stone-800/80'
         }`}>
           <div className="flex items-center gap-2">
@@ -665,7 +670,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                   key={opt.id}
                   type="button"
                   onClick={() => handleSelectAnswer(0, opt.id)}
-                  className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 ${
+                  className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 ${optionCardLayout(optionImageSide(0, opt.id))} ${
                     targetUser === opt.id
                       ? isLight
                         ? 'bg-amber-100/90 border-[#C9A84C] text-[#09090b] shadow-md ring-1 ring-[#C9A84C]'
@@ -681,8 +686,9 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                     heightClass="h-28"
                     shape={optionImageShape(0, opt.id)}
                     position={optionImagePosition(0, opt.id)}
+                    side={optionImageSide(0, opt.id)}
                   />
-                  <div className="p-5">
+                  <div className="flex-1 min-w-0 p-5">
                     <div className="flex justify-between items-center mb-2">
                       <span className={`text-lg font-bold font-serif-luxury ${
                         isLight ? 'text-[#09090b]' : 'text-stone-100'
@@ -717,7 +723,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                   key={opt.id}
                   type="button"
                   onClick={() => handleSelectAnswer(1, opt.id)}
-                  className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 ${
+                  className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 ${optionCardLayout(optionImageSide(1, opt.id))} ${
                     genderChoice === opt.id
                       ? isLight
                         ? 'bg-amber-100/90 border-[#C9A84C] text-[#09090b] shadow-md ring-1 ring-[#C9A84C]'
@@ -733,8 +739,9 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                     heightClass="h-28"
                     shape={optionImageShape(1, opt.id)}
                     position={optionImagePosition(1, opt.id)}
+                    side={optionImageSide(1, opt.id)}
                   />
-                  <div className="p-5">
+                  <div className="flex-1 min-w-0 p-5">
                     <div className="flex justify-between items-center mb-2">
                       <span className={`text-lg font-bold font-serif-luxury ${
                         isLight ? 'text-[#09090b]' : 'text-stone-100'
@@ -777,7 +784,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                   key={opt.id}
                   type="button"
                   onClick={() => handleSelectAnswer(2, opt.id)}
-                  className={`p-0 overflow-hidden rounded-2xl text-center border transition-all duration-300 ${
+                  className={`p-0 overflow-hidden rounded-2xl text-center border transition-all duration-300 ${optionCardLayout(optionImageSide(2, opt.id))} ${
                     ageRange === opt.id
                       ? isLight
                         ? 'bg-amber-100/90 border-[#C9A84C] text-[#09090b] shadow-md ring-1 ring-[#C9A84C]'
@@ -793,8 +800,9 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                     heightClass="h-24"
                     shape={optionImageShape(2, opt.id)}
                     position={optionImagePosition(2, opt.id)}
+                    side={optionImageSide(2, opt.id)}
                   />
-                  <div className="p-4">
+                  <div className="flex-1 min-w-0 p-4">
                     <p className={`font-serif-luxury font-bold text-base mb-1 ${
                       isLight ? 'text-[#09090b]' : 'text-stone-100'
                     }`}>{opt.label}</p>
@@ -826,7 +834,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => handleSelectAnswer(3, item.id)}
-                  className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 ${
+                  className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 ${optionCardLayout(optionImageSide(3, item.id))} ${
                     skinType === item.id
                       ? isLight
                         ? 'bg-amber-100/90 border-[#C9A84C] text-[#09090b] shadow-md ring-1 ring-[#C9A84C]'
@@ -842,8 +850,9 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                     heightClass="h-32"
                     shape={optionImageShape(3, item.id)}
                     position={optionImagePosition(3, item.id)}
+                    side={optionImageSide(3, item.id)}
                   />
-                  <div className="p-5">
+                  <div className="flex-1 min-w-0 p-5">
                     <div className="flex items-center gap-2 mb-1.5">
                       <span className={`font-serif-luxury font-bold text-base ${
                         isLight ? 'text-[#09090b]' : 'text-stone-100'
@@ -877,7 +886,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                   key={opt.id}
                   type="button"
                   onClick={() => handleSelectAnswer(4, opt.id)}
-                  className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 ${
+                  className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 ${optionCardLayout(optionImageSide(4, opt.id))} ${
                     intensityChoice === opt.id
                       ? isLight
                         ? 'bg-amber-100/90 border-[#C9A84C] text-[#09090b] shadow-md ring-1 ring-[#C9A84C]'
@@ -893,8 +902,9 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                     heightClass="h-28"
                     shape={optionImageShape(4, opt.id)}
                     position={optionImagePosition(4, opt.id)}
+                    side={optionImageSide(4, opt.id)}
                   />
-                  <div className="p-5">
+                  <div className="flex-1 min-w-0 p-5">
                     <div className="flex items-center gap-2 mb-2">
                       <span className={`font-serif-luxury font-bold text-base ${
                         isLight ? 'text-[#09090b]' : 'text-stone-100'
@@ -928,7 +938,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                   key={fam.id}
                   type="button"
                   onClick={() => handleSelectAnswer(5, fam.id as MainCategory)}
-                  className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 ${
+                  className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 ${optionCardLayout(optionImageSide(5, fam.id))} ${
                     familyChoice === fam.id
                       ? isLight
                         ? 'bg-amber-100/90 border-[#C9A84C] text-[#09090b] shadow-md ring-1 ring-[#C9A84C]'
@@ -944,8 +954,9 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                     heightClass="h-32"
                     shape={optionImageShape(5, fam.id)}
                     position={optionImagePosition(5, fam.id)}
+                    side={optionImageSide(5, fam.id)}
                   />
-                  <div className="p-5">
+                  <div className="flex-1 min-w-0 p-5">
                     <div className="flex items-center gap-3 mb-2">
                       <span className={`font-serif-luxury font-bold text-lg ${
                         isLight ? 'text-[#09090b]' : 'text-stone-100'
@@ -1130,7 +1141,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                   key={opt.id}
                   type="button"
                   onClick={() => handleSelectAnswer(7, opt.id)}
-                  className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 flex flex-col group cursor-pointer ${
+                  className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 ${optionCardLayout(optionImageSide(7, opt.id))} group cursor-pointer ${
                     personalityChoice === opt.id
                       ? isLight
                         ? 'bg-amber-100/90 border-[#C9A84C] text-[#09090b] shadow-md ring-1 ring-[#C9A84C]'
@@ -1146,9 +1157,10 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                     heightClass="h-24"
                     shape={optionImageShape(7, opt.id)}
                     position={optionImagePosition(7, opt.id)}
+                    side={optionImageSide(7, opt.id)}
                     hoverScale
                   />
-                  <div className="p-4 space-y-2">
+                  <div className="flex-1 min-w-0 p-4 space-y-2">
                     <p className={`font-serif-luxury font-bold text-sm transition-colors ${
                       isLight
                         ? 'text-[#09090b] group-hover:text-[#926615]'
@@ -1188,7 +1200,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                   key={opt.id}
                   type="button"
                   onClick={() => handleSelectAnswer(8, opt.id)}
-                  className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 ${
+                  className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 ${optionCardLayout(optionImageSide(8, opt.id))} ${
                     exclusionChoice === opt.id
                       ? isLight
                         ? 'bg-amber-100/90 border-[#C9A84C] text-[#09090b] shadow-md ring-1 ring-[#C9A84C]'
@@ -1204,8 +1216,9 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                     heightClass="h-20"
                     shape={optionImageShape(8, opt.id)}
                     position={optionImagePosition(8, opt.id)}
+                    side={optionImageSide(8, opt.id)}
                   />
-                  <div className="p-4">
+                  <div className="flex-1 min-w-0 p-4">
                     <p className={`font-serif-luxury font-bold text-sm mb-1 ${
                       isLight ? 'text-[#09090b]' : 'text-stone-100'
                     }`}>{opt.label}</p>
@@ -1237,7 +1250,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => handleSelectAnswer(9, item.id)}
-                  className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 ${
+                  className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 ${optionCardLayout(optionImageSide(9, item.id))} ${
                     occasionChoice === item.id
                       ? isLight
                         ? 'bg-amber-100/90 border-[#C9A84C] text-[#09090b] shadow-md ring-1 ring-[#C9A84C]'
@@ -1253,8 +1266,9 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                     heightClass="h-32"
                     shape={optionImageShape(9, item.id)}
                     position={optionImagePosition(9, item.id)}
+                    side={optionImageSide(9, item.id)}
                   />
-                  <div className="p-5">
+                  <div className="flex-1 min-w-0 p-5">
                     <div className="flex items-center gap-3 mb-2">
                       <span className={`font-serif-luxury font-bold text-lg ${
                         isLight ? 'text-[#09090b]' : 'text-stone-100'
@@ -1305,10 +1319,12 @@ const OptionVisual: React.FC<{
   heightClass: string;
   shape: QuizImageShape;
   position: QuizImagePosition;
+  side?: QuizImageSide;
   hoverScale?: boolean;
-}> = ({ src, alt, heightClass, shape, position, hoverScale }) => {
+}> = ({ src, alt, heightClass, shape, position, side = 'top', hoverScale }) => {
   if (!src) return null;
-  const contained = shape === 'square' || shape === 'circle';
+  const isSide = side === 'left' || side === 'right';
+  const contained = !isSide && (shape === 'square' || shape === 'circle');
   const rounded =
     shape === 'circle'
       ? 'rounded-full'
@@ -1320,8 +1336,10 @@ const OptionVisual: React.FC<{
 
   return (
     <div
-      className={`relative w-full overflow-hidden ${heightClass} ${
-        contained ? 'flex items-center justify-center p-3' : shape === 'soft' ? 'p-2' : ''
+      className={`relative overflow-hidden ${
+        isSide ? 'w-24 sm:w-28 shrink-0 self-stretch min-h-[7rem]' : `w-full ${heightClass}`
+      } ${
+        contained ? 'flex items-center justify-center p-3' : shape === 'soft' && !isSide ? 'p-2' : ''
       }`}
     >
       <QuizVisual

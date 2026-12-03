@@ -12,6 +12,8 @@ import { EXPANDED_SUBFAMILIES_FOR_QUIZ } from './fragranticaNotesDictionary';
 
 export type QuizImageShape = 'banner' | 'soft' | 'square' | 'circle';
 export type QuizImagePosition = 'center' | 'top' | 'bottom' | 'left' | 'right';
+/** Lado de la tarjeta donde se coloca la imagen de la opción. */
+export type QuizImageSide = 'top' | 'left' | 'right';
 
 export interface QuizOption {
   /** Valor interno que usa el algoritmo. No se edita desde el panel. */
@@ -26,6 +28,8 @@ export interface QuizOption {
   imageShape?: QuizImageShape;
   /** Punto de encuadre de la imagen. */
   imagePosition?: QuizImagePosition;
+  /** Lado de la tarjeta donde se coloca la imagen (arriba, izquierda o derecha). */
+  imageSide?: QuizImageSide;
   /** Oculta la imagen de esta opción (incluida la predeterminada). */
   hideImage?: boolean;
   codeRef?: string;
@@ -521,6 +525,12 @@ export function normalizeQuizConfig(raw: unknown): QuizConfig {
           incomingOption.imagePosition === 'right'
             ? incomingOption.imagePosition
             : defaultOption.imagePosition,
+        imageSide:
+          incomingOption.imageSide === 'top' ||
+          incomingOption.imageSide === 'left' ||
+          incomingOption.imageSide === 'right'
+            ? incomingOption.imageSide
+            : defaultOption.imageSide,
         hideImage:
           typeof incomingOption.hideImage === 'boolean'
             ? incomingOption.hideImage

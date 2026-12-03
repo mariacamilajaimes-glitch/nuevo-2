@@ -38,7 +38,7 @@ export const HomeCareView: React.FC<HomeCareViewProps> = ({
 }) => {
   const isLight = theme === 'light';
   const meta = HOME_CARE_LINES.find((item) => item.id === line);
-  const { currency, settings } = useCurrency();
+  const { settings } = useCurrency();
   const [products, setProducts] = useState<HomeCareProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<HomeCareProduct | null>(null);
@@ -267,7 +267,7 @@ export const HomeCareView: React.FC<HomeCareViewProps> = ({
                     </span>
                     {product.price != null && (
                       <span className={`text-sm font-extrabold ${isLight ? 'text-[#926615]' : 'text-[#F0D080]'}`}>
-                        {formatMoney(product.price, currency, settings)}
+                        {formatMoney(product.price, settings)}
                       </span>
                     )}
                   </div>

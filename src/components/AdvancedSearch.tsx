@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { CatalogFragrance, CATALOG, ALL_UNIQUE_NOTES } from '../data/fraganzaCatalog';
 import {
   getCustomizedCatalog,
@@ -1349,15 +1350,16 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
       {/* ============================================================== */}
       {/* ADMIN NOTE MANAGER MODAL (Delete typos, merge duplicates, recategorize) */}
       {/* ============================================================== */}
-      {isAdminNoteManagerOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
-          onClick={() => setIsAdminNoteManagerOpen(false)}
-        >
+      {isAdminNoteManagerOpen &&
+        createPortal(
           <div
-            className="relative w-full max-w-2xl bg-[#0f0f0f] border border-[#C9A84C]/50 rounded-3xl shadow-2xl p-4 sm:p-7 space-y-5 sm:space-y-6 max-h-[calc(100dvh-1.5rem)] sm:max-h-[92vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
+            onClick={() => setIsAdminNoteManagerOpen(false)}
           >
+            <div
+              className="relative w-[calc(100vw-1rem)] max-w-2xl bg-[#0f0f0f] border border-[#C9A84C]/50 rounded-3xl shadow-2xl p-4 sm:p-7 space-y-5 sm:space-y-6 max-h-[calc(100dvh-1rem)] sm:max-h-[92vh] overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
             {/* Header */}
             <div className="flex items-start justify-between gap-3 border-b border-stone-800 pb-4">
               <div className="flex items-start sm:items-center gap-2.5 min-w-0">
@@ -1864,7 +1866,8 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

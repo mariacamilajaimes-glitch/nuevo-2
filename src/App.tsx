@@ -299,21 +299,11 @@ export default function App() {
                 className="flex items-center gap-2.5 cursor-pointer group select-none shrink-0"
                 title="FRAGANZA - Alta Perfumería"
               >
-                <div className="rounded-2xl bg-white p-1 sm:p-1.5 border border-[#C9A84C]/50 shadow-lg shadow-[#C9A84C]/10 group-hover:border-[#C9A84C] transition-colors">
-                  <img
-                    src={`${import.meta.env.BASE_URL}assets/aistudio/fraganza_logo_d0313cc4.png`}
-                    alt="Fraganza — Alta Perfumería"
-                    className="h-10 w-10 sm:h-14 sm:w-14 object-contain"
-                  />
-                </div>
-                <div className="flex flex-col justify-center">
-                  <span className="text-lg sm:text-2xl font-bold font-serif-luxury tracking-[0.18em] text-transparent bg-clip-text bg-gradient-to-r from-[#F0D080] via-[#C9A84C] to-[#A07830] leading-none">
-                    FRAGANZA
-                  </span>
-                  <span className="text-[9px] sm:text-[10px] tracking-[0.25em] uppercase text-stone-400 font-medium mt-1">
-                    Alta Perfumería
-                  </span>
-                </div>
+                <img
+                  src={`${import.meta.env.BASE_URL}assets/aistudio/fraganza_logo_d0313cc4.png`}
+                  alt="Fraganza — Alta Perfumería"
+                  className="h-11 w-11 sm:h-16 sm:w-16 object-contain drop-shadow-[0_0_12px_rgba(201,168,76,0.25)] group-hover:drop-shadow-[0_0_16px_rgba(201,168,76,0.4)] transition-all"
+                />
               </div>
 
               {/* Mobile Right Quick Controls */}

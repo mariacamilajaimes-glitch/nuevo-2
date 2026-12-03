@@ -193,7 +193,7 @@ export const HomeCareAdminModal: React.FC<HomeCareAdminModalProps> = ({
             </div>
 
             <div>
-              <label className={labelClass}>Precio (COP)</label>
+              <label className={labelClass}>Precio base interno (COP)</label>
               <input
                 type="text"
                 inputMode="numeric"

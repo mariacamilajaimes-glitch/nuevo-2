@@ -42,7 +42,7 @@ export const SpecialLinesView: React.FC<SpecialLinesViewProps> = ({
   onRequireAdminAuth
 }) => {
   const isLight = theme === 'light';
-  const { currency, settings } = useCurrency();
+  const { settings } = useCurrency();
   const [activeLine, setActiveLine] = useState<HomeCareLine>('textile');
   const [products, setProducts] = useState<HomeCareProduct[]>([]);
   const [loading, setLoading] = useState(true);
@@ -275,7 +275,7 @@ export const SpecialLinesView: React.FC<SpecialLinesViewProps> = ({
                     </span>
                     {product.price != null && (
                       <span className={`text-sm font-extrabold ${isLight ? 'text-[#926615]' : 'text-[#F0D080]'}`}>
-                        {formatMoney(product.price, currency, settings)}
+                        {formatMoney(product.price, settings)}
                       </span>
                     )}
                   </div>

@@ -1,74 +1,44 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  CurrencyCode,
   CurrencySettings,
-  ensureBcvRate,
-  fetchBcvRate,
   getCurrencySettings,
-  getSavedCurrency,
   loadCurrencySettingsFromSupabase,
   persistCurrencySettings,
-  saveCurrencyCode,
   saveCurrencySettings
 } from '../services/currencyStore';
 
 /**
- * Estado compartido de moneda: código elegido (COP/USD/Bs), tasas y BCV.
- * Se sincroniza entre componentes mediante eventos de ventana.
+ * Estado compartido de la conversión interna COP → USD.
+ * Los precios se muestran siempre en dólares; el administrador solo ajusta
+ * cuántos pesos equivalen a 1 dólar.
  */
 export function useCurrency() {
   const [settings, setSettings] = useState<CurrencySettings>(() => getCurrencySettings());
-  const [currency, setCurrencyState] = useState<CurrencyCode>(() => getSavedCurrency());
-
-  useEffect(() => {
-    const sync = () => {
-      setSettings(getCurrencySettings());
-      setCurrencyState(getSavedCurrency());
-    };
-    window.addEventListener('fraganza_currency_updated', sync);
-    window.addEventListener('fraganza_currency_code_updated', sync);
-    return () => {
-      window.removeEventListener('fraganza_currency_updated', sync);
-      window.removeEventListener('fraganza_currency_code_updated', sync);
-    };
-  }, []);
 
   useEffect(() => {
     let active = true;
 
-    // 1) Tasas guardadas por el administrador (visibles para todos).
-    // 2) Tasa BCV del día si la guardada no es de hoy.
+    const sync = () => setSettings(getCurrencySettings());
+    window.addEventListener('fraganza_currency_updated', sync);
+
     (async () => {
       await loadCurrencySettingsFromSupabase();
-      if (!active) return;
-      await ensureBcvRate();
       if (active) setSettings(getCurrencySettings());
     })();
 
     return () => {
       active = false;
+      window.removeEventListener('fraganza_currency_updated', sync);
     };
-  }, []);
-
-  const setCurrency = useCallback((next: CurrencyCode) => {
-    saveCurrencyCode(next);
-    setCurrencyState(next);
   }, []);
 
   const updateSettings = useCallback((patch: Partial<CurrencySettings>) => {
     const next: CurrencySettings = { ...getCurrencySettings(), ...patch };
     saveCurrencySettings(next);
     setSettings(next);
-    // Si hay sesión de administrador, la tasa queda guardada para todos.
+    // Si hay sesión de administrador, la conversión queda guardada para todos.
     void persistCurrencySettings(next);
   }, []);
 
-  const refreshBcv = useCallback(async () => {
-    await fetchBcvRate();
-    const next = getCurrencySettings();
-    setSettings(next);
-    await persistCurrencySettings(next);
-  }, []);
-
-  return { currency, settings, setCurrency, updateSettings, refreshBcv };
+  return { settings, updateSettings };
 }

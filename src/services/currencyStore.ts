@@ -1,28 +1,23 @@
 /**
- * Monedas del armador y del catálogo.
+ * Precios de Fraganza.
  *
- * Los precios base viven en pesos colombianos (COP). El administrador define
- * cuántos pesos vale un dólar; la tasa del BCV se actualiza sola desde la API
- * pública de dolarapi.com y se aplica directamente, sin IVA.
+ * Los precios base viven en pesos colombianos (COP) porque así están cargados
+ * en el catálogo y en Supabase. Para el visitante todo se muestra siempre en
+ * dólares (USD). El administrador solo ajusta la conversión interna COP → USD.
  */
 
 import { getAdminToken } from './adminAuth';
 import { loadAppSettings, saveAppSettings } from './appSettingsStore';
 
-export type CurrencyCode = 'COP' | 'USD' | 'VES';
-
 export interface CurrencySettings {
+  /** Pesos colombianos equivalentes a 1 dólar. */
   usdToCop: number;
-  bcvRate: number;
-  bcvUpdatedAt: string | null;
 }
 
 const STORAGE_KEY = 'fraganza_currency_settings_v1';
 
 export const DEFAULT_CURRENCY_SETTINGS: CurrencySettings = {
-  usdToCop: 4000,
-  bcvRate: 0,
-  bcvUpdatedAt: null
+  usdToCop: 4000
 };
 
 export function getCurrencySettings(): CurrencySettings {
@@ -34,12 +29,7 @@ export function getCurrencySettings(): CurrencySettings {
       usdToCop:
         typeof parsed.usdToCop === 'number' && parsed.usdToCop > 0
           ? parsed.usdToCop
-          : DEFAULT_CURRENCY_SETTINGS.usdToCop,
-      bcvRate:
-        typeof parsed.bcvRate === 'number' && parsed.bcvRate > 0
-          ? parsed.bcvRate
-          : DEFAULT_CURRENCY_SETTINGS.bcvRate,
-      bcvUpdatedAt: typeof parsed.bcvUpdatedAt === 'string' ? parsed.bcvUpdatedAt : null
+          : DEFAULT_CURRENCY_SETTINGS.usdToCop
     };
   } catch {
     return { ...DEFAULT_CURRENCY_SETTINGS };
@@ -53,26 +43,9 @@ export function saveCurrencySettings(settings: CurrencySettings): void {
   } catch {}
 }
 
-const CURRENCY_CODE_KEY = 'fraganza_currency_code';
-
-export function getSavedCurrency(): CurrencyCode {
-  try {
-    const saved = localStorage.getItem(CURRENCY_CODE_KEY);
-    if (saved === 'USD' || saved === 'VES' || saved === 'COP') return saved;
-  } catch {}
-  return 'COP';
-}
-
-export function saveCurrencyCode(currency: CurrencyCode): void {
-  try {
-    localStorage.setItem(CURRENCY_CODE_KEY, currency);
-    window.dispatchEvent(new CustomEvent('fraganza_currency_code_updated', { detail: currency }));
-  } catch {}
-}
-
 /**
- * Descarga la configuración de moneda guardada por el administrador en
- * Supabase. Así las tasas que edita una persona las ven todos los visitantes.
+ * Descarga la conversión guardada por el administrador en Supabase. Así la
+ * tasa que edita una persona la ven todos los visitantes.
  */
 export async function loadCurrencySettingsFromSupabase(): Promise<CurrencySettings | null> {
   const remote = await loadAppSettings();
@@ -84,94 +57,27 @@ export async function loadCurrencySettingsFromSupabase(): Promise<CurrencySettin
     usdToCop:
       typeof raw.usdToCop === 'number' && raw.usdToCop > 0
         ? raw.usdToCop
-        : DEFAULT_CURRENCY_SETTINGS.usdToCop,
-    bcvRate:
-      typeof raw.bcvRate === 'number' && raw.bcvRate > 0
-        ? raw.bcvRate
-        : DEFAULT_CURRENCY_SETTINGS.bcvRate,
-    bcvUpdatedAt: typeof raw.bcvUpdatedAt === 'string' ? raw.bcvUpdatedAt : null
+        : DEFAULT_CURRENCY_SETTINGS.usdToCop
   };
 
   saveCurrencySettings(next);
   return next;
 }
 
-/** Persiste las tasas en Supabase (solo funciona con sesión de administrador). */
+/** Persiste la conversión en Supabase (solo funciona con sesión de administrador). */
 export async function persistCurrencySettings(settings: CurrencySettings): Promise<boolean> {
   if (!getAdminToken()) return false;
   return saveAppSettings({
     currency: {
-      usdToCop: settings.usdToCop,
-      bcvRate: settings.bcvRate,
-      bcvUpdatedAt: settings.bcvUpdatedAt
+      usdToCop: settings.usdToCop
     }
   });
 }
 
-/** Descarga la tasa oficial del BCV (VES por USD). */
-export async function fetchBcvRate(): Promise<number | null> {
-  try {
-    const res = await fetch('https://ve.dolarapi.com/v1/dolares/oficial', {
-      headers: { Accept: 'application/json' }
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    const rate = Number(data?.promedio ?? data?.venta ?? 0);
-    if (!Number.isFinite(rate) || rate <= 0) return null;
-
-    const current = getCurrencySettings();
-    saveCurrencySettings({
-      ...current,
-      bcvRate: rate,
-      bcvUpdatedAt: typeof data?.fechaActualizacion === 'string'
-        ? data.fechaActualizacion
-        : new Date().toISOString()
-    });
-    return rate;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Actualiza la tasa BCV como máximo una vez al día. Se llama al abrir el
- * armador para que la conversión a bolívares use la tasa vigente.
- */
-export async function ensureBcvRate(): Promise<number | null> {
-  const settings = getCurrencySettings();
-  const updated = settings.bcvUpdatedAt ? new Date(settings.bcvUpdatedAt) : null;
-  const today = new Date();
-  const isToday =
-    updated !== null &&
-    updated.getFullYear() === today.getFullYear() &&
-    updated.getMonth() === today.getMonth() &&
-    updated.getDate() === today.getDate();
-
-  if (isToday && settings.bcvRate > 0) return settings.bcvRate;
-  return fetchBcvRate();
-}
-
 function copToUsd(cop: number, settings: CurrencySettings): number {
-  return cop / (settings.usdToCop > 0 ? settings.usdToCop : DEFAULT_CURRENCY_SETTINGS.usdToCop);
+  const rate = settings.usdToCop > 0 ? settings.usdToCop : DEFAULT_CURRENCY_SETTINGS.usdToCop;
+  return Math.max(0, cop) / rate;
 }
-
-/** Convierte un precio base en COP a la moneda elegida. */
-export function convertFromCop(cop: number, currency: CurrencyCode, settings: CurrencySettings): number {
-  const safeCop = Math.max(0, cop);
-  if (currency === 'COP') return safeCop;
-
-  const usd = copToUsd(safeCop, settings);
-  if (currency === 'USD') return usd;
-
-  const rate = settings.bcvRate > 0 ? settings.bcvRate : 0;
-  return usd * rate;
-}
-
-const copFormatter = new Intl.NumberFormat('es-CO', {
-  style: 'currency',
-  currency: 'COP',
-  maximumFractionDigits: 0
-});
 
 const usdFormatter = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -179,19 +85,7 @@ const usdFormatter = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 2
 });
 
-const vesFormatter = new Intl.NumberFormat('es-VE', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2
-});
-
-export function formatMoney(cop: number, currency: CurrencyCode, settings: CurrencySettings): string {
-  if (currency === 'COP') return copFormatter.format(Math.max(0, Math.round(cop)));
-  if (currency === 'USD') return usdFormatter.format(convertFromCop(cop, 'USD', settings));
-  return `Bs ${vesFormatter.format(convertFromCop(cop, 'VES', settings))}`;
-}
-
- export function currencyLabel(currency: CurrencyCode): string {
-  if (currency === 'USD') return 'Dólares';
-  if (currency === 'VES') return 'Bolívares';
-  return 'Pesos';
+/** Convierte un precio base en COP y lo devuelve formateado en dólares. */
+export function formatMoney(cop: number, settings: CurrencySettings): string {
+  return usdFormatter.format(copToUsd(cop, settings));
 }

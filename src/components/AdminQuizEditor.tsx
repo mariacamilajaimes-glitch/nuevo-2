@@ -7,6 +7,7 @@ import {
   QuizSubfamily,
   QuizImageShape,
   QuizImagePosition,
+  QuizImageSide,
   DEFAULT_QUIZ_APPEARANCE,
   getDefaultQuizConfig,
   normalizeQuizConfig
@@ -102,6 +103,7 @@ export const AdminQuizEditor: React.FC = () => {
       image?: string;
       imageShape?: QuizImageShape;
       imagePosition?: QuizImagePosition;
+      imageSide?: QuizImageSide;
       hideImage?: boolean;
       codeRef?: string;
     }
@@ -595,7 +597,7 @@ export const AdminQuizEditor: React.FC = () => {
                                 }
                               />
                             </div>
-                            <div className="sm:col-span-6">
+                            <div className="sm:col-span-4">
                               <label className={labelClass}>Forma de la imagen</label>
                               <select
                                 value={option.imageShape || 'banner'}
@@ -612,7 +614,7 @@ export const AdminQuizEditor: React.FC = () => {
                                 <option value="circle">Círculo</option>
                               </select>
                             </div>
-                            <div className="sm:col-span-6">
+                            <div className="sm:col-span-4">
                               <label className={labelClass}>Encuadre de la imagen</label>
                               <select
                                 value={option.imagePosition || 'center'}
@@ -628,6 +630,22 @@ export const AdminQuizEditor: React.FC = () => {
                                 <option value="bottom">Abajo</option>
                                 <option value="left">Izquierda</option>
                                 <option value="right">Derecha</option>
+                              </select>
+                            </div>
+                            <div className="sm:col-span-4">
+                              <label className={labelClass}>Posición de la imagen en la tarjeta</label>
+                              <select
+                                value={option.imageSide || 'top'}
+                                onChange={(e) =>
+                                  updateOption(question.id, option.id, {
+                                    imageSide: e.target.value as QuizImageSide
+                                  })
+                                }
+                                className={inputClass}
+                              >
+                                <option value="top">Arriba (ancho completo)</option>
+                                <option value="left">A la izquierda</option>
+                                <option value="right">A la derecha</option>
                               </select>
                             </div>
                             <div className="sm:col-span-12 flex items-center justify-between gap-2 p-2 rounded-lg bg-black/30 border border-stone-800">

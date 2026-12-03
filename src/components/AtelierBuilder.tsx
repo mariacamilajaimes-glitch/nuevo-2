@@ -81,7 +81,7 @@ export const AtelierBuilder: React.FC<AtelierBuilderProps> = ({
     (typeof document !== 'undefined' && document.documentElement.classList.contains('theme-light'));
   const config = getAtelierLine(line);
   const quizResult = useMemo(readLastQuizResult, []);
-  const { currency, settings, setCurrency, updateSettings, refreshBcv } = useCurrency();
+  const { settings, updateSettings } = useCurrency();
 
   // Aromas del catálogo real de perfumes (incluye los que agregue el admin).
   const catalogAromas = useMemo<AromaOption[]>(() => {
@@ -109,7 +109,6 @@ export const AtelierBuilder: React.FC<AtelierBuilderProps> = ({
   const [copied, setCopied] = useState(false);
   const [showCurrencyPanel, setShowCurrencyPanel] = useState(false);
   const [showAssetsPanel, setShowAssetsPanel] = useState(false);
-  const [refreshingBcv, setRefreshingBcv] = useState(false);
   const [assets, setAssets] = useState<AtelierAssets>(
     () => getCachedAppSettings().atelier || {}
   );
@@ -201,7 +200,7 @@ export const AtelierBuilder: React.FC<AtelierBuilderProps> = ({
     (cap?.extra || 0) +
     (intensity?.extra || 0);
 
-  const price = (value: number) => formatMoney(value, currency, settings);
+  const price = (value: number) => formatMoney(value, settings);
 
   const useQuizResult = () => {
     if (!quizResult) {
@@ -238,12 +237,6 @@ export const AtelierBuilder: React.FC<AtelierBuilderProps> = ({
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2200);
     } catch {}
-  };
-
-  const handleRefreshBcv = async () => {
-    setRefreshingBcv(true);
-    await refreshBcv();
-    setRefreshingBcv(false);
   };
 
   const cardClass = isLight
@@ -287,7 +280,7 @@ export const AtelierBuilder: React.FC<AtelierBuilderProps> = ({
         </p>
       </div>
 
-      {/* Moneda y tasas */}
+      {/* Precios en dólares */}
       <section
         className={`rounded-2xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${cardClass}`}
       >
@@ -295,30 +288,13 @@ export const AtelierBuilder: React.FC<AtelierBuilderProps> = ({
           <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${
             isLight ? 'text-[#926615]' : 'text-[#F0D080]'
           }`}>
-            <Coins className="w-3.5 h-3.5" /> Moneda
+            <Coins className="w-3.5 h-3.5" /> Precios en dólares (USD)
           </span>
-          {(
-            [
-              { id: 'COP', label: 'Pesos' },
-              { id: 'USD', label: 'Dólares' },
-              { id: 'VES', label: 'Bolívares' }
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setCurrency(item.id)}
-              className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border transition ${
-                currency === item.id
-                  ? 'bg-[#C9A84C] text-stone-950 border-[#C9A84C]'
-                  : isLight
-                  ? 'bg-white border-stone-300 text-stone-700 hover:border-amber-400'
-                  : 'bg-[#141414] border-stone-700 text-stone-300 hover:border-[#C9A84C]/50'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
+          {isAdmin && (
+            <span className={`text-[10px] ${isLight ? 'text-stone-500' : 'text-stone-400'}`}>
+              Conversión interna: 1 USD = {settings.usdToCop.toLocaleString('es-CO')} COP
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
@@ -332,7 +308,7 @@ export const AtelierBuilder: React.FC<AtelierBuilderProps> = ({
             }`}
           >
             <ShieldCheck className="w-3.5 h-3.5" />
-            Tasas BCV
+            Ajustar conversión
           </button>
           <button
             type="button"
@@ -346,13 +322,6 @@ export const AtelierBuilder: React.FC<AtelierBuilderProps> = ({
             <ImageIcon className="w-3.5 h-3.5" />
             Imágenes
           </button>
-          <span className={`text-[10px] ${isLight ? 'text-stone-500' : 'text-stone-400'}`}>
-            {currency === 'COP'
-              ? 'Precios en pesos colombianos'
-              : currency === 'USD'
-              ? `USD · 1 USD = ${settings.usdToCop.toLocaleString('es-CO')} COP`
-              : `Bs · BCV ${settings.bcvRate > 0 ? settings.bcvRate.toFixed(2) : '—'}`}
-          </span>
         </div>
       </section>
 
@@ -360,66 +329,29 @@ export const AtelierBuilder: React.FC<AtelierBuilderProps> = ({
         <section
           className={`rounded-2xl border p-4 space-y-3 ${isLight ? 'bg-amber-50/70 border-amber-200' : 'bg-[#121212] border-[#C9A84C]/30'}`}
         >
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <h3 className={`text-xs font-bold uppercase tracking-wider ${isLight ? 'text-[#926615]' : 'text-[#F0D080]'}`}>
-              Conversión y tasa del día
-            </h3>
-            <button
-              type="button"
-              onClick={handleRefreshBcv}
-              disabled={refreshingBcv}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border ${
-                isLight
-                  ? 'bg-white border-stone-200 text-stone-700 hover:bg-stone-100'
-                  : 'bg-stone-800 border-stone-700 text-stone-200 hover:bg-stone-700'
-              } disabled:opacity-50`}
-            >
-              <RefreshCw className={`w-3 h-3 ${refreshingBcv ? 'animate-spin' : ''}`} />
-              Actualizar BCV
-            </button>
-          </div>
+          <h3 className={`text-xs font-bold uppercase tracking-wider ${isLight ? 'text-[#926615]' : 'text-[#F0D080]'}`}>
+            Conversión interna COP → USD
+          </h3>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className={`block text-[11px] font-bold uppercase tracking-wider mb-1 ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>
-                Pesos por 1 dólar (COP)
-              </label>
-              <input
-                type="number"
-                min={1}
-                step={10}
-                value={settings.usdToCop}
-                onChange={(e) => updateSettings({ usdToCop: Math.max(1, Number(e.target.value) || 1) })}
-                className={`w-full rounded-xl px-3 py-2 text-xs border focus:outline-none ${
-                  isLight
-                    ? 'bg-white border-stone-300 text-[#09090b] focus:border-amber-500'
-                    : 'bg-black/70 border-stone-700 text-stone-100 focus:border-[#C9A84C]'
-                }`}
-              />
-            </div>
-            <div>
-              <label className={`block text-[11px] font-bold uppercase tracking-wider mb-1 ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>
-                Tasa BCV del día (Bs por USD)
-              </label>
-              <div
-                className={`w-full rounded-xl px-3 py-2 text-xs border flex items-center justify-between ${
-                  isLight ? 'bg-white border-stone-300 text-[#09090b]' : 'bg-black/70 border-stone-700 text-stone-100'
-                }`}
-              >
-                <span className="font-mono font-bold">
-                  {settings.bcvRate > 0 ? settings.bcvRate.toFixed(4) : 'Sin dato'}
-                </span>
-                <span className={`text-[10px] ${isLight ? 'text-stone-500' : 'text-stone-500'}`}>
-                  {settings.bcvUpdatedAt
-                    ? new Date(settings.bcvUpdatedAt).toLocaleDateString('es-VE')
-                    : 'automática'}
-                </span>
-              </div>
-            </div>
+          <div className="max-w-xs">
+            <label className={`block text-[11px] font-bold uppercase tracking-wider mb-1 ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>
+              Pesos colombianos por 1 dólar (COP)
+            </label>
+            <input
+              type="number"
+              min={1}
+              step={10}
+              value={settings.usdToCop}
+              onChange={(e) => updateSettings({ usdToCop: Math.max(1, Number(e.target.value) || 1) })}
+              className={`w-full rounded-xl px-3 py-2 text-xs border focus:outline-none ${
+                isLight
+                  ? 'bg-white border-stone-300 text-[#09090b] focus:border-amber-500'
+                  : 'bg-black/70 border-stone-700 text-stone-100 focus:border-[#C9A84C]'
+              }`}
+            />
           </div>
           <p className={`text-[10px] leading-relaxed ${isLight ? 'text-stone-600' : 'text-stone-500'}`}>
-            Fórmula: USD = COP ÷ {settings.usdToCop.toLocaleString('es-CO')}. Bs = USD × tasa BCV del día.
-            La tasa se actualiza sola desde el BCV una vez al día.
+            Los precios se muestran siempre en dólares. Fórmula: USD = COP ÷ {settings.usdToCop.toLocaleString('es-CO')}.
           </p>
         </section>
       )}
