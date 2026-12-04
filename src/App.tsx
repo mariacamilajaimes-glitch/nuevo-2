@@ -295,7 +295,7 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Tier 1: Brand, Persistent Quick Search & Top Utilities */}
           <div className="flex flex-col md:flex-row items-center justify-between py-3 sm:py-4 border-b border-stone-800/40 gap-3 sm:gap-4">
-            <div className="flex items-center justify-between w-full md:w-auto">
+            <div className="flex items-center justify-between w-full md:w-auto shrink-0">
               {/* Logo Brand (Clicking 3 times opens secret Admin Login) */}
               <div
                 onClick={handleBrandClick}
@@ -318,7 +318,7 @@ export default function App() {
               </div>
 
               {/* Mobile Right Quick Controls */}
-              <div className="flex items-center gap-1.5 md:hidden">
+              <div className="flex items-center gap-1.5 lg:hidden">
                 <button
                   type="button"
                   onClick={() => {
@@ -342,7 +342,7 @@ export default function App() {
             </div>
 
             {/* Persistent Real-Time Quick Search Bar */}
-            <div ref={headerSearchRef} className="relative w-full md:max-w-md mx-auto md:mx-4">
+            <div ref={headerSearchRef} className="relative w-full min-w-0 md:max-w-md md:flex-1 mx-auto md:mx-4">
               <div className="relative">
                 <Search className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors pointer-events-none ${
                   isHeaderSearchFocused ? 'text-[#C9A84C]' : 'text-stone-400'
@@ -477,7 +477,7 @@ export default function App() {
             </div>
 
             {/* Desktop Right-side quick controls */}
-            <div className="hidden md:flex items-center gap-2 shrink-0">
+            <div className="hidden lg:flex items-center gap-2 shrink-0">
               {/* Favorites quick trigger */}
               <button
                 type="button"

@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { CatalogFragrance, CATALOG, ALL_UNIQUE_NOTES } from '../data/fraganzaCatalog';
+import { CatalogFragrance } from '../data/fraganzaCatalog';
 import {
   getCustomizedCatalog,
   deleteNoteGlobally,
@@ -149,6 +149,13 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
     });
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [catalogList, pyramidPosition]);
+
+  // Total real de notas presentes en el catálogo actual (incluye cambios del admin)
+  const allCatalogNotes = useMemo(() => {
+    const set = new Set<string>();
+    catalogList.forEach((f) => f.allNotes.forEach((n) => set.add(n)));
+    return Array.from(set);
+  }, [catalogList]);
 
   // Frequency count of notes in catalog
   const noteFrequencyMap = useMemo(() => {
@@ -341,7 +348,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
           Buscador Visual de Notas Olfativas
         </h2>
         <p className={`text-xs sm:text-sm max-w-2xl mx-auto ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>
-          Explora las <span className={`font-semibold ${isLight ? 'text-[#926615]' : 'text-[#F0D080]'}`}>{ALL_UNIQUE_NOTES.length} notas</span> registradas en el catálogo Fraganza. Incluye o excluye notas olfativas para encontrar el perfume exacto.
+          Explora las <span className={`font-semibold ${isLight ? 'text-[#926615]' : 'text-[#F0D080]'}`}>{allCatalogNotes.length} notas</span> registradas en el catálogo Fraganza. Incluye o excluye notas olfativas para encontrar el perfume exacto.
         </p>
 
         {/* Tab switch */}
@@ -357,7 +364,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
                   : isLight ? 'text-stone-600 hover:text-stone-950' : 'text-stone-400 hover:text-stone-200'
               }`}
             >
-              Búsqueda Visual por Notas ({ALL_UNIQUE_NOTES.length})
+              Búsqueda Visual por Notas ({allCatalogNotes.length})
             </button>
             <button
               onClick={() => setSearchMode('glossary')}
@@ -415,7 +422,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
                 isLight ? 'bg-stone-100 border-stone-200' : 'bg-[#141414] border-stone-800'
               }`}>
                 {[
-                  { id: 'all', label: `Todas las notas (${ALL_UNIQUE_NOTES.length})` },
+                  { id: 'all', label: `Todas las notas (${allCatalogNotes.length})` },
                   { id: 'top', label: 'Salida' },
                   { id: 'heart', label: 'Corazón' },
                   { id: 'base', label: 'Fondo' },
@@ -1823,7 +1830,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1">
                     {customCategories.filter(c => c !== 'Todas').map((cat) => {
-                      const count = ALL_UNIQUE_NOTES.filter(n => {
+                      const count = allCatalogNotes.filter(n => {
                         const d = getNoteDetail(n);
                         return d.family === cat;
                       }).length;
