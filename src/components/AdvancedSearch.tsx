@@ -9,6 +9,7 @@ import {
 } from '../services/catalogStore';
 import { getNoteDetail, FRAGRANTICA_NOTES, NoteDetail } from '../data/fragranticaNotesDictionary';
 import { hasAdminSession } from '../services/adminAuth';
+import { loadAppSettings, saveAppSettings } from '../services/appSettingsStore';
 import { includesNormalized, normalizeText } from '../utils/textNormalize';
 import { SmartBottleImage } from './SmartBottleImage';
 import {
@@ -48,6 +49,19 @@ interface AdvancedSearchProps {
   onToggleFavorite: (id: string) => void;
   theme?: 'light' | 'dark';
 }
+
+const DEFAULT_NOTE_FAMILIES = [
+  'Todas',
+  'Florales',
+  'Cítricos',
+  'Frutales',
+  'Gourmand & Dulces',
+  'Maderas',
+  'Especias',
+  'Aromáticas & Verdes',
+  'Acuáticas & Frescas',
+  'Cuero & Resinas'
+];
 
 export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
   onSelectFragrance,
@@ -104,19 +118,43 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
     } catch {}
-    return [
-      'Todas',
-      'Florales',
-      'Cítricos',
-      'Frutales',
-      'Gourmand & Dulces',
-      'Maderas',
-      'Especias',
-      'Aromáticas & Verdes',
-      'Acuáticas & Frescas',
-      'Cuero & Resinas'
-    ];
+    return [...DEFAULT_NOTE_FAMILIES];
   });
+
+  // Carga las familias compartidas desde Supabase para que una familia creada
+  // por el admin aparezca también en otros dispositivos y navegadores.
+  useEffect(() => {
+    let active = true;
+    const applyFamilies = (families: unknown) => {
+      if (!active || !Array.isArray(families) || families.length === 0) return;
+      const normalized = Array.from(
+        new Set(
+          families
+            .filter((f): f is string => typeof f === 'string' && f.trim().length > 0)
+            .map((f) => f.trim())
+        )
+      );
+      if (!normalized.includes('Todas')) normalized.unshift('Todas');
+      setCustomCategories(normalized);
+      try {
+        localStorage.setItem('fraganza_note_families', JSON.stringify(normalized));
+      } catch {}
+    };
+
+    loadAppSettings()
+      .then((settings) => applyFamilies(settings.noteFamilies))
+      .catch(() => {});
+
+    const onSettingsUpdated = (event: Event) => {
+      const detail = (event as CustomEvent).detail;
+      if (detail && typeof detail === 'object') applyFamilies((detail as any).noteFamilies);
+    };
+    window.addEventListener('fraganza_app_settings_updated', onSettingsUpdated);
+    return () => {
+      active = false;
+      window.removeEventListener('fraganza_app_settings_updated', onSettingsUpdated);
+    };
+  }, []);
 
   // Dynamic catalog containing admin overrides
   const [catalogList, setCatalogList] = useState<CatalogFragrance[]>(() => getCustomizedCatalog());
@@ -189,8 +227,23 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
     return list.sort((a, b) => (noteFrequencyMap[b] || 0) - (noteFrequencyMap[a] || 0));
   }, [availableNotesForPosition, noteCategoryFilter, noteSearchQuery, noteFrequencyMap]);
 
-  // Note categories present in the catalog (Dynamic from customCategories)
-  const availableCategories = customCategories;
+  // Familias disponibles: las registradas por el admin más cualquier categoría
+  // que ya esté en uso por una nota del catálogo (por ejemplo, categorías
+  // antiguas guardadas antes de crear las familias actuales). Así el conteo de
+  // todas las familias suma el total real de notas y ninguna queda fuera.
+  const availableCategories = useMemo(() => {
+    const ordered = [...customCategories];
+    const seen = new Set(ordered.map((c) => c.toLowerCase()));
+    allCatalogNotes.forEach((note) => {
+      const category = getRealNotePhoto(note).category;
+      if (!category) return;
+      const key = category.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      ordered.push(category);
+    });
+    return ordered;
+  }, [customCategories, allCatalogNotes]);
 
   const handleAddFamily = (newFamily: string) => {
     const trimmed = newFamily.trim();
@@ -205,6 +258,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
     try {
       localStorage.setItem('fraganza_note_families', JSON.stringify(updated));
     } catch {}
+    saveAppSettings({ noteFamilies: updated }).catch(() => {});
     setAdminNewFamilyInput('');
     setAdminActionStatus(`¡Familia "${trimmed}" agregada con éxito!`);
     setTimeout(() => setAdminActionStatus(null), 3500);
@@ -220,6 +274,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
     try {
       localStorage.setItem('fraganza_note_families', JSON.stringify(updated));
     } catch {}
+    saveAppSettings({ noteFamilies: updated }).catch(() => {});
     setAdminActionStatus(`Familia "${familyToDelete}" eliminada.`);
     setTimeout(() => setAdminActionStatus(null), 3500);
   };
@@ -484,7 +539,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
                           <img
                             src={visual.photoUrl}
                             alt={note}
-                            className="w-5 h-5 rounded-md object-cover bg-white"
+                            loading="lazy" decoding="async" className="w-5 h-5 rounded-md object-cover bg-white"
                           />
                           <span>{note}</span>
                           <button
@@ -540,7 +595,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
                           <img
                             src={visual.photoUrl}
                             alt={note}
-                            className="w-5 h-5 rounded-md object-cover grayscale bg-white"
+                            loading="lazy" decoding="async" className="w-5 h-5 rounded-md object-cover grayscale bg-white"
                           />
                           <span>{note}</span>
                           <button
@@ -692,7 +747,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
                             setAdminSelectedNote(note);
                             setAdminTargetMergeNote(note.replace(/[,.]/g, '').trim());
                             const detail = getNoteDetail(note);
-                            setAdminNewCategory(detail?.family || 'Gourmand & Dulces');
+                            setAdminNewCategory(getRealNotePhoto(note).category || detail?.family || 'Florales');
                             setIsAdminNoteManagerOpen(true);
                           }}
                           title={`Gestionar nota "${note}" (eliminar / fusionar / familia)`}
@@ -998,7 +1053,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
                                 <img
                                   src={visual.photoUrl}
                                   alt={n}
-                                  className="w-3.5 h-3.5 rounded-sm object-cover bg-white"
+                                  loading="lazy" decoding="async" className="w-3.5 h-3.5 rounded-sm object-cover bg-white"
                                 />
                                 <span>{n}</span>
                               </div>
@@ -1100,6 +1155,8 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
                       <img
                         src={visual.photoUrl}
                         alt={item.name}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover rounded-xl"
                       />
                     </div>
@@ -1706,8 +1763,8 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
                     value={adminSelectedNote}
                     onChange={(e) => {
                       setAdminSelectedNote(e.target.value);
-                      const detail = getNoteDetail(e.target.value);
-                      if (detail?.family) setAdminNewCategory(detail.family);
+                      const cat = getRealNotePhoto(e.target.value).category;
+                      if (cat) setAdminNewCategory(cat);
                     }}
                     className={`w-full rounded-xl p-3 focus:border-indigo-500 focus:outline-none border ${
                       isLight
@@ -1728,17 +1785,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
                     Familia / Categoría Olfativa correcta:
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
-                    {[
-                      'Florales',
-                      'Cítricos',
-                      'Frutales',
-                      'Gourmand & Dulces',
-                      'Maderas',
-                      'Especias',
-                      'Aromáticas & Verdes',
-                      'Acuáticas & Frescas',
-                      'Cuero & Resinas'
-                    ].map((cat) => (
+                    {availableCategories.filter((c) => c !== 'Todas').map((cat) => (
                       <button
                         key={cat}
                         type="button"
@@ -1821,7 +1868,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <span className={`font-bold ${isLight ? 'text-stone-800' : 'text-stone-300'}`}>
-                      Familias Registradas ({customCategories.filter(c => c !== 'Todas').length}):
+                      Familias Registradas ({availableCategories.filter(c => c !== 'Todas').length}):
                     </span>
                     <span className={`text-[10px] ${isLight ? 'text-stone-500' : 'text-stone-500'}`}>
                       Haz clic en el icono de papelera para eliminar una familia
@@ -1829,10 +1876,9 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1">
-                    {customCategories.filter(c => c !== 'Todas').map((cat) => {
+                    {availableCategories.filter(c => c !== 'Todas').map((cat) => {
                       const count = allCatalogNotes.filter(n => {
-                        const d = getNoteDetail(n);
-                        return d.family === cat;
+                        return getRealNotePhoto(n).category === cat;
                       }).length;
 
                       return (
@@ -1857,6 +1903,13 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
                           <button
                             type="button"
                             onClick={() => {
+                              if (count > 0) {
+                                setAdminActionStatus(
+                                  `La familia "${cat}" tiene ${count} ${count === 1 ? 'nota' : 'notas'}. Reasígnalas a otra familia antes de eliminarla.`
+                                );
+                                setTimeout(() => setAdminActionStatus(null), 4500);
+                                return;
+                              }
                               if (confirm(`¿Estás seguro de que deseas eliminar la familia "${cat}"?`)) {
                                 handleDeleteFamily(cat);
                               }

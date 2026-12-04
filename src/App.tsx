@@ -2,15 +2,37 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { CatalogFragrance, CATALOG } from './data/fraganzaCatalog';
 import { getCustomizedCatalog, syncRemoteCatalogOverrides, syncRemoteNoteDetails, syncRemoteFamilyPhotos } from './services/catalogStore';
 import { SmartQuiz } from './components/SmartQuiz';
-import { AdvancedSearch } from './components/AdvancedSearch';
-import { FamilyExplorer } from './components/FamilyExplorer';
-import { FragranceModal } from './components/FragranceModal';
-import { OfficialCatalogView } from './components/OfficialCatalogView';
-import { SupabaseDrawer } from './components/SupabaseDrawer';
 import { AdminAuthModal } from './components/AdminAuthModal';
-import { AtelierBuilder } from './components/AtelierBuilder';
-import { HomeCareView } from './components/HomeCareView';
-import { SpecialLinesView } from './components/SpecialLinesView';
+
+const SupabaseDrawer = React.lazy(() =>
+  import('./components/SupabaseDrawer').then((m) => ({ default: m.SupabaseDrawer }))
+);
+
+// Las vistas secundarias se cargan bajo demanda para aligerar la primera carga.
+const AdvancedSearch = React.lazy(() =>
+  import('./components/AdvancedSearch').then((m) => ({ default: m.AdvancedSearch }))
+);
+const FamilyExplorer = React.lazy(() =>
+  import('./components/FamilyExplorer').then((m) => ({ default: m.FamilyExplorer }))
+);
+const OfficialCatalogView = React.lazy(() =>
+  import('./components/OfficialCatalogView').then((m) => ({ default: m.OfficialCatalogView }))
+);
+const AtelierBuilder = React.lazy(() =>
+  import('./components/AtelierBuilder').then((m) => ({ default: m.AtelierBuilder }))
+);
+const HomeCareView = React.lazy(() =>
+  import('./components/HomeCareView').then((m) => ({ default: m.HomeCareView }))
+);
+const SpecialLinesView = React.lazy(() =>
+  import('./components/SpecialLinesView').then((m) => ({ default: m.SpecialLinesView }))
+);
+
+// La ficha del perfume incluye gráficos (recharts) y editores de admin. Se carga
+// solo cuando el visitante abre un perfume, para que la página inicial sea más rápida.
+const FragranceModal = React.lazy(() =>
+  import('./components/FragranceModal').then((m) => ({ default: m.FragranceModal }))
+);
 import { hasAdminSession, clearAdminSession } from './services/adminAuth';
 import { getPerfumeBottlePhoto } from './data/fragranceVisuals';
 import { includesNormalized } from './utils/textNormalize';
@@ -583,6 +605,13 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
+        <React.Suspense
+          fallback={
+            <div className="py-20 text-center text-sm font-semibold text-stone-500">
+              Cargando…
+            </div>
+          }
+        >
         {activeLine === 'perfumes' && (
           <div className="space-y-8">
             {/* Perfumes sub-navigation */}
@@ -869,25 +898,42 @@ export default function App() {
             onRequireAdminAuth={() => setIsAdminModalOpen(true)}
           />
         )}
+        </React.Suspense>
       </main>
 
-      {/* Fragrance Modal */}
-      <FragranceModal
-        fragrance={selectedFragrance}
-        onClose={() => setSelectedFragrance(null)}
-        isFavorite={selectedFragrance ? favorites.includes(selectedFragrance.id) : false}
-        onToggleFavorite={handleToggleFavorite}
-        onSelectAnother={(f) => setSelectedFragrance(f)}
-        isAdmin={isAdmin}
-        onRequireAdminAuth={() => setIsAdminModalOpen(true)}
-        theme={theme}
-      />
+      {/* Fragrance Modal (se carga bajo demanda) */}
+      {selectedFragrance && (
+        <React.Suspense
+          fallback={
+            <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 backdrop-blur-sm">
+              <div className="px-5 py-3 rounded-2xl border border-[#C9A84C]/50 bg-[#121212] text-[#F0D080] text-sm font-semibold shadow-2xl">
+                Cargando ficha…
+              </div>
+            </div>
+          }
+        >
+          <FragranceModal
+            fragrance={selectedFragrance}
+            onClose={() => setSelectedFragrance(null)}
+            isFavorite={selectedFragrance ? favorites.includes(selectedFragrance.id) : false}
+            onToggleFavorite={handleToggleFavorite}
+            onSelectAnother={(f) => setSelectedFragrance(f)}
+            isAdmin={isAdmin}
+            onRequireAdminAuth={() => setIsAdminModalOpen(true)}
+            theme={theme}
+          />
+        </React.Suspense>
+      )}
 
       {/* Supabase Drawer (Protected for Administrator only) */}
-      <SupabaseDrawer
-        isOpen={isSupabaseDrawerOpen}
-        onClose={() => setIsSupabaseDrawerOpen(false)}
-      />
+      {isSupabaseDrawerOpen && (
+        <React.Suspense fallback={null}>
+          <SupabaseDrawer
+            isOpen={isSupabaseDrawerOpen}
+            onClose={() => setIsSupabaseDrawerOpen(false)}
+          />
+        </React.Suspense>
+      )}
 
       {/* Admin Authentication Modal */}
       <AdminAuthModal

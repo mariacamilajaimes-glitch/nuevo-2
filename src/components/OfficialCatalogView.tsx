@@ -567,6 +567,7 @@ export const OfficialCatalogView: React.FC<OfficialCatalogViewProps> = ({
               <div
                 key={perfume.id}
                 onClick={() => onSelectFragrance(perfume)}
+                style={{ contentVisibility: 'auto', containIntrinsicSize: '520px' }}
                 className={`rounded-3xl border transition-all p-5 flex flex-col justify-between space-y-4 cursor-pointer group relative overflow-hidden ${
                   isLight
                     ? 'bg-white border-stone-200 text-[#09090b] shadow-md hover:shadow-xl hover:border-amber-400'
@@ -729,6 +730,8 @@ export const OfficialCatalogView: React.FC<OfficialCatalogViewProps> = ({
                               src={noteVisual.photoUrl}
                               alt={note}
                               referrerPolicy="no-referrer"
+                              loading="lazy"
+                              decoding="async"
                               className="w-4 h-4 rounded-full object-cover shrink-0"
                             />
                             <span className="capitalize break-words">{note}</span>

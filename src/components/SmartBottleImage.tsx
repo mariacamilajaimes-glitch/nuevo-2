@@ -20,7 +20,17 @@ interface SmartBottleImageProps extends React.ImgHTMLAttributes<HTMLImageElement
 export const SmartBottleImage: React.FC<SmartBottleImageProps> = ({
   src,
   isLight: _isLight,
+  loading = 'lazy',
+  decoding = 'async',
   ...imgProps
 }) => {
-  return <img src={src} referrerPolicy="no-referrer" {...imgProps} />;
+  return (
+    <img
+      src={src}
+      referrerPolicy="no-referrer"
+      loading={loading}
+      decoding={decoding}
+      {...imgProps}
+    />
+  );
 };

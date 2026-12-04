@@ -29,6 +29,8 @@ export interface AtelierAssets {
 export interface AppSettings extends AppSettingsMap {
   currency?: Record<string, unknown>;
   atelier?: AtelierAssets;
+  /** Familias olfativas personalizadas creadas desde el panel admin. */
+  noteFamilies?: string[];
 }
 
 export function getCachedAppSettings(): AppSettings {
