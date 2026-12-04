@@ -154,9 +154,14 @@ const AdminFragranceEditorModalContent: React.FC<
     currentOverride.appearance?.backgroundBlur ?? fragrance.appearance?.backgroundBlur ?? 2
   );
 
-  // Accords editor state - always sorted from highest to lowest percentage
+  // Accords editor state - always sorted from highest to lowest percentage.
+  // Los acordes guardados por el admin mandan sobre cualquier cálculo automático;
+  // un arreglo vacío también es una decisión válida ("sin acordes").
+  const hasStoredAccords =
+    Array.isArray(currentOverride.mainAccords) || Array.isArray(fragrance.mainAccords);
   const initialAccords = (
-    currentOverride.mainAccords ||
+    currentOverride.mainAccords ??
+    fragrance.mainAccords ??
     computeFragranticaAccords(
       fragrance.family,
       fragrance.allNotes,
@@ -429,11 +434,12 @@ const AdminFragranceEditorModalContent: React.FC<
     const parsedHeart = cleanArray(heartNotes);
     const parsedBase = cleanArray(baseNotes);
     const allParsedNotes = Array.from(new Set([...parsedTop, ...parsedHeart, ...parsedBase]));
-    // Si el administrador tocó los acordes, su selección manda: no se vuelven a
-    // añadir los acordes automáticos que haya eliminado. Si no los tocó, se
-    // mantiene la sincronización automática con las notas.
+    // Si el administrador tocó los acordes —o ya los había guardado antes— su
+    // selección manda: no se vuelven a añadir los acordes automáticos que haya
+    // eliminado. Solo se sincroniza automáticamente la primera vez, cuando el
+    // perfume aún no tiene acordes personalizados.
     const sortedAccords = (
-      accordsTouched
+      accordsTouched || hasStoredAccords
         ? accordsList.map((accord) => {
             const palette = getAccordColor(accord.name);
             return {
