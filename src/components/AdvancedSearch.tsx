@@ -841,7 +841,8 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
                     perfume.family,
                     perfume.allNotes,
                     perfume.sweetness,
-                    perfume.intensity
+                    perfume.intensity,
+                    perfume.mainAccords
                   );
                   const isFav = favorites.includes(perfume.id);
                   const bottlePhoto = getPerfumeBottlePhoto(perfume.name, perfume.gender, perfume.image, perfume.code);

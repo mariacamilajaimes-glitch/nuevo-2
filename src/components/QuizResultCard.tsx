@@ -66,7 +66,8 @@ export const QuizResultCard: React.FC<QuizResultCardProps> = ({
     winner.family,
     winner.allNotes,
     winner.sweetness,
-    winner.intensity
+    winner.intensity,
+    winner.mainAccords
   );
 
   // Brand config

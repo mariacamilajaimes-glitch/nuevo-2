@@ -211,7 +211,9 @@ function remoteRowToOverride(row: RemoteCustomizedRow): FragranceOverride {
       ? sanitizeNotesArray(row.all_notes)
       : [...pyramid.top, ...pyramid.heart, ...pyramid.base];
 
-  const mainAccords = Array.isArray(row.main_accords) && row.main_accords.length > 0
+  // Un arreglo vacío es una decisión válida del administrador ("sin acordes"),
+  // así que solo se descarta cuando el campo no existe (null/undefined).
+  const mainAccords = Array.isArray(row.main_accords)
     ? (row.main_accords as AccordItem[])
     : undefined;
 
