@@ -1059,6 +1059,9 @@ export function computeFragranticaAccords(
       };
     });
   }
+  // Un arreglo vacío significa que el administrador quitó todos los acordes:
+  // se respeta esa decisión en lugar de recalcularlos automáticamente.
+  if (Array.isArray(customAccords)) return [];
 
   const notesLower = allNotes.join(' ').toLowerCase();
   const rawList: { name: string; priority: number }[] = [];

@@ -256,10 +256,13 @@ export default function App() {
 
       {/* Administrator Top Banner (Only visible when admin is logged in) */}
       {isAdmin && (
-        <div className="bg-gradient-to-r from-[#A07830] via-[#C9A84C] to-[#A07830] text-stone-950 text-xs py-1.5 px-4 font-bold flex items-center justify-between shadow-lg sticky top-0 z-50">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-stone-950" />
-            <span>Panel Administrador Fraganza (mariacamila.jaimes@unet.edu.ve)</span>
+        <div className="relative z-50 bg-gradient-to-r from-[#A07830] via-[#C9A84C] to-[#A07830] text-stone-950 text-xs py-1.5 px-3 sm:px-4 font-bold flex flex-wrap items-center justify-between gap-1.5 shadow-lg">
+          <div className="flex items-center gap-2 min-w-0">
+            <ShieldCheck className="w-4 h-4 text-stone-950 shrink-0" />
+            <span className="truncate">
+              Panel Administrador Fraganza
+              <span className="hidden sm:inline"> (mariacamila.jaimes@unet.edu.ve)</span>
+            </span>
           </div>
           <div className="flex items-center gap-2 sm:gap-4">
             <button
@@ -284,7 +287,7 @@ export default function App() {
       )}
 
       {/* Header with Official Fraganza Logo and Dedicated Navigation Bar */}
-      <header className={`sticky ${isAdmin ? 'top-8' : 'top-0'} z-40 ${
+      <header className={`sticky top-0 z-40 ${
         theme === 'light'
           ? 'bg-white/95 border-stone-200 shadow-md'
           : 'bg-[#0a0a0a]/95 border-stone-800/80 shadow-xl'
@@ -304,6 +307,14 @@ export default function App() {
                   alt="Fraganza — Alta Perfumería"
                   className="h-11 w-11 sm:h-16 sm:w-16 object-contain drop-shadow-[0_0_12px_rgba(201,168,76,0.25)] group-hover:drop-shadow-[0_0_16px_rgba(201,168,76,0.4)] transition-all"
                 />
+                <div className="flex flex-col justify-center min-w-0">
+                  <span className="text-lg sm:text-2xl font-bold font-serif-luxury tracking-[0.18em] text-transparent bg-clip-text bg-gradient-to-r from-[#F0D080] via-[#C9A84C] to-[#A07830] leading-none">
+                    FRAGANZA
+                  </span>
+                  <span className="text-[9px] sm:text-[10px] tracking-[0.25em] uppercase text-stone-400 font-medium mt-1">
+                    Alta Perfumería
+                  </span>
+                </div>
               </div>
 
               {/* Mobile Right Quick Controls */}

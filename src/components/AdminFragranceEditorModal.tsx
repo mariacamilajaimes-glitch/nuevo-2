@@ -166,6 +166,8 @@ const AdminFragranceEditorModalContent: React.FC<
   ).sort((a, b) => b.percentage - a.percentage);
   const [accordsList, setAccordsList] = useState<AccordItem[]>(initialAccords);
   const [newAccordName, setNewAccordName] = useState<string>('');
+  /** Evita que los acordes eliminados reaparezcan al guardar. */
+  const [accordsTouched, setAccordsTouched] = useState<boolean>(false);
 
   // Radar olfativo editable. Por defecto muestra los valores calculados a
   // partir de las notas y acordes del perfume.
@@ -402,10 +404,12 @@ const AdminFragranceEditorModalContent: React.FC<
 
     setAccordsList(updated);
     setNewAccordName('');
+    setAccordsTouched(true);
   };
 
   const handleRemoveAccord = (index: number) => {
     setAccordsList(accordsList.filter((_, i) => i !== index));
+    setAccordsTouched(true);
   };
 
   const handleAccordPercentChange = (index: number, val: number) => {
@@ -413,6 +417,7 @@ const AdminFragranceEditorModalContent: React.FC<
     updated[index] = { ...updated[index], percentage: val };
     // Always auto-sort from highest to lowest percentage
     setAccordsList(updated.sort((a, b) => b.percentage - a.percentage));
+    setAccordsTouched(true);
   };
 
   const handleSave = async () => {
@@ -424,15 +429,28 @@ const AdminFragranceEditorModalContent: React.FC<
     const parsedHeart = cleanArray(heartNotes);
     const parsedBase = cleanArray(baseNotes);
     const allParsedNotes = Array.from(new Set([...parsedTop, ...parsedHeart, ...parsedBase]));
-    // Sincroniza los acordes con las notas: conserva los ajustes manuales y
-    // añade automáticamente cualquier nota nueva que no exista en la pirámide.
-    const sortedAccords = syncAccordsWithNotes(
-      accordsList,
-      fragranceFamily.trim() || fragrance.family,
-      allParsedNotes,
-      fragrance.sweetness,
-      fragrance.intensity
-    );
+    // Si el administrador tocó los acordes, su selección manda: no se vuelven a
+    // añadir los acordes automáticos que haya eliminado. Si no los tocó, se
+    // mantiene la sincronización automática con las notas.
+    const sortedAccords = (
+      accordsTouched
+        ? accordsList.map((accord) => {
+            const palette = getAccordColor(accord.name);
+            return {
+              name: accord.name.toLowerCase().trim(),
+              color: accord.color || palette.color,
+              textColor: accord.textColor || palette.textColor,
+              percentage: typeof accord.percentage === 'number' ? accord.percentage : 50
+            };
+          })
+        : syncAccordsWithNotes(
+            accordsList,
+            fragranceFamily.trim() || fragrance.family,
+            allParsedNotes,
+            fragrance.sweetness,
+            fragrance.intensity
+          )
+    ).sort((a, b) => b.percentage - a.percentage);
 
     try {
       let finalImg = imageUrl.trim();
@@ -583,6 +601,7 @@ const AdminFragranceEditorModalContent: React.FC<
           fragrance.sweetness,
           fragrance.intensity
         ).sort((a, b) => b.percentage - a.percentage));
+        setAccordsTouched(false);
         setSaveSuccess(true);
         if (timerRef.current) clearTimeout(timerRef.current);
         timerRef.current = setTimeout(() => {
