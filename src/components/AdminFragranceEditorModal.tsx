@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { CatalogFragrance, ALL_UNIQUE_NOTES, MainCategory, RadarAppearance } from '../data/fraganzaCatalog';
-import { saveAdminFragranceUpdate, resetAdminFragranceUpdate, getStoredOverrides, AccordItem } from '../services/catalogStore';
+import { CatalogFragrance, MainCategory, RadarAppearance } from '../data/fraganzaCatalog';
+import { saveAdminFragranceUpdate, resetAdminFragranceUpdate, getStoredOverrides, getCustomizedCatalog, AccordItem } from '../services/catalogStore';
 import { getPerfumeBottlePhoto, computeFragranticaAccords, getAccordColor, FRAGRANTICA_ACCORD_COLORS, syncAccordsWithNotes } from '../data/fragranceVisuals';
 import { computeFragranceRadarData } from '../utils/fragranceRadar';
 import { compressImage } from '../utils/imageCompressor';
@@ -59,6 +59,24 @@ const COMMON_FRAGRANTICA_ACCORDS = [
   'avainillado'
 ];
 
+/**
+ * Notas que existen realmente en el catálogo actual (después de los borrados y
+ * fusiones del admin). Se usa en el constructor de la pirámide para que no
+ * vuelvan a aparecer notas que ya fueron eliminadas.
+ */
+function collectCatalogNoteOptions(): string[] {
+  const set = new Set<string>();
+  try {
+    getCustomizedCatalog().forEach((fragrance) => {
+      (fragrance.allNotes || []).forEach((note) => {
+        const clean = (note || '').trim();
+        if (clean) set.add(clean);
+      });
+    });
+  } catch {}
+  return Array.from(set).sort((a, b) => a.localeCompare(b, 'es'));
+}
+
 export const AdminFragranceEditorModal: React.FC<AdminFragranceEditorModalProps> = (props) => {
   if (!props.isOpen || !props.fragrance) return null;
   return <AdminFragranceEditorModalContent {...props} fragrance={props.fragrance} />;
@@ -112,6 +130,19 @@ const AdminFragranceEditorModalContent: React.FC<
   // Note picker state for pyramid builder
   const [selectedPyramidTarget, setSelectedPyramidTarget] = useState<'top' | 'heart' | 'base'>('top');
   const [notePickerSearch, setNotePickerSearch] = useState<string>('');
+  const [catalogNoteOptions, setCatalogNoteOptions] = useState<string[]>(() => collectCatalogNoteOptions());
+
+  // Si el admin borra o fusiona notas mientras el editor está abierto, refresca
+  // las opciones para no ofrecer notas que ya no existen en el catálogo.
+  useEffect(() => {
+    const refresh = () => setCatalogNoteOptions(collectCatalogNoteOptions());
+    window.addEventListener('fraganza_catalog_updated', refresh);
+    window.addEventListener('fraganza_notes_updated', refresh);
+    return () => {
+      window.removeEventListener('fraganza_catalog_updated', refresh);
+      window.removeEventListener('fraganza_notes_updated', refresh);
+    };
+  }, []);
 
   // Recommended environment
   const [environment, setEnvironment] = useState<'Día' | 'Noche' | 'Indistinto'>(
@@ -1352,7 +1383,7 @@ const AdminFragranceEditorModalContent: React.FC<
                 </div>
 
                 <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-2 bg-stone-950/80 rounded-xl border border-stone-800/80">
-                  {ALL_UNIQUE_NOTES.filter((n) =>
+                  {catalogNoteOptions.filter((n) =>
                     !notePickerSearch.trim() || includesNormalized(n, notePickerSearch)
                   )
                     .slice(0, 40)
