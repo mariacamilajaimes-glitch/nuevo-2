@@ -69,6 +69,10 @@ export interface CatalogFragrance {
   mainAccords?: { name: string; percentage: number; color?: string; textColor?: string }[];
   themeMode?: 'black' | 'white';
   appearance?: FragranceAppearance;
+  /** Área del catálogo: inspiraciones (con test) u originales (solo catálogo). */
+  area?: 'inspiracion' | 'original';
+  /** Disponibilidad para clientes. El admin siempre ve los agotados. */
+  isActive?: boolean;
 }
 
 export function splitCompoundNote(rawNote: string): string[] {
@@ -140,8 +144,8 @@ export {
 };
 
 // Helper to find similar perfumes using the Weighted Jaccard Similarity Engine
-export function findSimilarFragrances(target: CatalogFragrance, limit: number = 4): { fragrance: CatalogFragrance; sharedNotes: string[]; jaccardPercentage: number; result: TieredJaccardResult }[] {
-  const jaccardResults: TieredJaccardResult[] = findSimilarFragrancesJaccard(target, limit);
+export function findSimilarFragrances(target: CatalogFragrance, limit: number = 4, catalogPool?: CatalogFragrance[]): { fragrance: CatalogFragrance; sharedNotes: string[]; jaccardPercentage: number; result: TieredJaccardResult }[] {
+  const jaccardResults: TieredJaccardResult[] = findSimilarFragrancesJaccard(target, limit, catalogPool);
   return jaccardResults.map((res: TieredJaccardResult) => ({
     fragrance: res.fragrance,
     sharedNotes: res.allSharedNotes,

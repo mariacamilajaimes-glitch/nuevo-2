@@ -31,6 +31,7 @@ interface OfficialCatalogViewProps {
   theme?: 'light' | 'dark';
   initialSearchTerm?: string;
   initialFamilyFilter?: string;
+  catalogArea?: 'inspiracion' | 'original';
 }
 
 export type GenderFilter = 'Todos' | 'Dama' | 'Caballero' | 'Unisex';
@@ -44,6 +45,7 @@ export const OfficialCatalogView: React.FC<OfficialCatalogViewProps> = ({
   theme = 'dark',
   initialSearchTerm = '',
   initialFamilyFilter,
+  catalogArea = 'inspiracion',
 }) => {
   const isLight = theme === 'light' || (typeof document !== 'undefined' && document.documentElement.classList.contains('theme-light'));
   const [selectedGender, setSelectedGender] = useState<GenderFilter>('Todos');
@@ -68,15 +70,17 @@ export const OfficialCatalogView: React.FC<OfficialCatalogViewProps> = ({
   const [editingFragrance, setEditingFragrance] = useState<CatalogFragrance | null>(null);
 
   // Dynamic catalog containing admin overrides
-  const [catalogList, setCatalogList] = useState<CatalogFragrance[]>(() => getCustomizedCatalog());
+  const [catalogList, setCatalogList] = useState<CatalogFragrance[]>(() =>
+    getCustomizedCatalog({ area: catalogArea, includeInactive: isAdmin })
+  );
 
   useEffect(() => {
     const handleUpdate = () => {
-      setCatalogList(getCustomizedCatalog());
+      setCatalogList(getCustomizedCatalog({ area: catalogArea, includeInactive: isAdmin }));
     };
     window.addEventListener('fraganza_catalog_updated', handleUpdate);
     return () => window.removeEventListener('fraganza_catalog_updated', handleUpdate);
-  }, []);
+  }, [catalogArea, isAdmin]);
 
   // Extract all unique olfactory families
   const allFamilies = useMemo(() => {
@@ -157,13 +161,19 @@ export const OfficialCatalogView: React.FC<OfficialCatalogViewProps> = ({
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1e1708] border border-[#C9A84C]/40 text-[#F0D080] text-xs font-semibold mb-2">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Colección Oficial Fraganza · {counts.total} Fragancias</span>
+            <span>
+              {catalogArea === 'original'
+                ? `Originales Fraganza · ${counts.total} Fragancias`
+                : `Colección Oficial Fraganza · ${counts.total} Fragancias`}
+            </span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-extrabold font-serif-luxury text-stone-100 tracking-tight">
-            Catálogo General de Fragancias
+            {catalogArea === 'original' ? 'Catálogo de Originales' : 'Catálogo General de Inspiraciones'}
           </h2>
           <p className="text-stone-400 text-sm mt-1 max-w-2xl break-words whitespace-normal">
-            Explora nuestra alta perfumería clasificada por género, familias olfativas, notas de pirámide con fotografías botánicas y frascos auténticos.
+            {catalogArea === 'original'
+              ? 'Fragancias originales disponibles. Solo catálogo, con sus notas, familias y frascos auténticos.'
+              : 'Explora nuestras inspiraciones clasificadas por género, familias olfativas, notas de pirámide con fotografías botánicas y frascos auténticos.'}
           </p>
         </div>
 
@@ -868,7 +878,7 @@ export const OfficialCatalogView: React.FC<OfficialCatalogViewProps> = ({
           isOpen={Boolean(editingFragrance)}
           onClose={() => setEditingFragrance(null)}
           onSaved={() => {
-            setCatalogList(getCustomizedCatalog());
+            setCatalogList(getCustomizedCatalog({ area: catalogArea, includeInactive: isAdmin }));
           }}
         />
       )}

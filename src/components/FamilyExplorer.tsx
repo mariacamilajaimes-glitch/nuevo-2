@@ -71,13 +71,13 @@ export const FamilyExplorer: React.FC<FamilyExplorerProps> = ({
   const [genderFilter, setGenderFilter] = useState<'Todos' | 'Dama' | 'Caballero' | 'Unisex'>('Todos');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc'); // Default 'desc' (Mayor a Menor por código)
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [catalogList, setCatalogList] = useState<CatalogFragrance[]>(() => getCustomizedCatalog());
+  const [catalogList, setCatalogList] = useState<CatalogFragrance[]>(() => getCustomizedCatalog({ area: 'inspiracion' }));
   const [editingFamilyPhoto, setEditingFamilyPhoto] = useState<string | null>(null);
   const [familyPhotosVersion, setFamilyPhotosVersion] = useState<number>(0);
 
   useEffect(() => {
     const handleUpdate = () => {
-      setCatalogList(getCustomizedCatalog());
+      setCatalogList(getCustomizedCatalog({ area: 'inspiracion' }));
     };
     const handleFamilyUpdate = () => {
       setFamilyPhotosVersion((v) => v + 1);

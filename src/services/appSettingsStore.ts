@@ -26,25 +26,119 @@ export interface AtelierAssets {
   capImages?: Record<string, string>;
 }
 
+export type CatalogArea = 'inspiracion' | 'original';
+
+export interface CatalogEntryMeta {
+  /** Área a la que pertenece la fragancia. */
+  area?: CatalogArea;
+  /** false = agotada / oculta para clientes. */
+  available?: boolean;
+}
+
+/** Claves de visibilidad de líneas de negocio y pestañas internas. */
+export type VisibilityKey =
+  | 'perfumes'
+  | 'diffusers'
+  | 'essences'
+  | 'ambients'
+  | 'special'
+  | 'quiz'
+  | 'search'
+  | 'families'
+  | 'catalog'
+  | 'atelier'
+  | 'originals';
+
+export const DEFAULT_VISIBILITY: Record<VisibilityKey, boolean> = {
+  perfumes: true,
+  diffusers: true,
+  essences: true,
+  ambients: true,
+  special: true,
+  quiz: true,
+  search: true,
+  families: true,
+  catalog: true,
+  atelier: true,
+  originals: true
+};
+
 export interface AppSettings extends AppSettingsMap {
   currency?: Record<string, unknown>;
   atelier?: AtelierAssets;
   /** Familias olfativas personalizadas creadas desde el panel admin. */
   noteFamilies?: string[];
+  /** Área y disponibilidad de cada fragancia, indexadas por código. */
+  catalogMeta?: Record<string, CatalogEntryMeta>;
+  /** Visibilidad de líneas y pestañas para los clientes. */
+  visibility?: Record<string, boolean>;
 }
 
+/** Ajustes de una fragancia con valores por defecto. */
+export function getCatalogEntryMeta(code: string): Required<CatalogEntryMeta> {
+  const meta = getCachedAppSettings().catalogMeta?.[code];
+  return {
+    area: meta?.area === 'original' ? 'original' : 'inspiracion',
+    available: meta?.available !== false
+  };
+}
+
+/** Visibilidad efectiva (los rubros no configurados se consideran visibles). */
+export function getSectionVisibility(): Record<string, boolean> {
+  return {
+    ...DEFAULT_VISIBILITY,
+    ...(getCachedAppSettings().visibility || {})
+  };
+}
+
+export function isSectionVisible(key: VisibilityKey): boolean {
+  return getSectionVisibility()[key] !== false;
+}
+
+/** Guarda la visibilidad de uno o varios rubros/pestañas. */
+export async function saveSectionVisibility(
+  patch: Partial<Record<VisibilityKey, boolean>>
+): Promise<boolean> {
+  const current = getSectionVisibility();
+  return saveAppSettings({ visibility: { ...current, ...patch } });
+}
+
+/** Guarda el área o la disponibilidad de una fragancia. */
+export async function saveCatalogEntryMeta(
+  code: string,
+  patch: CatalogEntryMeta
+): Promise<boolean> {
+  const cached = getCachedAppSettings();
+  const current = cached.catalogMeta || {};
+  return saveAppSettings({
+    catalogMeta: {
+      ...current,
+      [code]: { ...(current[code] || {}), ...patch }
+    }
+  });
+}
+
+let cachedSettings: AppSettings | null = null;
+
 export function getCachedAppSettings(): AppSettings {
+  if (cachedSettings) return cachedSettings;
   try {
     const raw = localStorage.getItem(CACHE_KEY);
-    if (!raw) return {};
+    if (!raw) {
+      cachedSettings = {};
+      return cachedSettings;
+    }
     const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? (parsed as AppSettings) : {};
+    cachedSettings = parsed && typeof parsed === 'object' ? (parsed as AppSettings) : {};
+    return cachedSettings;
   } catch {
-    return {};
+    cachedSettings = {};
+    return cachedSettings;
   }
 }
 
 function writeCache(settings: AppSettings): void {
+  cachedSettings = settings;
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify(settings));
     window.dispatchEvent(new CustomEvent('fraganza_app_settings_updated', { detail: settings }));

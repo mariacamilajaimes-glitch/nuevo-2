@@ -199,7 +199,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
   const calculateAndFinish = (finalOccasion: string) => {
     // Motor de recomendación ponderado: compara las respuestas con las notas
     // reales de la pirámide, la familia, la intensidad y la ocasión.
-    const liveCatalog = getCustomizedCatalog();
+    const liveCatalog = getCustomizedCatalog({ area: 'inspiracion' });
 
     // Normaliza texto (sin acentos ni mayúsculas) para comparar notas.
     const n = (value: string) => normalizeText(value || '');

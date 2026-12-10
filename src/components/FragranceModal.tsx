@@ -16,7 +16,7 @@ import {
   BRAND_CONFIGS,
   getPerfumeBottlePhoto
 } from '../data/fragranceVisuals';
-import { getCustomizedFragrance, saveAdminFragranceUpdate } from '../services/catalogStore';
+import { getCustomizedFragrance, getCustomizedCatalog, saveAdminFragranceUpdate } from '../services/catalogStore';
 import { compressImage } from '../utils/imageCompressor';
 import { SmartBottleImage } from './SmartBottleImage';
 import { AdminFragranceEditorModal } from './AdminFragranceEditorModal';
@@ -224,7 +224,14 @@ export const FragranceModal: React.FC<FragranceModalProps> = ({
   };
 
   // Similar perfumes calculated using Weighted Jaccard Similarity (Salida 25%, Corazón 35%, Fondo 40%)
-  const similarItems: TieredJaccardResult[] = findSimilarFragrancesJaccard(fragrance, 4);
+  const similarItems: TieredJaccardResult[] = findSimilarFragrancesJaccard(
+    fragrance,
+    4,
+    getCustomizedCatalog({
+      area: fragrance.area || 'inspiracion',
+      includeInactive: isAdmin
+    })
+  );
 
   // Fragrantica Accords (passes custom accords if customized by admin)
   const mainAccords = computeFragranticaAccords(

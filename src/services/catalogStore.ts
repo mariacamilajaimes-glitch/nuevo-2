@@ -26,6 +26,7 @@ import {
   fetchFamilyPhotosFromSupabase
 } from './supabase';
 import { hasAdminSession } from './adminAuth';
+import { getCatalogEntryMeta } from './appSettingsStore';
 
 export interface AccordItem {
   name: string;
@@ -74,12 +75,14 @@ const STORAGE_KEY = 'fraganza_admin_overrides';
 const NOTE_PHOTOS_KEY = 'fraganza_custom_note_photos';
 const CUSTOM_NOTES_KEY = 'fraganza_custom_notes_full';
 const FAMILY_PHOTOS_KEY = 'fraganza_family_photos';
+const EXTRA_FRAGRANCES_KEY = 'fraganza_remote_fragrances';
 
 // In-memory active caches for instant synchronous lookups
 let inMemoryOverrides: Record<string, FragranceOverride> = {};
 let inMemoryNotePhotos: Record<string, string> = {};
 let inMemoryCustomNotes: Record<string, CustomNoteDetail> = {};
 let inMemoryFamilyPhotos: Record<string, string> = {};
+let inMemoryExtraFragrances: Record<string, CatalogFragrance> = {};
 
 // Safe helper to read localStorage with quota error protection
 function readLocalStorage<T>(key: string, fallback: T): T {
@@ -132,6 +135,7 @@ inMemoryOverrides = readLocalStorage<Record<string, FragranceOverride>>(STORAGE_
 inMemoryNotePhotos = readLocalStorage<Record<string, string>>(NOTE_PHOTOS_KEY, {});
 inMemoryCustomNotes = readLocalStorage<Record<string, CustomNoteDetail>>(CUSTOM_NOTES_KEY, {});
 inMemoryFamilyPhotos = readLocalStorage<Record<string, string>>(FAMILY_PHOTOS_KEY, {});
+inMemoryExtraFragrances = readLocalStorage<Record<string, CatalogFragrance>>(EXTRA_FRAGRANCES_KEY, {});
 
 // Asynchronously hydrate from IndexedDB for unbounded persistence
 let isHydratedFromIdb = false;
@@ -247,6 +251,52 @@ function remoteRowToOverride(row: RemoteCustomizedRow): FragranceOverride {
 }
 
 /**
+ * Convierte una fila nueva de Supabase (perfume creado desde el panel) en una
+ * ficha completa del catálogo. Las filas de perfumes base no pasan por aquí.
+ */
+function remoteRowToExtraFragrance(row: RemoteCustomizedRow): CatalogFragrance {
+  const override = remoteRowToOverride(row);
+  const pyramid = override.pyramid || { top: [], heart: [], base: [] };
+  const allNotes =
+    override.allNotes && override.allNotes.length > 0
+      ? override.allNotes
+      : [...pyramid.top, ...pyramid.heart, ...pyramid.base];
+
+  return {
+    id: `remote-${row.code.toLowerCase()}`,
+    idNum: 9000,
+    code: row.code,
+    name: override.name || row.code,
+    brand: override.brand || 'Fraganza',
+    gender: (override.gender as GenderType) || 'Unisex',
+    family: override.family || 'Original',
+    subfamily: override.subfamily || override.family || 'Original',
+    mainCategory: (override.mainCategory as MainCategory) || 'Amaderado / Oriental',
+    popularity: 'Alta',
+    aromasClave: pyramid.top.slice(0, 3),
+    pyramid,
+    allNotes,
+    sweetness: (override.sweetness as CatalogFragrance['sweetness']) || 'Moderado',
+    sensation: override.sensation || '',
+    intensity: (override.intensity as CatalogFragrance['intensity']) || 'Moderada',
+    skinCompat: (override.skinCompat as SkinCompatibility) || 'Versátil',
+    ageRange: override.ageRange || '20-45 años',
+    personality: override.personality || '',
+    environment: (override.environment as CatalogFragrance['environment']) || 'Indistinto',
+    occasion: override.occasion || '',
+    tags: [
+      override.family || 'Original',
+      (override.gender as string) || 'Unisex',
+      (override.intensity as string) || 'Moderada'
+    ],
+    description: override.description || '',
+    image: override.image || '',
+    mainAccords: override.mainAccords,
+    appearance: override.appearance
+  };
+}
+
+/**
  * Trae desde Supabase las filas que el administrador personalizó y las aplica
  * como overrides. De este modo las ediciones se ven en todos los dispositivos,
  * no solo en el navegador donde se hicieron.
@@ -260,6 +310,17 @@ export async function syncRemoteCatalogOverrides(): Promise<number> {
     const rows = await fetchCustomizedFragranceRows();
     if (rows.length === 0) return 0;
 
+    const baseCodes = new Set(CATALOG.map((f) => f.code.toUpperCase().trim()));
+    const baseIds = new Set(CATALOG.map((f) => f.id.toUpperCase().trim()));
+    const remoteCodes = new Set(rows.map((row) => row.code.toUpperCase().trim()));
+
+    // Elimina fichas nuevas que ya no existen en Supabase.
+    for (const extraCode of Object.keys(inMemoryExtraFragrances)) {
+      if (!remoteCodes.has(extraCode) && !baseCodes.has(extraCode)) {
+        delete inMemoryExtraFragrances[extraCode];
+      }
+    }
+
     let applied = 0;
     for (const row of rows) {
       if (!row || !row.code) continue;
@@ -269,6 +330,15 @@ export async function syncRemoteCatalogOverrides(): Promise<number> {
         ...existing,
         ...remoteRowToOverride(row)
       };
+
+      // Un código que no existe en el catálogo base es un perfume nuevo creado
+      // desde el panel: se incorpora como ficha adicional.
+      if (!baseCodes.has(key) && !baseIds.has(key)) {
+        const extra = remoteRowToExtraFragrance(row);
+        extra.idNum = 9000 + Object.keys(inMemoryExtraFragrances).length + 1;
+        inMemoryExtraFragrances[key] = extra;
+      }
+
       applied++;
     }
 
@@ -276,6 +346,7 @@ export async function syncRemoteCatalogOverrides(): Promise<number> {
       // Guarda en local para que la próxima carga sea instantánea.
       await idbSet(STORAGE_KEY, inMemoryOverrides);
       writeLocalStorageSafe(STORAGE_KEY, inMemoryOverrides);
+      writeLocalStorageSafe(EXTRA_FRAGRANCES_KEY, inMemoryExtraFragrances);
       window.dispatchEvent(
         new CustomEvent('fraganza_catalog_updated', { detail: { source: 'supabase_remote_sync' } })
       );
@@ -288,12 +359,24 @@ export async function syncRemoteCatalogOverrides(): Promise<number> {
   }
 }
 
-// Get the customized catalog with admin overrides applied
-export function getCustomizedCatalog(): CatalogFragrance[] {
+export interface CatalogQueryOptions {
+  /** Limita el resultado a inspiraciones u originales. */
+  area?: 'inspiracion' | 'original';
+  /** Incluye perfumes agotados/ocultos. Por defecto solo para el admin. */
+  includeInactive?: boolean;
+}
+
+/** Get the customized catalog with admin overrides applied. */
+export function getCustomizedCatalog(options: CatalogQueryOptions = {}): CatalogFragrance[] {
   const overrides = inMemoryOverrides;
-  return CATALOG.map((fragrance) => {
+  const includeInactive = options.includeInactive ?? hasAdminSession();
+
+  const baseCatalog = CATALOG.map((fragrance) => {
     const override = overrides[fragrance.code] || overrides[fragrance.id];
-    if (!override) return fragrance;
+    const meta = getCatalogEntryMeta(fragrance.code);
+    if (!override) {
+      return { ...fragrance, area: meta.area, isActive: meta.available };
+    }
 
     const updatedPyramid = override.pyramid ? {
       top: sanitizeNotesArray(override.pyramid.top || []),
@@ -333,7 +416,46 @@ export function getCustomizedCatalog(): CatalogFragrance[] {
       mainAccords: override.mainAccords ? [...override.mainAccords].sort((a, b) => b.percentage - a.percentage) : undefined,
       themeMode: override.themeMode,
       appearance: override.appearance || fragrance.appearance,
+      area: meta.area,
+      isActive: meta.available
     };
+  });
+
+  const extras = Object.values(inMemoryExtraFragrances).map((fragrance) => {
+    const override = overrides[fragrance.code.toUpperCase().trim()];
+    if (!override) return fragrance;
+    return {
+      ...fragrance,
+      name: override.name || fragrance.name,
+      code: override.code || fragrance.code,
+      brand: override.brand || fragrance.brand,
+      family: override.family || fragrance.family,
+      subfamily: override.subfamily || fragrance.subfamily,
+      mainCategory: override.mainCategory || fragrance.mainCategory,
+      gender: override.gender || fragrance.gender,
+      image: override.image || fragrance.image,
+      pyramid: override.pyramid || fragrance.pyramid,
+      allNotes: override.allNotes || fragrance.allNotes,
+      description: override.description || fragrance.description,
+      intensity: (override.intensity as any) || fragrance.intensity,
+      sweetness: (override.sweetness as any) || fragrance.sweetness,
+      environment: (override.environment as any) || fragrance.environment,
+      occasion: override.occasion || fragrance.occasion,
+      personality: override.personality || fragrance.personality,
+      ageRange: override.ageRange || fragrance.ageRange,
+      skinCompat: (override.skinCompat as any) || fragrance.skinCompat,
+      mainAccords: override.mainAccords,
+      appearance: override.appearance || fragrance.appearance
+    };
+  });
+
+  return [...baseCatalog, ...extras].filter((fragrance) => {
+    const meta = getCatalogEntryMeta(fragrance.code);
+    fragrance.area = meta.area;
+    fragrance.isActive = meta.available;
+    if (options.area && meta.area !== options.area) return false;
+    if (!includeInactive && !meta.available) return false;
+    return true;
   });
 }
 

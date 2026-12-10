@@ -156,12 +156,12 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
     };
   }, []);
 
-  // Dynamic catalog containing admin overrides
-  const [catalogList, setCatalogList] = useState<CatalogFragrance[]>(() => getCustomizedCatalog());
+  // Dynamic catalog containing admin overrides (solo inspiraciones disponibles)
+  const [catalogList, setCatalogList] = useState<CatalogFragrance[]>(() => getCustomizedCatalog({ area: 'inspiracion' }));
 
   useEffect(() => {
     const handleUpdate = () => {
-      setCatalogList(getCustomizedCatalog());
+      setCatalogList(getCustomizedCatalog({ area: 'inspiracion' }));
     };
     window.addEventListener('fraganza_catalog_updated', handleUpdate);
     window.addEventListener('fraganza_notes_updated', handleUpdate);

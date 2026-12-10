@@ -34,6 +34,7 @@ const FragranceModal = React.lazy(() =>
   import('./components/FragranceModal').then((m) => ({ default: m.FragranceModal }))
 );
 import { hasAdminSession, clearAdminSession } from './services/adminAuth';
+import { loadAppSettings, getSectionVisibility } from './services/appSettingsStore';
 import { getPerfumeBottlePhoto } from './data/fragranceVisuals';
 import { includesNormalized } from './utils/textNormalize';
 import {
@@ -58,14 +59,35 @@ import {
   FlaskConical,
   Home,
   Palette,
-  PawPrint
+  PawPrint,
+  Gem,
+  EyeOff
 } from 'lucide-react';
 
 type BusinessLine = 'perfumes' | 'diffusers' | 'essences' | 'ambients' | 'special';
+type PerfumeArea = 'inspiracion' | 'original';
+
+const BUSINESS_LINES = [
+  { id: 'perfumes', label: 'Perfumes', Icon: Layers },
+  { id: 'diffusers', label: 'Difusores', Icon: Wind },
+  { id: 'essences', label: 'Esencias de humidificadores', Icon: FlaskConical },
+  { id: 'ambients', label: 'Ambientadores', Icon: Home },
+  { id: 'special', label: 'Líneas especiales', Icon: PawPrint }
+] as const;
+
+const PERFUME_TABS = [
+  { id: 'quiz', label: 'Test Inteligente', Icon: Sparkles },
+  { id: 'search', label: 'Buscador por Notas', Icon: Search },
+  { id: 'families', label: 'Familias Olfativas', Icon: Compass },
+  { id: 'catalog', label: 'Catálogo', Icon: Layers },
+  { id: 'atelier', label: 'Arma tu perfume', Icon: Palette }
+] as const;
 
 export default function App() {
   const [activeLine, setActiveLine] = useState<BusinessLine>('perfumes');
   const [activeTab, setActiveTab] = useState<'quiz' | 'search' | 'families' | 'catalog' | 'favorites' | 'atelier'>('quiz');
+  const [perfumeArea, setPerfumeArea] = useState<PerfumeArea>('inspiracion');
+  const [settingsTick, setSettingsTick] = useState(0);
   const [atelierHasAroma, setAtelierHasAroma] = useState(false);
   const [selectedFragrance, setSelectedFragrance] = useState<CatalogFragrance | null>(null);
   const [isSupabaseDrawerOpen, setIsSupabaseDrawerOpen] = useState<boolean>(false);
@@ -219,7 +241,10 @@ export default function App() {
   const quickSearchResults = useMemo(() => {
     const q = headerSearchQuery.trim();
     if (!q) return [];
+    const searchArea: PerfumeArea = activeLine === 'perfumes' ? perfumeArea : 'inspiracion';
     return catalogList.filter((f) => {
+      // El cliente busca dentro del área activa; el admin busca en todo.
+      if (!isAdmin && (f.area || 'inspiracion') !== searchArea) return false;
       return (
         includesNormalized(f.name, q) ||
         includesNormalized(f.brand, q) ||
@@ -227,7 +252,7 @@ export default function App() {
         includesNormalized(f.subfamily || '', q)
       );
     });
-  }, [catalogList, headerSearchQuery]);
+  }, [catalogList, headerSearchQuery, activeLine, perfumeArea, isAdmin]);
 
   const handleSelectQuickSearchItem = (fragrance: CatalogFragrance) => {
     setSelectedFragrance(fragrance);
@@ -253,6 +278,51 @@ export default function App() {
   useEffect(() => {
     syncRemoteCatalogOverrides();
   }, []);
+
+  // Ajustes globales (rubros, pestañas, área y stock). Se comparten con todos
+  // los dispositivos mediante Supabase.
+  useEffect(() => {
+    loadAppSettings().then(() => {
+      setCatalogList(getCustomizedCatalog());
+      setSettingsTick((tick) => tick + 1);
+    });
+
+    const handleSettingsUpdate = () => {
+      setCatalogList(getCustomizedCatalog());
+      setSettingsTick((tick) => tick + 1);
+    };
+    window.addEventListener('fraganza_app_settings_updated', handleSettingsUpdate);
+    return () => window.removeEventListener('fraganza_app_settings_updated', handleSettingsUpdate);
+  }, []);
+
+  const visibility = useMemo(() => getSectionVisibility(), [settingsTick]);
+
+  // Si el admin oculta el rubro o la pestaña activa, el cliente vuelve a una
+  // sección visible sin ver un espacio vacío.
+  useEffect(() => {
+    if (isAdmin) return;
+    if (visibility[activeLine] === false) {
+      const fallback = BUSINESS_LINES.find((line) => visibility[line.id] !== false)?.id || 'perfumes';
+      setActiveLine(fallback);
+    }
+  }, [isAdmin, visibility, activeLine]);
+
+  useEffect(() => {
+    if (isAdmin || activeLine !== 'perfumes') return;
+    if (perfumeArea === 'original') {
+      if (visibility.originals === false) setPerfumeArea('inspiracion');
+      return;
+    }
+    const hasVisibleTab = PERFUME_TABS.some((tab) => visibility[tab.id] !== false);
+    if (!hasVisibleTab) {
+      if (visibility.originals !== false) setPerfumeArea('original');
+      return;
+    }
+    if (visibility[activeTab] === false) {
+      const fallback = PERFUME_TABS.find((tab) => visibility[tab.id] !== false)?.id || 'catalog';
+      setActiveTab(fallback);
+    }
+  }, [isAdmin, visibility, activeLine, activeTab, perfumeArea]);
 
   // Fichas de notas y fotos de familias: se comparten con todos. Al iniciar
   // sesión de administrador también se suben las que ya existían en local.
@@ -345,6 +415,7 @@ export default function App() {
                   type="button"
                   onClick={() => {
                     setActiveLine('perfumes');
+                    setPerfumeArea('inspiracion');
                     setActiveTab('favorites');
                   }}
                   title="Ver Favoritos Guardados"
@@ -505,6 +576,7 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   setActiveLine('perfumes');
+                  setPerfumeArea('inspiracion');
                   setActiveTab('favorites');
                 }}
                 title="Ver Favoritos Guardados"
@@ -568,24 +640,22 @@ export default function App() {
           {/* Tier 2: Líneas de negocio */}
           <div className="py-2.5">
             <nav className="flex flex-wrap items-center justify-center gap-2 mx-auto">
-              {(
-                [
-                  { id: 'perfumes', label: 'Perfumes', Icon: Layers },
-                  { id: 'diffusers', label: 'Difusores', Icon: Wind },
-                  { id: 'essences', label: 'Esencias de humidificadores', Icon: FlaskConical },
-                  { id: 'ambients', label: 'Ambientadores', Icon: Home },
-                  { id: 'special', label: 'Líneas especiales', Icon: PawPrint }
-                ] as const
-              ).map(({ id, label, Icon }) => (
+              {BUSINESS_LINES
+                .filter(({ id }) => isAdmin || visibility[id] !== false)
+                .map(({ id, label, Icon }) => (
                 <button
                   key={id}
                   onClick={() => {
                     setActiveLine(id);
-                    if (id === 'perfumes') setActiveTab('quiz');
+                    if (id === 'perfumes') {
+                      setPerfumeArea('inspiracion');
+                      setActiveTab('quiz');
+                    }
                     if (typeof window !== 'undefined') {
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }
                   }}
+                  title={isAdmin && visibility[id] === false ? 'Oculto para clientes' : label}
                   className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all whitespace-nowrap ${
                     activeLine === id
                       ? 'bg-gradient-to-r from-[#C9A84C] to-[#F0D080] text-stone-950 font-bold shadow-lg shadow-[#C9A84C]/25 ring-1 ring-[#C9A84C]'
@@ -596,6 +666,9 @@ export default function App() {
                 >
                   <Icon className="w-3.5 h-3.5" />
                   <span>{label}</span>
+                  {isAdmin && visibility[id] === false && (
+                    <EyeOff className="w-3 h-3 text-rose-400" aria-label="Oculto para clientes" />
+                  )}
                 </button>
               ))}
             </nav>
@@ -612,39 +685,94 @@ export default function App() {
             </div>
           }
         >
-        {activeLine === 'perfumes' && (
+        {activeLine === 'perfumes' && (isAdmin || visibility.perfumes !== false) && (
           <div className="space-y-8">
-            {/* Perfumes sub-navigation */}
+            {/* Área de Perfumes: Inspiraciones (con test) / Originales (solo catálogo) */}
             <div className="flex justify-center">
-              <nav className="flex flex-wrap items-center justify-center gap-2 rounded-2xl p-1.5 w-full sm:w-auto">
+              <div className={`inline-flex flex-wrap justify-center gap-2 rounded-2xl border p-1.5 ${
+                theme === 'light' ? 'bg-stone-100 border-stone-200' : 'bg-[#0e0e0e] border-stone-800'
+              }`}>
                 {(
                   [
-                    { id: 'quiz', label: 'Test Inteligente', Icon: Sparkles },
-                    { id: 'search', label: 'Buscador por Notas', Icon: Search },
-                    { id: 'families', label: 'Familias Olfativas', Icon: Compass },
-                    { id: 'catalog', label: 'Catálogo', Icon: Layers },
-                    { id: 'atelier', label: 'Arma tu perfume', Icon: Palette }
+                    { id: 'inspiracion', label: 'Inspiraciones', hint: 'Test + catálogo', Icon: Sparkles },
+                    { id: 'original', label: 'Originales', hint: 'Solo catálogo', Icon: Gem }
                   ] as const
-                ).map(({ id, label, Icon }) => (
-                  <button
-                    key={id}
-                    onClick={() => setActiveTab(id)}
-                    className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-semibold tracking-wide transition-all whitespace-nowrap min-w-0 ${
-                      activeTab === id
-                        ? 'bg-[#141414] text-[#F0D080] border border-[#C9A84C]/60 shadow'
-                        : theme === 'light'
-                        ? 'text-stone-600 hover:text-stone-950 hover:bg-stone-100 border border-transparent'
-                        : 'text-stone-400 hover:text-stone-100 hover:bg-[#141414] border border-transparent'
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                    <span>{label}</span>
-                  </button>
-                ))}
-              </nav>
+                )
+                  .filter(({ id }) =>
+                    isAdmin ||
+                    (id === 'inspiracion'
+                      ? PERFUME_TABS.some((tab) => visibility[tab.id] !== false)
+                      : visibility.originals !== false)
+                  )
+                  .map(({ id, label, hint, Icon }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => {
+                        setPerfumeArea(id);
+                        if (id === 'inspiracion' && visibility[activeTab] === false && !isAdmin) {
+                          setActiveTab('catalog');
+                        }
+                        if (typeof window !== 'undefined') {
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }
+                      }}
+                      className={`flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                        perfumeArea === id
+                          ? id === 'original'
+                            ? 'bg-sky-500 text-stone-950 shadow-lg shadow-sky-500/20'
+                            : 'bg-gradient-to-r from-[#C9A84C] to-[#F0D080] text-stone-950 shadow-lg shadow-[#C9A84C]/20'
+                          : theme === 'light'
+                          ? 'text-stone-600 hover:text-stone-950 hover:bg-white'
+                          : 'text-stone-400 hover:text-stone-100 hover:bg-[#161616]'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" />
+                      <span className="flex flex-col items-start leading-tight">
+                        <span>{label}</span>
+                        <span className={`text-[9px] font-medium ${perfumeArea === id ? 'opacity-80' : 'opacity-60'}`}>
+                          {hint}
+                        </span>
+                      </span>
+                      {isAdmin && visibility[id] === false && (
+                        <EyeOff className="w-3 h-3 text-rose-500" aria-label="Oculto para clientes" />
+                      )}
+                    </button>
+                  ))}
+              </div>
             </div>
 
-        {activeTab === 'quiz' && (
+            {perfumeArea === 'inspiracion' ? (
+              <>
+                {/* Perfumes sub-navigation */}
+                <div className="flex justify-center">
+                  <nav className="flex flex-wrap items-center justify-center gap-2 rounded-2xl p-1.5 w-full sm:w-auto">
+                    {PERFUME_TABS
+                      .filter(({ id }) => isAdmin || visibility[id] !== false)
+                      .map(({ id, label, Icon }) => (
+                      <button
+                        key={id}
+                        onClick={() => setActiveTab(id)}
+                        title={isAdmin && visibility[id] === false ? 'Oculto para clientes' : label}
+                        className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-semibold tracking-wide transition-all whitespace-nowrap min-w-0 ${
+                          activeTab === id
+                            ? 'bg-[#141414] text-[#F0D080] border border-[#C9A84C]/60 shadow'
+                            : theme === 'light'
+                            ? 'text-stone-600 hover:text-stone-950 hover:bg-stone-100 border border-transparent'
+                            : 'text-stone-400 hover:text-stone-100 hover:bg-[#141414] border border-transparent'
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        <span>{label}</span>
+                        {isAdmin && visibility[id] === false && (
+                          <EyeOff className="w-3 h-3 text-rose-400" aria-label="Oculto para clientes" />
+                        )}
+                      </button>
+                    ))}
+                  </nav>
+                </div>
+
+        {activeTab === 'quiz' && (isAdmin || visibility.quiz !== false) && (
           <SmartQuiz
             onSelectFragrance={(f) => setSelectedFragrance(f)}
             favorites={favorites}
@@ -659,7 +787,7 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'search' && (
+        {activeTab === 'search' && (isAdmin || visibility.search !== false) && (
           <AdvancedSearch
             onSelectFragrance={(f) => setSelectedFragrance(f)}
             favorites={favorites}
@@ -668,7 +796,7 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'families' && (
+        {activeTab === 'families' && (isAdmin || visibility.families !== false) && (
           <FamilyExplorer
             onSelectFragrance={(f) => setSelectedFragrance(f)}
             favorites={favorites}
@@ -687,7 +815,7 @@ export default function App() {
         )}
 
         {/* Catalog Tab (All perfumes with Gender filtering and authentic bottle photos) */}
-        {activeTab === 'catalog' && (
+        {activeTab === 'catalog' && (isAdmin || visibility.catalog !== false) && (
           <OfficialCatalogView
             onSelectFragrance={(perfume) => setSelectedFragrance(perfume)}
             favorites={favorites}
@@ -697,11 +825,12 @@ export default function App() {
             theme={theme}
             initialSearchTerm={catalogSearchTerm}
             initialFamilyFilter={catalogFamilyFilter}
+            catalogArea="inspiracion"
           />
         )}
 
         {/* Arma tu perfume (dentro de Perfumes) */}
-        {activeTab === 'atelier' && (
+        {activeTab === 'atelier' && (isAdmin || visibility.atelier !== false) && (
           <div className="space-y-10">
             <AtelierBuilder
               line="perfume"
@@ -742,6 +871,7 @@ export default function App() {
                   theme={theme}
                   initialSearchTerm={catalogSearchTerm}
                   initialFamilyFilter={catalogFamilyFilter}
+                  catalogArea="inspiracion"
                 />
               </section>
             )}
@@ -858,10 +988,26 @@ export default function App() {
             )}
           </div>
         )}
+              </>
+            ) : (
+              <div className="space-y-6">
+                <OfficialCatalogView
+                  onSelectFragrance={(perfume) => setSelectedFragrance(perfume)}
+                  favorites={favorites}
+                  onToggleFavorite={handleToggleFavorite}
+                  isAdmin={isAdmin}
+                  onRequireAdminAuth={() => setIsAdminModalOpen(true)}
+                  theme={theme}
+                  initialSearchTerm={catalogSearchTerm}
+                  initialFamilyFilter={catalogFamilyFilter}
+                  catalogArea="original"
+                />
+              </div>
+            )}
           </div>
         )}
 
-        {activeLine === 'diffusers' && (
+        {activeLine === 'diffusers' && (isAdmin || visibility.diffusers !== false) && (
           <HomeCareView
             line="diffuser"
             theme={theme}
@@ -871,7 +1017,7 @@ export default function App() {
           />
         )}
 
-        {activeLine === 'essences' && (
+        {activeLine === 'essences' && (isAdmin || visibility.essences !== false) && (
           <HomeCareView
             line="essence"
             theme={theme}
@@ -881,7 +1027,7 @@ export default function App() {
           />
         )}
 
-        {activeLine === 'ambients' && (
+        {activeLine === 'ambients' && (isAdmin || visibility.ambients !== false) && (
           <HomeCareView
             line="ambient"
             theme={theme}
@@ -891,7 +1037,7 @@ export default function App() {
           />
         )}
 
-        {activeLine === 'special' && (
+        {activeLine === 'special' && (isAdmin || visibility.special !== false) && (
           <SpecialLinesView
             theme={theme}
             isAdmin={isAdmin}

@@ -86,7 +86,7 @@ export const AtelierBuilder: React.FC<AtelierBuilderProps> = ({
   // Aromas del catálogo real de perfumes (incluye los que agregue el admin).
   const catalogAromas = useMemo<AromaOption[]>(() => {
     try {
-      return getCustomizedCatalog().map((fragrance) => ({
+      return getCustomizedCatalog({ area: 'inspiracion' }).map((fragrance) => ({
         id: `perfume-${fragrance.id}`,
         label: fragrance.name,
         family: fragrance.family || fragrance.mainCategory,

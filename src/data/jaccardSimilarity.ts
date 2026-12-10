@@ -165,7 +165,8 @@ export function computeWeightedJaccardSimilarity(
  */
 export function findSimilarFragrancesJaccard(
   target: CatalogFragrance,
-  limit: number = 4
+  limit: number = 4,
+  catalogPool?: CatalogFragrance[]
 ): TieredJaccardResult[] {
   const isGenderCompatible = (f: CatalogFragrance) => {
     if (target.gender === 'Dama') {
@@ -177,7 +178,7 @@ export function findSimilarFragrancesJaccard(
     return true;
   };
 
-  const pool = CATALOG.filter(f => f.id !== target.id && isGenderCompatible(f));
+  const pool = (catalogPool || CATALOG).filter(f => f.id !== target.id && isGenderCompatible(f));
   const scored = pool.map(candidate => computeWeightedJaccardSimilarity(target, candidate));
   scored.sort((a, b) => b.rawScore - a.rawScore);
 

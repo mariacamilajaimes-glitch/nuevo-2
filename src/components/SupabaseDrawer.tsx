@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { getSupabaseConfig, SUPABASE_SQL_SCHEMA, insertFragranceInSupabase } from '../services/supabase';
 import { CATALOG, CatalogFragrance } from '../data/fraganzaCatalog';
 import { getPerfumeBottlePhoto } from '../data/fragranceVisuals';
-import { getCustomizedFragrance, saveAdminFragranceUpdate, getCustomizedCatalog } from '../services/catalogStore';
+import { getCustomizedFragrance, saveAdminFragranceUpdate, getCustomizedCatalog, syncRemoteCatalogOverrides } from '../services/catalogStore';
+import { saveCatalogEntryMeta } from '../services/appSettingsStore';
 import { AdminQuizEditor } from './AdminQuizEditor';
+import { AdminVisibilityManager } from './AdminVisibilityManager';
 import {
   Database,
   X,
@@ -36,7 +38,7 @@ export const SupabaseDrawer: React.FC<SupabaseDrawerProps> = ({ isOpen, onClose 
   const [copiedSchema, setCopiedSchema] = useState(false);
   const [copiedInsert, setCopiedInsert] = useState(false);
   const [copiedUpdate, setCopiedUpdate] = useState(false);
-  const [activeTab, setActiveTab] = useState<'edit_existing' | 'quiz_editor' | 'tutorial' | 'add_colonia' | 'schema' | 'architecture'>('edit_existing');
+  const [activeTab, setActiveTab] = useState<'edit_existing' | 'quiz_editor' | 'visibility' | 'tutorial' | 'add_colonia' | 'schema' | 'architecture'>('edit_existing');
   const config = getSupabaseConfig();
 
   // State for Editing Existing Perfume (Identification, Photo & Notes)
@@ -65,6 +67,8 @@ export const SupabaseDrawer: React.FC<SupabaseDrawerProps> = ({ isOpen, onClose 
   const [formBaseNotes, setFormBaseNotes] = useState('Cedro, Vainilla, Cuero');
   const [formDescription, setFormDescription] = useState('');
   const [formImageUrl, setFormImageUrl] = useState('https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=600&q=80');
+  const [formArea, setFormArea] = useState<'inspiracion' | 'original'>('inspiracion');
+  const [formAvailable, setFormAvailable] = useState(true);
   const [insertStatus, setInsertStatus] = useState<string | null>(null);
 
   // Sync edit form with selected fragrance
@@ -170,7 +174,13 @@ export const SupabaseDrawer: React.FC<SupabaseDrawerProps> = ({ isOpen, onClose 
         const ok = await insertFragranceInSupabase(payload);
 
         if (ok) {
-          setInsertStatus('¡Perfume guardado exitosamente en tu base de datos Supabase!');
+          await saveCatalogEntryMeta(formCode.trim(), {
+            area: formArea,
+            available: formAvailable
+          });
+          await syncRemoteCatalogOverrides();
+          window.dispatchEvent(new CustomEvent('fraganza_catalog_updated'));
+          setInsertStatus('¡Perfume guardado exitosamente en Supabase y agregado al área seleccionada!');
         } else {
           setInsertStatus('No se pudo guardar en Supabase. Inicia sesión como administrador y revisa la consola; también puedes usar el comando SQL generado abajo.');
         }
@@ -319,6 +329,18 @@ WHERE code = '${selectedFragranceCode}';`;
           </button>
 
           <button
+            onClick={() => setActiveTab('visibility')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+              activeTab === 'visibility'
+                ? 'bg-[#C9A84C] text-stone-950 shadow-md'
+                : 'text-stone-400 hover:text-stone-200 bg-stone-900/60'
+            }`}
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span>Rubros & Stock</span>
+          </button>
+
+          <button
             onClick={() => setActiveTab('tutorial')}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
               activeTab === 'tutorial'
@@ -369,6 +391,9 @@ WHERE code = '${selectedFragranceCode}';`;
 
         {/* TAB: EDITAR TEST INTELIGENTE (PREGUNTAS Y OPCIONES) */}
         {activeTab === 'quiz_editor' && <AdminQuizEditor />}
+
+        {/* TAB: RUBROS, PESTAÑAS Y STOCK */}
+        {activeTab === 'visibility' && <AdminVisibilityManager />}
 
         {/* TAB: COLOCAR FOTOS Y NOTAS (ADMINISTRADOR) */}
         {activeTab === 'edit_existing' && (
@@ -750,6 +775,30 @@ WHERE code = '${selectedFragranceCode}';`;
                   <option value="Moderada">Moderada</option>
                   <option value="Intensa">Intensa</option>
                   <option value="Envolvente">Envolvente</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-stone-400 font-semibold block mb-1">Área del Catálogo</label>
+                <select
+                  value={formArea}
+                  onChange={(e) => setFormArea(e.target.value as 'inspiracion' | 'original')}
+                  className="w-full bg-[#121212] border border-stone-800 rounded-xl p-2.5 text-stone-100 focus:border-[#C9A84C] focus:outline-none"
+                >
+                  <option value="inspiracion">Inspiraciones (con test)</option>
+                  <option value="original">Originales (solo catálogo)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-stone-400 font-semibold block mb-1">Disponibilidad</label>
+                <select
+                  value={formAvailable ? 'si' : 'no'}
+                  onChange={(e) => setFormAvailable(e.target.value === 'si')}
+                  className="w-full bg-[#121212] border border-stone-800 rounded-xl p-2.5 text-stone-100 focus:border-[#C9A84C] focus:outline-none"
+                >
+                  <option value="si">Disponible (visible al cliente)</option>
+                  <option value="no">Agotado (oculto al cliente)</option>
                 </select>
               </div>
 
