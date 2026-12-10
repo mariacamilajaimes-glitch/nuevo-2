@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { CatalogFragrance, MainCategory, RadarAppearance } from '../data/fraganzaCatalog';
 import { saveAdminFragranceUpdate, resetAdminFragranceUpdate, getStoredOverrides, getCustomizedCatalog, AccordItem } from '../services/catalogStore';
+import { getCustomAccordNames, loadAppSettings, saveCustomAccordNames } from '../services/appSettingsStore';
 import { getPerfumeBottlePhoto, computeFragranticaAccords, getAccordColor, FRAGRANTICA_ACCORD_COLORS, syncAccordsWithNotes } from '../data/fragranceVisuals';
 import { computeFragranceRadarData } from '../utils/fragranceRadar';
 import { compressImage } from '../utils/imageCompressor';
@@ -227,6 +228,49 @@ const AdminFragranceEditorModalContent: React.FC<
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Acordes nuevos que el admin ya agregó antes: se guardan para poder
+  // reutilizarlos en cualquier perfume, no solo en el que los creó.
+  const [customAccordOptions, setCustomAccordOptions] = useState<string[]>(() =>
+    getCustomAccordNames()
+  );
+
+  useEffect(() => {
+    let mounted = true;
+    loadAppSettings()
+      .then(() => {
+        if (!mounted) return;
+        setCustomAccordOptions((prev) => {
+          const seen = new Set<string>();
+          const merged: string[] = [];
+          for (const name of [...getCustomAccordNames(), ...prev]) {
+            const clean = name.trim();
+            const key = clean.toLowerCase();
+            if (!key || seen.has(key)) continue;
+            seen.add(key);
+            merged.push(clean);
+          }
+          return merged;
+        });
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const accordOptions = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const name of [...COMMON_FRAGRANTICA_ACCORDS, ...customAccordOptions]) {
+      const clean = name.trim();
+      const key = clean.toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      list.push(clean);
+    }
+    return list;
+  }, [customAccordOptions]);
+
   useEffect(() => {
     return () => {
       if (timerRef.current) {
@@ -441,6 +485,17 @@ const AdminFragranceEditorModalContent: React.FC<
     setAccordsList(updated);
     setNewAccordName('');
     setAccordsTouched(true);
+
+    // Si el acorde no existía en la lista base, lo guardamos para que aparezca
+    // como opción reutilizable la próxima vez que se edite cualquier perfume.
+    const isKnown =
+      COMMON_FRAGRANTICA_ACCORDS.some((acc) => acc.toLowerCase() === name) ||
+      customAccordOptions.some((acc) => acc.toLowerCase() === name);
+    if (!isKnown) {
+      const nextCustom = [...customAccordOptions, name];
+      setCustomAccordOptions(nextCustom);
+      saveCustomAccordNames(nextCustom).catch(() => {});
+    }
   };
 
   const handleRemoveAccord = (index: number) => {
@@ -1198,10 +1253,10 @@ const AdminFragranceEditorModalContent: React.FC<
             {/* Quick accord badges to add */}
             <div className="space-y-1.5">
               <span className="text-[11px] text-stone-400 block font-medium">
-                Haz clic para añadir acordes principales populares:
+                Haz clic para añadir acordes principales. Los acordes nuevos que escribas se guardan aquí para reutilizarlos:
               </span>
               <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-2 bg-black/60 rounded-xl border border-stone-800">
-                {COMMON_FRAGRANTICA_ACCORDS.map((accName) => {
+                {accordOptions.map((accName) => {
                   const palette = getAccordColor(accName);
                   const isAdded = accordsList.some((a) => a.name.toLowerCase() === accName);
                   return (

@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { getSupabaseConfig, SUPABASE_SQL_SCHEMA, insertFragranceInSupabase } from '../services/supabase';
 import { CATALOG, CatalogFragrance } from '../data/fraganzaCatalog';
-import { getPerfumeBottlePhoto } from '../data/fragranceVisuals';
+import { getPerfumeBottlePhoto, getAccordColor } from '../data/fragranceVisuals';
 import { getCustomizedFragrance, saveAdminFragranceUpdate, getCustomizedCatalog, syncRemoteCatalogOverrides } from '../services/catalogStore';
-import { saveCatalogEntryMeta } from '../services/appSettingsStore';
+import { saveCatalogEntryMeta, getCustomAccordNames, saveCustomAccordNames } from '../services/appSettingsStore';
 import { AdminQuizEditor } from './AdminQuizEditor';
 import { AdminVisibilityManager } from './AdminVisibilityManager';
 import {
@@ -65,6 +65,7 @@ export const SupabaseDrawer: React.FC<SupabaseDrawerProps> = ({ isOpen, onClose 
   const [formTopNotes, setFormTopNotes] = useState('Bergamota, Pimienta Rosa, Cardamomo');
   const [formHeartNotes, setFormHeartNotes] = useState('Iris, Lavanda, Ámbar');
   const [formBaseNotes, setFormBaseNotes] = useState('Cedro, Vainilla, Cuero');
+  const [formAccords, setFormAccords] = useState('');
   const [formDescription, setFormDescription] = useState('');
   const [formImageUrl, setFormImageUrl] = useState('https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=600&q=80');
   const [formArea, setFormArea] = useState<'inspiracion' | 'original' | 'ambos'>('inspiracion');
@@ -119,9 +120,25 @@ export const SupabaseDrawer: React.FC<SupabaseDrawerProps> = ({ isOpen, onClose 
     handleDownloadFile('fraganza_supabase_schema.sql', SUPABASE_SQL_SCHEMA, 'text/plain');
   };
 
+  const parseFormAccords = () => {
+    return formAccords
+      .split(',')
+      .map((name) => name.trim())
+      .filter(Boolean)
+      .map((name, index) => {
+        const palette = getAccordColor(name);
+        return {
+          name: name.toLowerCase(),
+          color: palette.color,
+          textColor: palette.textColor,
+          percentage: Math.max(40, 100 - index * 10)
+        };
+      });
+  };
+
   const generatedSQLInsert = `INSERT INTO public.fragrances (
     code, name, brand, gender, family, subfamily, main_category, intensity, 
-    top_notes, heart_notes, base_notes, all_notes, description, image_url
+    top_notes, heart_notes, base_notes, all_notes, description, image_url, main_accords
 ) VALUES (
     '${formCode}',
     '${formName.replace(/'/g, "''") || 'Nuevo Perfume'}',
@@ -136,7 +153,8 @@ export const SupabaseDrawer: React.FC<SupabaseDrawerProps> = ({ isOpen, onClose 
     '{${formBaseNotes.split(',').map(s => `"${s.trim()}"`).join(',')}}'::text[],
     '{${[...formTopNotes.split(','), ...formHeartNotes.split(','), ...formBaseNotes.split(',')].map(s => `"${s.trim()}"`).join(',')}}'::text[],
     '${formDescription.replace(/'/g, "''") || 'Descripción sensorial del perfume.'}',
-    '${formImageUrl}'
+    '${formImageUrl}',
+    '${JSON.stringify(parseFormAccords())}'::jsonb
 );`;
 
   const handleCopyInsert = () => {
@@ -154,7 +172,7 @@ export const SupabaseDrawer: React.FC<SupabaseDrawerProps> = ({ isOpen, onClose 
     if (config.isConfigured) {
       setInsertStatus('Guardando en Supabase...');
       try {
-        const payload = {
+        const payload: Record<string, any> = {
           code: formCode,
           name: formName,
           brand: formBrand,
@@ -170,6 +188,15 @@ export const SupabaseDrawer: React.FC<SupabaseDrawerProps> = ({ isOpen, onClose 
           description: formDescription,
           image_url: formImageUrl
         };
+
+        const accordPayload = parseFormAccords();
+        if (accordPayload.length > 0) {
+          payload.main_accords = accordPayload;
+          const merged = Array.from(
+            new Set([...getCustomAccordNames(), ...accordPayload.map((acc) => acc.name)])
+          );
+          saveCustomAccordNames(merged).catch(() => {});
+        }
 
         const ok = await insertFragranceInSupabase(payload);
 
@@ -837,6 +864,22 @@ WHERE code = '${selectedFragranceCode}';`;
                   onChange={(e) => setFormBaseNotes(e.target.value)}
                   className="w-full bg-[#121212] border border-stone-800 rounded-xl p-2.5 text-stone-100 focus:border-[#C9A84C] focus:outline-none"
                 />
+              </div>
+
+              <div className="sm:col-span-3">
+                <label className="text-stone-400 font-semibold block mb-1">
+                  Acordes Principales (separados por comas, opcional)
+                </label>
+                <input
+                  type="text"
+                  value={formAccords}
+                  onChange={(e) => setFormAccords(e.target.value)}
+                  placeholder="Ej: amaderado, cálido especiado, dulce, cítrico"
+                  className="w-full bg-[#121212] border border-stone-800 rounded-xl p-2.5 text-stone-100 placeholder-stone-600 focus:border-[#C9A84C] focus:outline-none"
+                />
+                <p className="text-[11px] text-stone-500 mt-1">
+                  Si los dejas vacío, se calculan automáticamente a partir de las notas.
+                </p>
               </div>
 
               <div className="sm:col-span-3">

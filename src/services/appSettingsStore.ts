@@ -68,6 +68,8 @@ export interface AppSettings extends AppSettingsMap {
   atelier?: AtelierAssets;
   /** Familias olfativas personalizadas creadas desde el panel admin. */
   noteFamilies?: string[];
+  /** Acordes nuevos agregados desde el editor, guardados para reutilizarlos. */
+  customAccords?: string[];
   /** Área y disponibilidad de cada fragancia, indexadas por código. */
   catalogMeta?: Record<string, CatalogEntryMeta>;
   /** Visibilidad de líneas y pestañas para los clientes. */
@@ -148,6 +150,38 @@ function writeCache(settings: AppSettings): void {
     localStorage.setItem(CACHE_KEY, JSON.stringify(settings));
     window.dispatchEvent(new CustomEvent('fraganza_app_settings_updated', { detail: settings }));
   } catch {}
+}
+
+/** Acordes personalizados guardados desde el editor (sin duplicados). */
+export function getCustomAccordNames(): string[] {
+  const list = getCachedAppSettings().customAccords;
+  if (!Array.isArray(list)) return [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const item of list) {
+    if (typeof item !== 'string') continue;
+    const clean = item.trim();
+    const key = clean.toLowerCase();
+    if (!clean || seen.has(key)) continue;
+    seen.add(key);
+    result.push(clean);
+  }
+  return result;
+}
+
+/** Guarda la lista completa de acordes personalizados. */
+export async function saveCustomAccordNames(names: string[]): Promise<boolean> {
+  const seen = new Set<string>();
+  const clean: string[] = [];
+  for (const item of names) {
+    if (typeof item !== 'string') continue;
+    const value = item.trim();
+    const key = value.toLowerCase();
+    if (!value || seen.has(key)) continue;
+    seen.add(key);
+    clean.push(value);
+  }
+  return saveAppSettings({ customAccords: clean });
 }
 
 /**
