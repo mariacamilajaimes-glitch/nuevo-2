@@ -26,7 +26,7 @@ export interface AtelierAssets {
   capImages?: Record<string, string>;
 }
 
-export type CatalogArea = 'inspiracion' | 'original';
+export type CatalogArea = 'inspiracion' | 'original' | 'ambos';
 
 export interface CatalogEntryMeta {
   /** Área a la que pertenece la fragancia. */
@@ -78,7 +78,12 @@ export interface AppSettings extends AppSettingsMap {
 export function getCatalogEntryMeta(code: string): Required<CatalogEntryMeta> {
   const meta = getCachedAppSettings().catalogMeta?.[code];
   return {
-    area: meta?.area === 'original' ? 'original' : 'inspiracion',
+    area:
+      meta?.area === 'original'
+        ? 'original'
+        : meta?.area === 'ambos'
+        ? 'ambos'
+        : 'inspiracion',
     available: meta?.available !== false
   };
 }

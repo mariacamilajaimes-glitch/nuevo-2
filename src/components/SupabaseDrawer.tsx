@@ -67,7 +67,7 @@ export const SupabaseDrawer: React.FC<SupabaseDrawerProps> = ({ isOpen, onClose 
   const [formBaseNotes, setFormBaseNotes] = useState('Cedro, Vainilla, Cuero');
   const [formDescription, setFormDescription] = useState('');
   const [formImageUrl, setFormImageUrl] = useState('https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=600&q=80');
-  const [formArea, setFormArea] = useState<'inspiracion' | 'original'>('inspiracion');
+  const [formArea, setFormArea] = useState<'inspiracion' | 'original' | 'ambos'>('inspiracion');
   const [formAvailable, setFormAvailable] = useState(true);
   const [insertStatus, setInsertStatus] = useState<string | null>(null);
 
@@ -782,10 +782,11 @@ WHERE code = '${selectedFragranceCode}';`;
                 <label className="text-stone-400 font-semibold block mb-1">Área del Catálogo</label>
                 <select
                   value={formArea}
-                  onChange={(e) => setFormArea(e.target.value as 'inspiracion' | 'original')}
+                  onChange={(e) => setFormArea(e.target.value as 'inspiracion' | 'original' | 'ambos')}
                   className="w-full bg-[#121212] border border-stone-800 rounded-xl p-2.5 text-stone-100 focus:border-[#C9A84C] focus:outline-none"
                 >
                   <option value="inspiracion">Inspiraciones (con test)</option>
+                  <option value="ambos">Ambas (Inspiraciones y Originales)</option>
                   <option value="original">Originales (solo catálogo)</option>
                 </select>
               </div>

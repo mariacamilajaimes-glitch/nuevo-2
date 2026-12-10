@@ -244,7 +244,8 @@ export default function App() {
     const searchArea: PerfumeArea = activeLine === 'perfumes' ? perfumeArea : 'inspiracion';
     return catalogList.filter((f) => {
       // El cliente busca dentro del área activa; el admin busca en todo.
-      if (!isAdmin && (f.area || 'inspiracion') !== searchArea) return false;
+      // "Ambos" aparece en las dos áreas.
+      if (!isAdmin && (f.area || 'inspiracion') !== searchArea && f.area !== 'ambos') return false;
       return (
         includesNormalized(f.name, q) ||
         includesNormalized(f.brand, q) ||

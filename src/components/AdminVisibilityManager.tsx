@@ -97,7 +97,7 @@ export const AdminVisibilityManager: React.FC = () => {
     getCustomizedCatalog({ includeInactive: true })
   );
   const [query, setQuery] = useState('');
-  const [areaFilter, setAreaFilter] = useState<'todos' | 'inspiracion' | 'original'>('todos');
+  const [areaFilter, setAreaFilter] = useState<'todos' | 'inspiracion' | 'original' | 'ambos'>('todos');
   const [availabilityFilter, setAvailabilityFilter] = useState<'todos' | 'disponible' | 'agotado'>('todos');
   const [status, setStatus] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -142,7 +142,7 @@ export const AdminVisibilityManager: React.FC = () => {
 
   const handleMeta = async (
     fragrance: CatalogFragrance,
-    patch: { area?: 'inspiracion' | 'original'; available?: boolean }
+    patch: { area?: 'inspiracion' | 'original' | 'ambos'; available?: boolean }
   ) => {
     setCatalog((prev) =>
       prev.map((item) =>
@@ -156,7 +156,15 @@ export const AdminVisibilityManager: React.FC = () => {
       window.dispatchEvent(new CustomEvent('fraganza_catalog_updated', { detail: { code: fragrance.code } }));
     }
     const labels: string[] = [];
-    if (patch.area) labels.push(patch.area === 'original' ? 'Original' : 'Inspiración');
+    if (patch.area) {
+      labels.push(
+        patch.area === 'original'
+          ? 'Original'
+          : patch.area === 'ambos'
+          ? 'Inspiración y Original'
+          : 'Inspiración'
+      );
+    }
     if (patch.available !== undefined) labels.push(patch.available ? 'Disponible' : 'Agotado / oculto');
     flash(ok, ok ? `${fragrance.name}: ${labels.join(' · ')}` : 'No se pudo guardar el cambio en Supabase.');
   };
@@ -172,16 +180,19 @@ export const AdminVisibilityManager: React.FC = () => {
 
   const stats = useMemo(() => {
     const total = catalog.length;
-    const inspiraciones = catalog.filter((f) => f.area !== 'original').length;
-    const originales = catalog.filter((f) => f.area === 'original').length;
+    const inspiraciones = catalog.filter((f) => f.area === 'inspiracion' || f.area === 'ambos').length;
+    const originales = catalog.filter((f) => f.area === 'original' || f.area === 'ambos').length;
+    const ambos = catalog.filter((f) => f.area === 'ambos').length;
     const agotados = catalog.filter((f) => f.isActive === false).length;
-    return { total, inspiraciones, originales, agotados };
+    return { total, inspiraciones, originales, ambos, agotados };
   }, [catalog]);
 
   const filteredCatalog = useMemo(() => {
     const q = query.trim().toLowerCase();
     return catalog.filter((f) => {
-      if (areaFilter !== 'todos' && (f.area || 'inspiracion') !== areaFilter) return false;
+      if (areaFilter === 'inspiracion' && f.area !== 'inspiracion' && f.area !== 'ambos') return false;
+      if (areaFilter === 'original' && f.area !== 'original' && f.area !== 'ambos') return false;
+      if (areaFilter === 'ambos' && f.area !== 'ambos') return false;
       if (availabilityFilter === 'disponible' && f.isActive === false) return false;
       if (availabilityFilter === 'agotado' && f.isActive !== false) return false;
       if (!q) return true;
@@ -229,6 +240,9 @@ export const AdminVisibilityManager: React.FC = () => {
           </span>
           <span className="px-2.5 py-1 rounded-full border border-sky-500/40 bg-sky-500/10 text-sky-300">
             {stats.originales} originales
+          </span>
+          <span className="px-2.5 py-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-300">
+            {stats.ambos} en ambas
           </span>
           <span className="px-2.5 py-1 rounded-full border border-rose-500/40 bg-rose-500/10 text-rose-300">
             {stats.agotados} agotados/ocultos
@@ -290,7 +304,7 @@ export const AdminVisibilityManager: React.FC = () => {
               <span>Perfumes: área y stock</span>
             </h5>
             <p className="text-[11px] text-stone-500 mt-1">
-              Marca si cada perfume es Inspiración u Original, y si está disponible para clientes.
+              Marca si cada perfume es Inspiración, Original o Ambas, y si está disponible para clientes.
             </p>
           </div>
           <div className="relative w-full sm:w-80">
@@ -310,7 +324,8 @@ export const AdminVisibilityManager: React.FC = () => {
             [
               { id: 'todos', label: 'Todas' },
               { id: 'inspiracion', label: 'Inspiraciones' },
-              { id: 'original', label: 'Originales' }
+              { id: 'original', label: 'Originales' },
+              { id: 'ambos', label: 'En ambas' }
             ] as const
           ).map((option) => (
             <button
@@ -357,6 +372,8 @@ export const AdminVisibilityManager: React.FC = () => {
           ) : (
             filteredCatalog.map((fragrance) => {
               const isOriginal = fragrance.area === 'original';
+              const isInspiration = fragrance.area === 'inspiracion';
+              const isBoth = fragrance.area === 'ambos';
               const isAvailable = fragrance.isActive !== false;
               return (
                 <div
@@ -386,12 +403,24 @@ export const AdminVisibilityManager: React.FC = () => {
                         type="button"
                         onClick={() => handleMeta(fragrance, { area: 'inspiracion' })}
                         className={`px-2.5 py-1.5 text-[10px] font-bold transition ${
-                          !isOriginal
+                          isInspiration
                             ? 'bg-[#C9A84C] text-stone-950'
                             : 'bg-stone-900 text-stone-400 hover:text-stone-200'
                         }`}
                       >
                         Inspiración
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleMeta(fragrance, { area: 'ambos' })}
+                        className={`px-2.5 py-1.5 text-[10px] font-bold transition border-l border-stone-700 ${
+                          isBoth
+                            ? 'bg-emerald-500 text-stone-950'
+                            : 'bg-stone-900 text-stone-400 hover:text-stone-200'
+                        }`}
+                        title="Mostrar en Inspiraciones y en Originales"
+                      >
+                        Ambas
                       </button>
                       <button
                         type="button"

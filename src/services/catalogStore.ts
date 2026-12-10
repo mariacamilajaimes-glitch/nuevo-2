@@ -453,7 +453,10 @@ export function getCustomizedCatalog(options: CatalogQueryOptions = {}): Catalog
     const meta = getCatalogEntryMeta(fragrance.code);
     fragrance.area = meta.area;
     fragrance.isActive = meta.available;
-    if (options.area && meta.area !== options.area) return false;
+    if (options.area) {
+      // Un perfume marcado como "Ambos" aparece en las dos áreas.
+      if (meta.area !== options.area && meta.area !== 'ambos') return false;
+    }
     if (!includeInactive && !meta.available) return false;
     return true;
   });

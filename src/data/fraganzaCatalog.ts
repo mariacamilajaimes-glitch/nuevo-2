@@ -69,8 +69,8 @@ export interface CatalogFragrance {
   mainAccords?: { name: string; percentage: number; color?: string; textColor?: string }[];
   themeMode?: 'black' | 'white';
   appearance?: FragranceAppearance;
-  /** Área del catálogo: inspiraciones (con test) u originales (solo catálogo). */
-  area?: 'inspiracion' | 'original';
+  /** Área del catálogo: inspiraciones, originales o ambas. */
+  area?: 'inspiracion' | 'original' | 'ambos';
   /** Disponibilidad para clientes. El admin siempre ve los agotados. */
   isActive?: boolean;
 }

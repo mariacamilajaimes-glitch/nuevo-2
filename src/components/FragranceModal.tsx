@@ -228,7 +228,7 @@ export const FragranceModal: React.FC<FragranceModalProps> = ({
     fragrance,
     4,
     getCustomizedCatalog({
-      area: fragrance.area || 'inspiracion',
+      area: fragrance.area === 'original' ? 'original' : 'inspiracion',
       includeInactive: isAdmin
     })
   );
