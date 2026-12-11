@@ -33,6 +33,7 @@ const SECTION_GROUPS: SectionGroup[] = [
     description: 'Si apagas una línea, los clientes dejan de verla en la navegación. Tú la sigues viendo.',
     items: [
       { id: 'perfumes', label: 'Perfumes' },
+      { id: 'brands', label: 'Casas & Marcas' },
       { id: 'diffusers', label: 'Difusores' },
       { id: 'essences', label: 'Esencias de humidificadores' },
       { id: 'ambients', label: 'Ambientadores' },

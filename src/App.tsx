@@ -18,6 +18,9 @@ const FamilyExplorer = React.lazy(() =>
 const OfficialCatalogView = React.lazy(() =>
   import('./components/OfficialCatalogView').then((m) => ({ default: m.OfficialCatalogView }))
 );
+const BrandsView = React.lazy(() =>
+  import('./components/BrandsView').then((m) => ({ default: m.BrandsView }))
+);
 const AtelierBuilder = React.lazy(() =>
   import('./components/AtelierBuilder').then((m) => ({ default: m.AtelierBuilder }))
 );
@@ -61,14 +64,16 @@ import {
   Palette,
   PawPrint,
   Gem,
+  Building2,
   EyeOff
 } from 'lucide-react';
 
-type BusinessLine = 'perfumes' | 'diffusers' | 'essences' | 'ambients' | 'special';
+type BusinessLine = 'perfumes' | 'brands' | 'diffusers' | 'essences' | 'ambients' | 'special';
 type PerfumeArea = 'inspiracion' | 'original';
 
 const BUSINESS_LINES = [
   { id: 'perfumes', label: 'Perfumes', Icon: Layers },
+  { id: 'brands', label: 'Casas & Marcas', Icon: Building2 },
   { id: 'diffusers', label: 'Difusores', Icon: Wind },
   { id: 'essences', label: 'Esencias de humidificadores', Icon: FlaskConical },
   { id: 'ambients', label: 'Ambientadores', Icon: Home },
@@ -226,6 +231,7 @@ export default function App() {
   const [isHeaderSearchFocused, setIsHeaderSearchFocused] = useState<boolean>(false);
   const [catalogSearchTerm, setCatalogSearchTerm] = useState<string>('');
   const [catalogFamilyFilter, setCatalogFamilyFilter] = useState<string>('Todas');
+  const [catalogBrandFilter, setCatalogBrandFilter] = useState<string>('');
   const headerSearchRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -265,6 +271,26 @@ export default function App() {
     setActiveTab('catalog');
     setIsHeaderSearchFocused(false);
   };
+
+  // Abre el catálogo filtrado por una casa/marca desde "Casas & Marcas".
+  const handleOpenBrandCatalog = (brand: string) => {
+    const brandItems = catalogList.filter((f) => f.brand === brand);
+    const hasInspiracion = brandItems.some((f) => (f.area || 'inspiracion') !== 'original');
+    setActiveLine('perfumes');
+    setCatalogSearchTerm('');
+    setCatalogFamilyFilter('Todas');
+    setCatalogBrandFilter(brand);
+    setPerfumeArea(hasInspiracion ? 'inspiracion' : 'original');
+    setActiveTab('catalog');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  // Si se sale del catálogo, el filtro por marca deja de estar activo.
+  useEffect(() => {
+    if (activeTab !== 'catalog') setCatalogBrandFilter('');
+  }, [activeTab]);
 
   useEffect(() => {
     const handleUpdate = () => {
@@ -826,6 +852,7 @@ export default function App() {
             theme={theme}
             initialSearchTerm={catalogSearchTerm}
             initialFamilyFilter={catalogFamilyFilter}
+            initialBrandFilter={catalogBrandFilter}
             catalogArea="inspiracion"
           />
         )}
@@ -1001,11 +1028,21 @@ export default function App() {
                   theme={theme}
                   initialSearchTerm={catalogSearchTerm}
                   initialFamilyFilter={catalogFamilyFilter}
+                  initialBrandFilter={catalogBrandFilter}
                   catalogArea="original"
                 />
               </div>
             )}
           </div>
+        )}
+
+        {/* Casas & Marcas (rubro propio con el directorio de marcas) */}
+        {activeLine === 'brands' && (isAdmin || visibility.brands !== false) && (
+          <BrandsView
+            theme={theme}
+            isAdmin={isAdmin}
+            onOpenCatalog={handleOpenBrandCatalog}
+          />
         )}
 
         {activeLine === 'diffusers' && (isAdmin || visibility.diffusers !== false) && (

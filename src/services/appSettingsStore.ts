@@ -47,7 +47,8 @@ export type VisibilityKey =
   | 'families'
   | 'catalog'
   | 'atelier'
-  | 'originals';
+  | 'originals'
+  | 'brands';
 
 export const DEFAULT_VISIBILITY: Record<VisibilityKey, boolean> = {
   perfumes: true,
@@ -60,7 +61,8 @@ export const DEFAULT_VISIBILITY: Record<VisibilityKey, boolean> = {
   families: true,
   catalog: true,
   atelier: true,
-  originals: true
+  originals: true,
+  brands: true
 };
 
 export interface AppSettings extends AppSettingsMap {
@@ -70,6 +72,8 @@ export interface AppSettings extends AppSettingsMap {
   noteFamilies?: string[];
   /** Acordes nuevos agregados desde el editor, guardados para reutilizarlos. */
   customAccords?: string[];
+  /** Logos de las casas/marcas, indexados por nombre de marca. */
+  brandLogos?: Record<string, string>;
   /** Área y disponibilidad de cada fragancia, indexadas por código. */
   catalogMeta?: Record<string, CatalogEntryMeta>;
   /** Visibilidad de líneas y pestañas para los clientes. */
@@ -182,6 +186,30 @@ export async function saveCustomAccordNames(names: string[]): Promise<boolean> {
     clean.push(value);
   }
   return saveAppSettings({ customAccords: clean });
+}
+
+/** Devuelve el logo guardado de una casa/marca, si existe. */
+export function getBrandLogo(brand: string): string | undefined {
+  const logos = getCachedAppSettings().brandLogos || {};
+  if (!brand) return undefined;
+  const direct = logos[brand];
+  if (direct) return direct;
+  const target = brand.trim().toLowerCase();
+  const match = Object.keys(logos).find((key) => key.trim().toLowerCase() === target);
+  return match ? logos[match] : undefined;
+}
+
+/** Guarda o elimina el logo de una casa/marca. */
+export async function saveBrandLogo(brand: string, dataUrl: string): Promise<boolean> {
+  const clean = brand.trim();
+  if (!clean) return false;
+  const current = { ...(getCachedAppSettings().brandLogos || {}) };
+  if (dataUrl) {
+    current[clean] = dataUrl;
+  } else {
+    delete current[clean];
+  }
+  return saveAppSettings({ brandLogos: current });
 }
 
 /**

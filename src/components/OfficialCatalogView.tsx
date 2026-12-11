@@ -31,6 +31,7 @@ interface OfficialCatalogViewProps {
   theme?: 'light' | 'dark';
   initialSearchTerm?: string;
   initialFamilyFilter?: string;
+  initialBrandFilter?: string;
   catalogArea?: 'inspiracion' | 'original';
 }
 
@@ -45,6 +46,7 @@ export const OfficialCatalogView: React.FC<OfficialCatalogViewProps> = ({
   theme = 'dark',
   initialSearchTerm = '',
   initialFamilyFilter,
+  initialBrandFilter = '',
   catalogArea = 'inspiracion',
 }) => {
   const isLight = theme === 'light' || (typeof document !== 'undefined' && document.documentElement.classList.contains('theme-light'));
@@ -52,6 +54,7 @@ export const OfficialCatalogView: React.FC<OfficialCatalogViewProps> = ({
   const [searchTerm, setSearchTerm] = useState(initialSearchTerm);
   const [selectedFamily, setSelectedFamily] = useState<string>(initialFamilyFilter || 'Todas');
   const [selectedIntensity, setSelectedIntensity] = useState<string>('Todas');
+  const [selectedBrand, setSelectedBrand] = useState<string>(initialBrandFilter || '');
   const [activeNotePopup, setActiveNotePopup] = useState<string | null>(null);
 
   useEffect(() => {
@@ -65,6 +68,10 @@ export const OfficialCatalogView: React.FC<OfficialCatalogViewProps> = ({
       setSelectedFamily(initialFamilyFilter);
     }
   }, [initialFamilyFilter]);
+
+  useEffect(() => {
+    setSelectedBrand(initialBrandFilter || '');
+  }, [initialBrandFilter]);
 
   // Admin edit modal state
   const [editingFragrance, setEditingFragrance] = useState<CatalogFragrance | null>(null);
@@ -104,6 +111,11 @@ export const OfficialCatalogView: React.FC<OfficialCatalogViewProps> = ({
   // Filtered fragrances
   const filteredFragrances = useMemo(() => {
     return catalogList.filter((fragrance) => {
+      // Brand filter (comes from "Casas & Marcas")
+      if (selectedBrand.trim() !== '' && !includesNormalized(fragrance.brand, selectedBrand)) {
+        return false;
+      }
+
       // Gender filter
       if (selectedGender !== 'Todos' && fragrance.gender !== selectedGender) {
         return false;
@@ -139,18 +151,20 @@ export const OfficialCatalogView: React.FC<OfficialCatalogViewProps> = ({
 
       return true;
     });
-  }, [catalogList, selectedGender, selectedFamily, selectedIntensity, searchTerm]);
+  }, [catalogList, selectedGender, selectedFamily, selectedIntensity, searchTerm, selectedBrand]);
 
   const hasActiveFilters =
     selectedGender !== 'Todos' ||
     selectedFamily !== 'Todas' ||
     selectedIntensity !== 'Todas' ||
+    selectedBrand.trim() !== '' ||
     searchTerm.trim() !== '';
 
   const clearAllFilters = () => {
     setSelectedGender('Todos');
     setSelectedFamily('Todas');
     setSelectedIntensity('Todas');
+    setSelectedBrand('');
     setSearchTerm('');
   };
 
@@ -501,6 +515,36 @@ export const OfficialCatalogView: React.FC<OfficialCatalogViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* ACTIVE BRAND FILTER CHIP */}
+      {selectedBrand.trim() !== '' && (
+        <div className={`p-3 rounded-2xl border flex items-center justify-between gap-3 ${
+          isLight
+            ? 'bg-amber-50/90 border-amber-300/80 text-stone-900'
+            : 'bg-[#161208] border-[#C9A84C]/50 text-stone-100'
+        }`}>
+          <div className={`text-xs font-semibold flex items-center gap-2 ${isLight ? 'text-[#926615]' : 'text-[#F0D080]'}`}>
+            <Layers className="w-4 h-4" />
+            <span>Marca:</span>
+            <span className="font-bold">{selectedBrand}</span>
+            <span className={`font-normal ${isLight ? 'text-stone-500' : 'text-stone-400'}`}>
+              ({filteredFragrances.length} {filteredFragrances.length === 1 ? 'perfume' : 'perfumes'})
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSelectedBrand('')}
+            className={`text-xs px-3 py-1.5 rounded-xl border transition flex items-center gap-1.5 font-bold cursor-pointer shrink-0 ${
+              isLight
+                ? 'border-amber-300 bg-white hover:bg-amber-100 text-[#926615]'
+                : 'border-[#C9A84C]/60 bg-stone-900 hover:bg-stone-800 text-[#F0D080]'
+            }`}
+          >
+            <X className="w-3.5 h-3.5" />
+            <span>Ver todas las marcas</span>
+          </button>
+        </div>
+      )}
 
       {/* ACTIVE SEARCH LOGO BANNER (Visible whenever a search query is active) */}
       {searchTerm.trim() && (
