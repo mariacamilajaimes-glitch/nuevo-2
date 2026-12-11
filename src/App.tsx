@@ -454,6 +454,8 @@ export default function App() {
                   type="button"
                   onClick={handleToggleTheme}
                   title="Cambiar Modo Día/Noche"
+                  aria-label={theme === 'dark' ? 'Activar modo día' : 'Activar modo noche'}
+                  aria-pressed={theme === 'light'}
                   className="p-2 rounded-xl border transition cursor-pointer text-stone-300 hover:text-stone-100 border-stone-800 bg-[#121212]"
                 >
                   {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-400" />}
@@ -631,6 +633,8 @@ export default function App() {
                 type="button"
                 onClick={handleToggleTheme}
                 title={theme === 'dark' ? 'Cambiar a Modo Día (Blanco)' : 'Cambiar a Modo Noche (Oscuro)'}
+                aria-label={theme === 'dark' ? 'Activar modo día' : 'Activar modo noche'}
+                aria-pressed={theme === 'light'}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all duration-200 cursor-pointer ${
                   theme === 'light'
                     ? 'text-stone-700 hover:text-stone-900 border-stone-300 bg-stone-100'

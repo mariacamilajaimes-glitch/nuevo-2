@@ -46,6 +46,9 @@ interface SmartQuizProps {
   onGoToAtelier?: () => void;
 }
 
+/** Preguntas originales que tienen un tratamiento especial en el algoritmo. */
+const CORE_QUESTION_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
 export const SmartQuiz: React.FC<SmartQuizProps> = ({
   onSelectFragrance,
   favorites,
@@ -56,8 +59,11 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
   const isLight =
     theme === 'light' ||
     (typeof document !== 'undefined' && document.documentElement.classList.contains('theme-light'));
-  // Current question index: 0 through 9
-  const [currentQ, setCurrentQ] = useState<number>(0);
+  // `currentQ` guarda el id interno de la pregunta visible. El panel puede
+  // agregar o eliminar preguntas, así que el orden se toma de la configuración.
+  const [currentQ, setCurrentQ] = useState<number>(
+    () => getCachedQuizConfig().questions[0]?.id ?? 0
+  );
   const [isFinished, setIsFinished] = useState<boolean>(false);
   const [winner, setWinner] = useState<CatalogFragrance | null>(null);
   const [winnerMatchPercent, setWinnerMatchPercent] = useState<number>(0);
@@ -76,8 +82,14 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
   const [personalityChoice, setPersonalityChoice] = useState<string>('Inolvidable');
   const [exclusionChoice, setExclusionChoice] = useState<string>('open');
   const [occasionChoice, setOccasionChoice] = useState<string>('special');
+  // Respuestas de preguntas creadas por el administrador (ids >= 10).
+  const [extraAnswers, setExtraAnswers] = useState<Record<number, string>>({});
 
   const isForMe = targetUser === 'me';
+  const quizQuestions = quizConfig.questions;
+  const quizQuestionIds = quizQuestions.map((item) => item.id);
+  const currentQuestionIndex = Math.max(0, quizQuestionIds.indexOf(currentQ));
+  const currentQuestion = quizQuestions[currentQuestionIndex];
 
   // Carga la configuración compartida desde Supabase y escucha cambios del
   // panel de administrador sin recargar la página.
@@ -92,6 +104,15 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
       unsubscribe();
     };
   }, []);
+
+  // Si el administrador elimina la pregunta que el visitante está viendo,
+  // saltamos a la primera pregunta disponible.
+  useEffect(() => {
+    if (quizConfig.questions.length === 0) return;
+    if (!quizConfig.questions.some((item) => item.id === currentQ)) {
+      setCurrentQ(quizConfig.questions[0].id);
+    }
+  }, [quizConfig, currentQ]);
 
   const question = (id: number) => getQuizQuestion(quizConfig, id);
   const optionLabel = (questionId: number, optionId: string) =>
@@ -128,51 +149,63 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
   );
   const quizBlur = Math.min(20, Math.max(0, quizConfig.appearance?.backgroundBlur ?? 2));
 
-  const handleSelectAnswer = (qIndex: number, answer: any) => {
-    switch (qIndex) {
+  /** Avanza a la siguiente pregunta de la configuración o finaliza el test. */
+  const advanceFrom = (questionId: number, finalAnswer?: string) => {
+    const index = quizQuestionIds.indexOf(questionId);
+    const nextId = index >= 0 ? quizQuestionIds[index + 1] : undefined;
+    if (nextId === undefined) {
+      const finalExtra =
+        questionId >= 10 && finalAnswer
+          ? { ...extraAnswers, [questionId]: finalAnswer }
+          : undefined;
+      calculateAndFinish(
+        questionId === 9 ? finalAnswer || occasionChoice : occasionChoice,
+        finalExtra
+      );
+      return;
+    }
+    setCurrentQ(nextId);
+  };
+
+  const handleSelectAnswer = (questionId: number, answer: string) => {
+    switch (questionId) {
       case 0:
         setTargetUser(answer);
-        setTimeout(() => setCurrentQ(1), 220);
         break;
       case 1:
         setGenderChoice(answer);
-        setTimeout(() => setCurrentQ(2), 220);
         break;
       case 2:
         setAgeRange(answer);
-        setTimeout(() => setCurrentQ(3), 220);
         break;
       case 3:
         setSkinType(answer);
-        setTimeout(() => setCurrentQ(4), 220);
         break;
       case 4:
         setIntensityChoice(answer);
-        setTimeout(() => setCurrentQ(5), 220);
         break;
       case 5:
-        setFamilyChoice(answer);
+        setFamilyChoice(answer as MainCategory);
         setSubFamilyChoices([]); // reset subfamilies for new family
-        setTimeout(() => setCurrentQ(6), 220);
         break;
       case 6:
-        // Sub-families selection (handled separately for 2 choices)
-        break;
+        // La selección de acordes se gestiona aparte con dos elecciones.
+        return;
       case 7:
         setPersonalityChoice(answer);
-        setTimeout(() => setCurrentQ(8), 220);
         break;
       case 8:
         setExclusionChoice(answer);
-        setTimeout(() => setCurrentQ(9), 220);
         break;
       case 9:
         setOccasionChoice(answer);
-        calculateAndFinish(answer);
         break;
       default:
+        setExtraAnswers((prev) => ({ ...prev, [questionId]: answer }));
         break;
     }
+
+    setTimeout(() => advanceFrom(questionId, answer), 220);
   };
 
   const handleToggleSubfamily = (subId: string) => {
@@ -190,13 +223,14 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
 
     // If 2 selected, allow auto advance after brief pause
     if (next.length === 2) {
-      setTimeout(() => {
-        setCurrentQ(7);
-      }, 400);
+      setTimeout(() => advanceFrom(6), 400);
     }
   };
 
-  const calculateAndFinish = (finalOccasion: string) => {
+  const calculateAndFinish = (
+    finalOccasion: string,
+    finalExtraAnswers?: Record<number, string>
+  ) => {
     // Motor de recomendación ponderado: compara las respuestas con las notas
     // reales de la pirámide, la familia, la intensidad y la ocasión.
     const liveCatalog = getCustomizedCatalog({ area: 'inspiracion' });
@@ -247,6 +281,20 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
       return false;
     };
 
+    // Preguntas creadas desde el panel: usamos el texto elegido como una
+    // señal suave de afinidad con la descripción, tags y ocasión del perfume.
+    const allExtraAnswers = { ...extraAnswers, ...(finalExtraAnswers || {}) };
+    const extraSignals = Object.entries(allExtraAnswers)
+      .map(([questionId, optionId]) => {
+        const source = quizConfig.questions.find(
+          (item) => String(item.id) === questionId
+        );
+        const option = source?.options.find((item) => item.id === optionId);
+        if (!option) return '';
+        return `${option.label} ${option.description}`;
+      })
+      .filter((text) => text.trim().length > 0);
+
     const scored = liveCatalog.map((perfume) => {
       const notesText = n(perfume.allNotes.join(' '));
       const familyText = n(perfume.family + ' ' + (perfume.subfamily || ''));
@@ -264,6 +312,23 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
       );
 
       let score = 0;
+
+      // 0. Señales de preguntas personalizadas creadas en el panel.
+      extraSignals.forEach((signal) => {
+        const normalizedSignal = n(signal);
+        if (!normalizedSignal) return;
+        if (normalizedSignal.length >= 3 && metaText.includes(normalizedSignal)) {
+          score += 45;
+          return;
+        }
+        const words = normalizedSignal
+          .split(/\s+/)
+          .filter((word) => word.length >= 4);
+        const hits = words.filter(
+          (word) => metaText.includes(word) || notesText.includes(word)
+        ).length;
+        if (hits > 0) score += Math.min(35, hits * 12);
+      });
 
       // 1. Género: misma categoría o unisex.
       if (genderChoice === 'Dama' || genderChoice === 'Caballero') {
@@ -545,11 +610,12 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
   };
 
   const restartQuiz = () => {
-    setCurrentQ(0);
+    setCurrentQ(quizQuestionIds[0] ?? 0);
     setIsFinished(false);
     setWinner(null);
     setWinnerMatchPercent(0);
     setSubFamilyChoices([]);
+    setExtraAnswers({});
   };
 
   if (isFinished && winner) {
@@ -557,9 +623,13 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
       <QuizResultCard
         winner={winner}
         matchPercent={winnerMatchPercent}
-        occasionAnswer={optionLabel(9, occasionChoice)}
-        skinAnswer={optionLabel(3, skinType)}
-        intensityAnswer={optionLabel(4, intensityChoice)}
+        occasionAnswer={
+          quizQuestionIds.includes(9) ? optionLabel(9, occasionChoice) : ''
+        }
+        skinAnswer={quizQuestionIds.includes(3) ? optionLabel(3, skinType) : ''}
+        intensityAnswer={
+          quizQuestionIds.includes(4) ? optionLabel(4, intensityChoice) : ''
+        }
         onSelectFragrance={onSelectFragrance}
         onRestartQuiz={restartQuiz}
         favorites={favorites}
@@ -630,18 +700,18 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
             <span className={`text-[11px] sm:text-xs uppercase tracking-widest font-bold leading-relaxed ${
               isLight ? 'text-[#926615]' : 'text-[#F0D080]'
             }`}>
-              Pregunta {currentQ + 1} de 10
+              Pregunta {currentQuestionIndex + 1} de {quizQuestionIds.length}
             </span>
           </div>
 
           <div className="flex flex-wrap gap-1 sm:gap-1.5">
-            {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((idx) => (
+            {quizQuestionIds.map((questionId, idx) => (
               <div
-                key={idx}
+                key={questionId}
                 className={`h-1.5 rounded-full transition-all duration-300 ${
-                  idx === currentQ
+                  idx === currentQuestionIndex
                     ? 'w-6 sm:w-7 bg-[#F0D080] shadow-sm shadow-[#C9A84C]'
-                    : idx < currentQ
+                    : idx < currentQuestionIndex
                     ? 'w-3 bg-[#A07830]'
                     : 'w-3 bg-stone-800'
                 }`}
@@ -1106,15 +1176,19 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
               <span className={`text-xs ${isLight ? 'text-stone-600' : 'text-stone-500'}`}>
                 {subFamilyChoices.length === 2
                   ? '¡2 seleccionados! Avanzando automáticamente...'
+                  : (familySubfamilies || []).length === 0
+                  ? 'Esta familia no tiene acordes disponibles; puedes continuar.'
                   : 'Selecciona 1 o 2 opciones favoritas'}
               </span>
-              {subFamilyChoices.length > 0 && (
+              {(subFamilyChoices.length > 0 || (familySubfamilies || []).length === 0) && (
                 <button
                   type="button"
-                  onClick={() => setCurrentQ(7)}
+                  onClick={() => advanceFrom(6)}
                   className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A07830] to-[#F0D080] text-stone-950 text-xs font-bold transition-all shadow-md hover:brightness-110 cursor-pointer"
                 >
-                  Continuar con {subFamilyChoices.length} selección{subFamilyChoices.length > 1 ? 'es' : ''}
+                  {subFamilyChoices.length > 0
+                    ? `Continuar con ${subFamilyChoices.length} selección${subFamilyChoices.length > 1 ? 'es' : ''}`
+                    : 'Continuar'}
                 </button>
               )}
             </div>
@@ -1284,14 +1358,113 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
           </div>
         )}
 
+        {/* PREGUNTAS PERSONALIZADAS (agregadas desde el panel) */}
+        {!CORE_QUESTION_IDS.includes(currentQ) && currentQuestion && (
+          <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
+            <div>
+              <h2 className={`text-2xl md:text-3xl font-bold font-serif-luxury ${
+                isLight ? 'text-[#09090b]' : 'text-stone-100'
+              }`}>
+                {isForMe
+                  ? currentQuestion.title
+                  : currentQuestion.titleForOther || currentQuestion.title}
+              </h2>
+              {(isForMe
+                ? currentQuestion.subtitle
+                : currentQuestion.subtitleForOther || currentQuestion.subtitle) && (
+                <p className={`text-xs md:text-sm mt-1 ${
+                  isLight ? 'text-stone-600' : 'text-stone-400'
+                }`}>
+                  {isForMe
+                    ? currentQuestion.subtitle
+                    : currentQuestion.subtitleForOther || currentQuestion.subtitle}
+                </p>
+              )}
+            </div>
+
+            {currentQuestion.options.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-2">
+                {currentQuestion.options.map((opt) => {
+                  const selected = extraAnswers[currentQuestion.id] === opt.id;
+                  const side = opt.imageSide || 'top';
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => handleSelectAnswer(currentQuestion.id, opt.id)}
+                      className={`p-0 overflow-hidden rounded-2xl text-left border transition-all duration-300 ${optionCardLayout(side)} ${
+                        selected
+                          ? isLight
+                            ? 'bg-amber-100/90 border-[#C9A84C] text-[#09090b] shadow-md ring-1 ring-[#C9A84C]'
+                            : 'bg-[#C9A84C]/15 border-[#C9A84C] text-stone-100 shadow-xl shadow-[#C9A84C]/10 ring-1 ring-[#C9A84C]'
+                          : isLight
+                          ? 'bg-white border-stone-200 text-[#09090b] hover:border-amber-400 hover:bg-stone-50 shadow-xs'
+                          : 'bg-[#141414] border-stone-800 text-stone-300 hover:border-[#C9A84C]/40 hover:bg-[#1a1a1a]'
+                      }`}
+                    >
+                      {currentQuestion.showImages !== false && !opt.hideImage && (
+                        <OptionVisual
+                          src={opt.image}
+                          alt={opt.label}
+                          heightClass="h-24"
+                          shape={opt.imageShape || 'banner'}
+                          position={opt.imagePosition || 'center'}
+                          side={side}
+                        />
+                      )}
+                      <div className="flex-1 min-w-0 p-4 space-y-1">
+                        <p className={`font-serif-luxury font-bold text-sm ${
+                          isLight ? 'text-[#09090b]' : 'text-stone-100'
+                        }`}>
+                          {opt.label}
+                        </p>
+                        {opt.description && (
+                          <p className={`text-[11px] leading-relaxed ${
+                            isLight ? 'text-stone-600' : 'text-stone-400'
+                          }`}>
+                            {opt.description}
+                          </p>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => advanceFrom(currentQuestion.id)}
+                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A07830] to-[#F0D080] text-stone-950 text-xs font-bold shadow-md hover:brightness-110"
+              >
+                Continuar
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Preguntas originales sin opciones: permitir continuar sin bloquear el test. */}
+        {CORE_QUESTION_IDS.includes(currentQ) &&
+          currentQ !== 6 &&
+          currentQuestion?.options.length === 0 && (
+            <button
+              type="button"
+              onClick={() => advanceFrom(currentQ)}
+              className="mt-4 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A07830] to-[#F0D080] text-stone-950 text-xs font-bold shadow-md hover:brightness-110"
+            >
+              Continuar
+            </button>
+          )}
+
         {/* Footer controls: Back button */}
-        {currentQ > 0 && (
+        {currentQuestionIndex > 0 && (
           <div className={`pt-8 mt-8 border-t flex justify-between items-center ${
             isLight ? 'border-stone-200' : 'border-stone-800/80'
           }`}>
             <button
               type="button"
-              onClick={() => setCurrentQ(currentQ - 1)}
+              onClick={() =>
+                setCurrentQ(quizQuestionIds[Math.max(0, currentQuestionIndex - 1)])
+              }
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-colors border cursor-pointer ${
                 isLight
                   ? 'bg-stone-100 hover:bg-stone-200 text-stone-800 border-stone-300 shadow-xs'

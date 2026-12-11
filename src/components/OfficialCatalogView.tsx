@@ -703,7 +703,7 @@ export const OfficialCatalogView: React.FC<OfficialCatalogViewProps> = ({
                 {/* Brand and Name with clear Code Tag and full text */}
                 <div className="space-y-1 pt-1">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className={`text-[11px] uppercase tracking-wider font-bold ${
+                    <span className={`text-[11px] uppercase tracking-wider font-serif-luxury font-bold ${
                       isLight ? 'text-[#926615]' : 'text-[#C9A84C]'
                     }`}>
                       {perfume.brand}

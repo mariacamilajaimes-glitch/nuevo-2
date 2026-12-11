@@ -472,101 +472,134 @@ export function getQuizSubfamilies(
 }
 
 /**
- * Normaliza una configuración venida de Supabase para que siempre tenga las
- * 10 preguntas, las opciones y las familias esperadas. Así una edición antigua
- * o incompleta nunca deja el test en blanco.
+ * Normaliza una configuración venida de Supabase. A diferencia de la versión
+ * anterior, conserva las preguntas y opciones que el administrador agregue o
+ * elimine: los valores por defecto son solo un respaldo cuando la configuración
+ * llega vacía o dañada.
  */
 export function normalizeQuizConfig(raw: unknown): QuizConfig {
   const fallback = getDefaultQuizConfig();
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fallback;
 
   const candidate = raw as Partial<QuizConfig>;
-  const questions = fallback.questions.map((defaultQuestion) => {
-    const incoming = Array.isArray(candidate.questions)
-      ? candidate.questions.find((question) => question?.id === defaultQuestion.id)
-      : undefined;
-    if (!incoming || typeof incoming !== 'object') return defaultQuestion;
+  const rawQuestions = Array.isArray(candidate.questions) ? candidate.questions : [];
+  if (rawQuestions.length === 0) return fallback;
 
-    const options = defaultQuestion.options.map((defaultOption) => {
-      const incomingOption = Array.isArray(incoming.options)
-        ? incoming.options.find((option) => option?.id === defaultOption.id)
-        : undefined;
-      if (!incomingOption || typeof incomingOption !== 'object') return defaultOption;
-      return {
-        ...defaultOption,
+  const usedQuestionIds = new Set<number>();
+  const questions: QuizQuestion[] = [];
+
+  rawQuestions.forEach((incoming, index) => {
+    if (!incoming || typeof incoming !== 'object') return;
+    const source = incoming as Partial<QuizQuestion>;
+
+    let id =
+      typeof source.id === 'number' && Number.isFinite(source.id)
+        ? Math.max(0, Math.round(source.id))
+        : index;
+    while (usedQuestionIds.has(id)) id += 1;
+    usedQuestionIds.add(id);
+
+    const fallbackQuestion = DEFAULT_QUIZ_CONFIG.questions.find(
+      (question) => question.id === id
+    );
+
+    // Si la pregunta llega sin la propiedad `options` usamos las de fábrica.
+    // Si llega con un arreglo (incluso vacío) respetamos lo que decidió el
+    // administrador, para que las opciones eliminadas no reaparezcan.
+    const rawOptions = Array.isArray(source.options) ? source.options : null;
+    const optionSource = rawOptions ?? fallbackQuestion?.options ?? [];
+    const usedOptionIds = new Set<string>();
+    const options: QuizOption[] = [];
+
+    optionSource.forEach((rawOption, optionIndex) => {
+      if (!rawOption || typeof rawOption !== 'object') return;
+      const option = rawOption as Partial<QuizOption>;
+
+      const baseId =
+        typeof option.id === 'string' && option.id.trim()
+          ? option.id.trim()
+          : `opcion-${id}-${optionIndex + 1}`;
+      let optionId = baseId;
+      let suffix = 2;
+      while (usedOptionIds.has(optionId)) {
+        optionId = `${baseId}-${suffix}`;
+        suffix += 1;
+      }
+      usedOptionIds.add(optionId);
+
+      options.push({
+        id: optionId,
         label:
-          typeof incomingOption.label === 'string' && incomingOption.label.trim()
-            ? incomingOption.label
-            : defaultOption.label,
-        description:
-          typeof incomingOption.description === 'string'
-            ? incomingOption.description
-            : defaultOption.description,
+          typeof option.label === 'string' && option.label.trim()
+            ? option.label
+            : `Opción ${optionIndex + 1}`,
+        description: typeof option.description === 'string' ? option.description : '',
         icon:
-          typeof incomingOption.icon === 'string' && incomingOption.icon.trim()
-            ? incomingOption.icon
-            : defaultOption.icon,
+          typeof option.icon === 'string' && option.icon.trim()
+            ? option.icon
+            : undefined,
         image:
-          typeof incomingOption.image === 'string' && incomingOption.image.trim()
-            ? incomingOption.image
-            : defaultOption.image,
+          typeof option.image === 'string' && option.image.trim()
+            ? option.image
+            : undefined,
         imageShape:
-          incomingOption.imageShape === 'banner' ||
-          incomingOption.imageShape === 'soft' ||
-          incomingOption.imageShape === 'square' ||
-          incomingOption.imageShape === 'circle'
-            ? incomingOption.imageShape
-            : defaultOption.imageShape,
+          option.imageShape === 'banner' ||
+          option.imageShape === 'soft' ||
+          option.imageShape === 'square' ||
+          option.imageShape === 'circle'
+            ? option.imageShape
+            : undefined,
         imagePosition:
-          incomingOption.imagePosition === 'center' ||
-          incomingOption.imagePosition === 'top' ||
-          incomingOption.imagePosition === 'bottom' ||
-          incomingOption.imagePosition === 'left' ||
-          incomingOption.imagePosition === 'right'
-            ? incomingOption.imagePosition
-            : defaultOption.imagePosition,
+          option.imagePosition === 'center' ||
+          option.imagePosition === 'top' ||
+          option.imagePosition === 'bottom' ||
+          option.imagePosition === 'left' ||
+          option.imagePosition === 'right'
+            ? option.imagePosition
+            : undefined,
         imageSide:
-          incomingOption.imageSide === 'top' ||
-          incomingOption.imageSide === 'left' ||
-          incomingOption.imageSide === 'right'
-            ? incomingOption.imageSide
-            : defaultOption.imageSide,
+          option.imageSide === 'top' ||
+          option.imageSide === 'left' ||
+          option.imageSide === 'right'
+            ? option.imageSide
+            : undefined,
         hideImage:
-          typeof incomingOption.hideImage === 'boolean'
-            ? incomingOption.hideImage
-            : defaultOption.hideImage,
+          typeof option.hideImage === 'boolean' ? option.hideImage : undefined,
         codeRef:
-          typeof incomingOption.codeRef === 'string' && incomingOption.codeRef.trim()
-            ? incomingOption.codeRef
-            : defaultOption.codeRef
-      };
+          typeof option.codeRef === 'string' && option.codeRef.trim()
+            ? option.codeRef
+            : undefined
+      });
     });
 
-    return {
-      ...defaultQuestion,
+    questions.push({
+      id,
       title:
-        typeof incoming.title === 'string' && incoming.title.trim()
-          ? incoming.title
-          : defaultQuestion.title,
+        typeof source.title === 'string' && source.title.trim()
+          ? source.title
+          : fallbackQuestion?.title || `Pregunta ${index + 1}`,
       titleForOther:
-        typeof incoming.titleForOther === 'string' && incoming.titleForOther.trim()
-          ? incoming.titleForOther
-          : defaultQuestion.titleForOther,
+        typeof source.titleForOther === 'string'
+          ? source.titleForOther
+          : fallbackQuestion?.titleForOther,
       subtitle:
-        typeof incoming.subtitle === 'string'
-          ? incoming.subtitle
-          : defaultQuestion.subtitle,
+        typeof source.subtitle === 'string'
+          ? source.subtitle
+          : fallbackQuestion?.subtitle,
       subtitleForOther:
-        typeof incoming.subtitleForOther === 'string'
-          ? incoming.subtitleForOther
-          : defaultQuestion.subtitleForOther,
+        typeof source.subtitleForOther === 'string'
+          ? source.subtitleForOther
+          : fallbackQuestion?.subtitleForOther,
       showImages:
-        typeof incoming.showImages === 'boolean'
-          ? incoming.showImages
-          : defaultQuestion.showImages,
+        typeof source.showImages === 'boolean'
+          ? source.showImages
+          : fallbackQuestion?.showImages,
       options
-    };
+    });
   });
+
+  if (questions.length === 0) return fallback;
+  questions.sort((a, b) => a.id - b.id);
 
   const subfamilies = { ...fallback.subfamilies };
   if (candidate.subfamilies && typeof candidate.subfamilies === 'object') {

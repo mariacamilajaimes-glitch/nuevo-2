@@ -324,7 +324,7 @@ export const BrandsView: React.FC<BrandsViewProps> = ({
             <span className="h-px w-10 sm:w-16 bg-stone-700" />
           </div>
 
-          <h1 className="mt-4 text-[26px] leading-tight sm:text-4xl md:text-5xl font-light uppercase tracking-[0.14em] text-stone-100">
+          <h1 className="mt-4 text-[26px] leading-tight sm:text-4xl md:text-5xl font-serif-luxury font-medium uppercase tracking-[0.14em] text-stone-100">
             Marcas destacadas
           </h1>
           <p className="mt-3 text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-stone-400 max-w-xl mx-auto">
@@ -416,7 +416,7 @@ export const BrandsView: React.FC<BrandsViewProps> = ({
                         <BrandLogo brand={group.brand} logo={logo} />
                       </span>
                       <span className="w-full block">
-                        <span className="block text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.06em] text-stone-100 leading-tight break-words line-clamp-2">
+                        <span className="block text-[9px] sm:text-[10px] font-serif-luxury font-bold uppercase tracking-[0.06em] text-stone-100 leading-tight break-words line-clamp-2">
                           {group.brand}
                         </span>
                         <span className="block text-[8px] sm:text-[9px] uppercase tracking-[0.12em] text-stone-500 mt-1">

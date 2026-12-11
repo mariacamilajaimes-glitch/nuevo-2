@@ -181,6 +181,114 @@ export const AdminQuizEditor: React.FC = () => {
     setStatus(null);
   };
 
+  /** Añade una pregunta nueva al final del test. */
+  const addQuestion = () => {
+    const maxId = config.questions.reduce(
+      (highest, question) => Math.max(highest, question.id),
+      -1
+    );
+    const nextId = Math.max(10, maxId + 1);
+    const stamp = Date.now();
+    const nextQuestion: QuizQuestion = {
+      id: nextId,
+      title: 'Nueva pregunta',
+      subtitle: 'Describe qué quieres saber de la persona.',
+      showImages: false,
+      options: [
+        {
+          id: `opcion-${nextId}-${stamp}-1`,
+          label: 'Opción 1',
+          description: ''
+        },
+        {
+          id: `opcion-${nextId}-${stamp}-2`,
+          label: 'Opción 2',
+          description: ''
+        }
+      ]
+    };
+
+    setConfig((prev) => ({
+      ...prev,
+      questions: [...prev.questions, nextQuestion]
+    }));
+    setOpenQuestion(nextId);
+    setStatus(null);
+  };
+
+  /** Elimina una pregunta completa (con confirmación). */
+  const removeQuestion = (id: number) => {
+    if (config.questions.length <= 1) {
+      setStatus({
+        type: 'error',
+        text: 'El test debe conservar al menos una pregunta.'
+      });
+      return;
+    }
+    const target = config.questions.find((question) => question.id === id);
+    if (
+      !window.confirm(
+        `¿Eliminar la pregunta "${target?.title || 'sin título'}" y todas sus opciones?`
+      )
+    ) {
+      return;
+    }
+    setConfig((prev) => ({
+      ...prev,
+      questions: prev.questions.filter((question) => question.id !== id)
+    }));
+    setOpenQuestion((current) => (current === id ? null : current));
+    setStatus(null);
+  };
+
+  /** Añade una opción de respuesta a una pregunta. */
+  const addOption = (questionId: number) => {
+    const stamp = Date.now();
+    setConfig((prev) => ({
+      ...prev,
+      questions: prev.questions.map((question) => {
+        if (question.id !== questionId) return question;
+        return {
+          ...question,
+          options: [
+            ...question.options,
+            {
+              id: `opcion-${questionId}-${stamp}-${question.options.length + 1}`,
+              label: `Opción ${question.options.length + 1}`,
+              description: ''
+            }
+          ]
+        };
+      })
+    }));
+    setStatus(null);
+  };
+
+  /** Elimina una opción de respuesta conservando al menos una por pregunta. */
+  const removeOption = (questionId: number, optionId: string) => {
+    const question = config.questions.find((item) => item.id === questionId);
+    if (!question) return;
+    if (question.options.length <= 1) {
+      setStatus({
+        type: 'error',
+        text: 'Cada pregunta debe conservar al menos una opción de respuesta.'
+      });
+      return;
+    }
+    setConfig((prev) => ({
+      ...prev,
+      questions: prev.questions.map((item) =>
+        item.id === questionId
+          ? {
+              ...item,
+              options: item.options.filter((option) => option.id !== optionId)
+            }
+          : item
+      )
+    }));
+    setStatus(null);
+  };
+
   const handleSave = async () => {
     if (isSaving) return;
     setIsSaving(true);
@@ -204,7 +312,7 @@ export const AdminQuizEditor: React.FC = () => {
 
   const handleReset = async () => {
     if (isSaving) return;
-    if (!window.confirm('¿Restaurar las 10 preguntas y opciones originales del test?')) return;
+    if (!window.confirm('¿Restaurar las preguntas y opciones originales del test?')) return;
     setIsSaving(true);
     setStatus(null);
     try {
@@ -232,9 +340,9 @@ export const AdminQuizEditor: React.FC = () => {
           <span>Editor del Test Inteligente</span>
         </h4>
         <p className="text-xs text-stone-400">
-          Cambia los textos, iconos y acordes que ven los visitantes. Los cambios se guardan en
-          Supabase y se aplican a todo el mundo. Los identificadores internos se conservan para que
-          el algoritmo siga acertando.
+          Cambia los textos, iconos y acordes que ven los visitantes. También puedes añadir o
+          eliminar preguntas y opciones de respuesta. Los cambios se guardan en Supabase y se
+          aplican a todo el mundo.
         </p>
       </div>
 
@@ -332,8 +440,21 @@ export const AdminQuizEditor: React.FC = () => {
         </div>
       )}
 
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[11px] text-stone-400">
+          {config.questions.length} pregunta{config.questions.length === 1 ? '' : 's'} en el test
+        </p>
+        <button
+          type="button"
+          onClick={addQuestion}
+          className="px-3 py-2 rounded-xl text-[11px] font-bold text-stone-950 bg-gradient-to-r from-[#C9A84C] to-[#F0D080] hover:brightness-110 shadow flex items-center gap-1.5"
+        >
+          <Plus className="w-3.5 h-3.5" /> Añadir pregunta
+        </button>
+      </div>
+
       <div className="space-y-2">
-        {config.questions.map((question) => {
+        {config.questions.map((question, questionIndex) => {
           const isOpen = openQuestion === question.id;
           const isFamilyQuestion = question.id === 6;
           return (
@@ -341,25 +462,37 @@ export const AdminQuizEditor: React.FC = () => {
               key={question.id}
               className="rounded-2xl bg-[#121212] border border-stone-800 overflow-hidden"
             >
-              <button
-                type="button"
-                onClick={() => setOpenQuestion(isOpen ? null : question.id)}
-                className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-stone-900/60 transition-colors"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-6 h-6 rounded-lg bg-[#C9A84C]/20 border border-[#C9A84C]/40 text-[#F0D080] text-[11px] font-bold flex items-center justify-center shrink-0">
-                    {question.id + 1}
-                  </span>
-                  <span className="text-xs font-semibold text-stone-200 truncate">
-                    {question.title}
-                  </span>
-                </div>
-                {isOpen ? (
-                  <ChevronDown className="w-4 h-4 text-[#C9A84C] shrink-0" />
-                ) : (
-                  <ChevronRight className="w-4 h-4 text-stone-500 shrink-0" />
-                )}
-              </button>
+              <div className="flex items-center gap-1 pr-2">
+                <button
+                  type="button"
+                  onClick={() => setOpenQuestion(isOpen ? null : question.id)}
+                  className="flex-1 min-w-0 px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-stone-900/60 transition-colors"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-6 h-6 rounded-lg bg-[#C9A84C]/20 border border-[#C9A84C]/40 text-[#F0D080] text-[11px] font-bold flex items-center justify-center shrink-0">
+                      {questionIndex + 1}
+                    </span>
+                    <span className="text-xs font-semibold text-stone-200 truncate">
+                      {question.title}
+                    </span>
+                  </div>
+                  {isOpen ? (
+                    <ChevronDown className="w-4 h-4 text-[#C9A84C] shrink-0" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4 text-stone-500 shrink-0" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => removeQuestion(question.id)}
+                  disabled={config.questions.length <= 1}
+                  title="Eliminar pregunta"
+                  aria-label={`Eliminar pregunta ${questionIndex + 1}`}
+                  className="p-2 rounded-lg text-red-300 bg-red-500/10 border border-red-500/30 hover:bg-red-500/20 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
 
               {isOpen && (
                 <div className="px-4 pb-4 space-y-4 border-t border-stone-800 pt-4">
@@ -670,12 +803,29 @@ export const AdminQuizEditor: React.FC = () => {
                                 {option.hideImage ? 'Mostrar imagen' : 'Ocultar imagen'}
                               </button>
                             </div>
+                            <div className="sm:col-span-12 flex justify-end pt-1">
+                              <button
+                                type="button"
+                                onClick={() => removeOption(question.id, option.id)}
+                                disabled={question.options.length <= 1}
+                                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-red-300 bg-red-500/10 border border-red-500/30 hover:bg-red-500/20 flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                              >
+                                <Trash2 className="w-3 h-3" /> Eliminar opción
+                              </button>
+                            </div>
                           </div>
                         ))}
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => addOption(question.id)}
+                        className="px-3 py-2 rounded-xl text-[11px] font-bold text-stone-200 bg-stone-800 hover:bg-stone-700 border border-stone-700 flex items-center gap-1.5"
+                      >
+                        <Plus className="w-3.5 h-3.5 text-[#C9A84C]" /> Añadir opción
+                      </button>
                       <p className="text-[10px] text-stone-500">
-                        Las opciones conservan su identificador interno para no alterar el algoritmo.
-                        Puedes cambiar todos los textos e iconos.
+                        Puedes cambiar los textos, las imágenes y el orden de las opciones. El
+                        algoritmo reconoce las opciones originales y aprende del texto de las nuevas.
                       </p>
                     </div>
                   )}

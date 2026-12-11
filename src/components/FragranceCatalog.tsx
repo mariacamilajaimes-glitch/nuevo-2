@@ -313,7 +313,7 @@ export const FragranceCatalog: React.FC<FragranceCatalogProps> = ({
                       <span className="font-bold">{fragrance.rating}</span>
                       <span className="text-stone-400 text-[10px]">({fragrance.votesCount})</span>
                     </div>
-                    <span className="text-[11px] uppercase tracking-wider text-amber-300/80 font-semibold block">
+                    <span className="text-[11px] uppercase tracking-wider text-amber-300/80 font-serif-luxury font-semibold block">
                       {fragrance.brand}
                     </span>
                     <h3 className="text-lg font-bold text-stone-100 font-serif-luxury truncate">
