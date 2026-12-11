@@ -148,15 +148,17 @@ const BrandLogo: React.FC<{ brand: string; logo?: string }> = ({ brand, logo }) 
     // Los logos antiguos se guardaron como JPEG con fondo blanco. Se invierten
     // y se mezclan con la tarjeta oscura para que solo se vea la marca.
     const legacyJpeg = logo.startsWith('data:image/jpeg');
+    // Los logos subidos se guardan en blanco: en modo dia se tenien de dorado
+    // para que sigan visibles sobre la tarjeta clara. Las URL externas se
+    // respetan tal cual, porque pueden traer su propio color.
+    const goldTint = !legacyJpeg && !/^https?:\/\//i.test(logo);
     return (
       <img
         src={logo}
         alt={`Logo de ${brand}`}
         loading="lazy"
         referrerPolicy="no-referrer"
-        className={`max-h-14 sm:max-h-16 w-auto max-w-full object-contain ${
-          legacyJpeg ? 'invert mix-blend-screen' : ''
-        }`}
+        className={`${legacyJpeg ? 'invert mix-blend-screen' : goldTint ? 'brand-logo-img' : ''} max-h-14 sm:max-h-16 w-auto max-w-full object-contain`}
       />
     );
   }
@@ -416,7 +418,7 @@ export const BrandsView: React.FC<BrandsViewProps> = ({
                         <BrandLogo brand={group.brand} logo={logo} />
                       </span>
                       <span className="w-full block">
-                        <span className="block text-[9px] sm:text-[10px] font-serif-luxury font-bold uppercase tracking-[0.06em] text-stone-100 leading-tight break-words line-clamp-2">
+                        <span className="brand-name block text-[9px] sm:text-[10px] font-serif-luxury font-bold uppercase tracking-[0.06em] text-stone-100 leading-tight break-words line-clamp-2">
                           {group.brand}
                         </span>
                         <span className="block text-[8px] sm:text-[9px] uppercase tracking-[0.12em] text-stone-500 mt-1">

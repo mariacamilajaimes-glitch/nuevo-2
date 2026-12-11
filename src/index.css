@@ -288,43 +288,46 @@
 }
 
 /* =========================================================================
-   DIRECTORIO DE MARCAS (Casas & Marcas): se mantiene oscuro en ambos temas
+   DIRECTORIO DE MARCAS (Casas & Marcas): claro de dia, oscuro de noche
    ========================================================================= */
 .brands-showcase {
-  background-color: #0b0b0b !important;
-  border-color: #27272a !important;
-  color: #f5f5f4 !important;
+  background-color: #0b0b0b;
+  border-color: #27272a;
+  color: #f5f5f4;
 }
 .brands-showcase h1,
 .brands-showcase .text-stone-100,
 .brands-showcase .text-stone-200 {
-  color: #f5f5f4 !important;
+  color: #f5f5f4;
 }
 .brands-showcase .text-stone-300 {
-  color: #d6d3d1 !important;
+  color: #d6d3d1;
 }
 .brands-showcase .text-stone-400 {
-  color: #a8a29e !important;
+  color: #a8a29e;
 }
 .brands-showcase .text-stone-500 {
-  color: #78716c !important;
+  color: #78716c;
 }
-.brands-showcase .text-\[\#C9A84C\] {
-  color: #c9a84c !important;
+.brands-showcase .brand-name {
+  color: #e2c377 !important;
+}
+.brands-showcase .brand-logo-img {
+  filter: brightness(0) saturate(100%) invert(82%) sepia(28%) saturate(560%) hue-rotate(2deg) brightness(94%) contrast(88%);
 }
 .brands-showcase .border-stone-700 {
-  border-color: #3f3f46 !important;
+  border-color: #3f3f46;
 }
 .brands-showcase input {
-  background-color: transparent !important;
-  color: #f5f5f4 !important;
-  border-color: #3f3f46 !important;
+  background-color: transparent;
+  color: #f5f5f4;
+  border-color: #3f3f46;
 }
 .brands-showcase input::placeholder {
-  color: #78716c !important;
+  color: #78716c;
 }
 .brands-showcase input:focus {
-  border-color: rgba(201, 168, 76, 0.7) !important;
+  border-color: rgba(201, 168, 76, 0.7);
 }
 
 .brand-tile {
@@ -335,4 +338,51 @@
 .brand-tile:hover {
   background-color: #181818;
   border-color: rgba(201, 168, 76, 0.6);
+}
+
+/* Modo dia: el directorio sigue el fondo claro de la pagina. */
+.theme-light .brands-showcase {
+  background-color: #ffffff !important;
+  border-color: rgba(201, 168, 76, 0.3) !important;
+  color: #09090b !important;
+}
+.theme-light .brands-showcase h1 {
+  color: #926615 !important;
+}
+.theme-light .brands-showcase .brand-name {
+  color: #8a6216 !important;
+}
+.theme-light .brands-showcase .text-stone-300 {
+  color: #3f3f46 !important;
+}
+.theme-light .brands-showcase .text-stone-400 {
+  color: #52525b !important;
+}
+.theme-light .brands-showcase .text-stone-500 {
+  color: #78716c !important;
+}
+.theme-light .brands-showcase .border-stone-700 {
+  border-color: rgba(201, 168, 76, 0.28) !important;
+}
+.theme-light .brands-showcase .hover\:text-stone-100:hover {
+  color: #09090b !important;
+}
+.theme-light .brands-showcase input {
+  background-color: #ffffff !important;
+  color: #09090b !important;
+  border-color: rgba(201, 168, 76, 0.35) !important;
+}
+.theme-light .brands-showcase input::placeholder {
+  color: #a1a1aa !important;
+}
+.theme-light .brands-showcase input:focus {
+  border-color: rgba(146, 102, 21, 0.75) !important;
+}
+.theme-light .brands-showcase .brand-tile {
+  background-color: #ffffff;
+  border-color: rgba(201, 168, 76, 0.22);
+}
+.theme-light .brands-showcase .brand-tile:hover {
+  background-color: #fffdf7;
+  border-color: rgba(146, 102, 21, 0.6);
 }
