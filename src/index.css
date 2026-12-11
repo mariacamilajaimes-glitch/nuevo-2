@@ -282,3 +282,53 @@
     animation: none !important;
   }
 }
+
+/* =========================================================================
+   DIRECTORIO DE MARCAS (Casas & Marcas): se mantiene oscuro en ambos temas
+   ========================================================================= */
+.brands-showcase {
+  background-color: #0b0b0b !important;
+  border-color: #27272a !important;
+  color: #f5f5f4 !important;
+}
+.brands-showcase h1,
+.brands-showcase .text-stone-100,
+.brands-showcase .text-stone-200 {
+  color: #f5f5f4 !important;
+}
+.brands-showcase .text-stone-300 {
+  color: #d6d3d1 !important;
+}
+.brands-showcase .text-stone-400 {
+  color: #a8a29e !important;
+}
+.brands-showcase .text-stone-500 {
+  color: #78716c !important;
+}
+.brands-showcase .text-\[\#C9A84C\] {
+  color: #c9a84c !important;
+}
+.brands-showcase .border-stone-700 {
+  border-color: #3f3f46 !important;
+}
+.brands-showcase input {
+  background-color: transparent !important;
+  color: #f5f5f4 !important;
+  border-color: #3f3f46 !important;
+}
+.brands-showcase input::placeholder {
+  color: #78716c !important;
+}
+.brands-showcase input:focus {
+  border-color: rgba(201, 168, 76, 0.7) !important;
+}
+
+.brand-tile {
+  background-color: #141414;
+  border-color: rgba(255, 255, 255, 0.08);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.brand-tile:hover {
+  background-color: #181818;
+  border-color: rgba(201, 168, 76, 0.6);
+}

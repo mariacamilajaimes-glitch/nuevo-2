@@ -1,7 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight,
-  Building2,
   Camera,
   Check,
   EyeOff,
@@ -31,9 +29,6 @@ interface BrandsViewProps {
 interface BrandGroup {
   brand: string;
   total: number;
-  inspiraciones: number;
-  originales: number;
-  disponibles: number;
 }
 
 function buildBrandGroups(catalog: CatalogFragrance[]): BrandGroup[] {
@@ -41,20 +36,21 @@ function buildBrandGroups(catalog: CatalogFragrance[]): BrandGroup[] {
   for (const fragrance of catalog) {
     const brand = (fragrance.brand || '').trim();
     if (!brand) continue;
-    let group = map.get(brand);
-    if (!group) {
-      group = { brand, total: 0, inspiraciones: 0, originales: 0, disponibles: 0 };
-      map.set(brand, group);
+    const group = map.get(brand);
+    if (group) {
+      group.total += 1;
+    } else {
+      map.set(brand, { brand, total: 1 });
     }
-    const area = fragrance.area || 'inspiracion';
-    group.total += 1;
-    if (area === 'inspiracion' || area === 'ambos') group.inspiraciones += 1;
-    if (area === 'original' || area === 'ambos') group.originales += 1;
-    if (fragrance.isActive !== false) group.disponibles += 1;
   }
   return Array.from(map.values());
 }
 
+/**
+ * Convierte el logo elegido en una marca blanca sobre fondo transparente,
+ * como en los directorios de marcas (logo claro sobre tarjeta oscura).
+ * Los logos oscuros sobre blanco se invierten automáticamente.
+ */
 function compressLogo(file: File): Promise<string> {
   return new Promise((resolve) => {
     const reader = new FileReader();
@@ -63,7 +59,7 @@ function compressLogo(file: File): Promise<string> {
       const img = new Image();
       img.onload = () => {
         try {
-          const max = 320;
+          const max = 260;
           let width = img.naturalWidth || img.width;
           let height = img.naturalHeight || img.height;
           if (width <= 0 || height <= 0) {
@@ -83,14 +79,58 @@ function compressLogo(file: File): Promise<string> {
             resolve(src);
             return;
           }
-          // Fondo blanco para que los logos con transparencia se vean bien
-          // sobre la tarjeta clara y no se conviertan en negro al comprimir.
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, width, height);
+          ctx.clearRect(0, 0, width, height);
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(img, 0, 0, width, height);
-          resolve(canvas.toDataURL('image/jpeg', 0.82));
+
+          const imageData = ctx.getImageData(0, 0, width, height);
+          const pixels = imageData.data;
+
+          let opaque = 0;
+          let transparent = 0;
+          let luminanceSum = 0;
+          for (let i = 0; i < pixels.length; i += 4) {
+            const a = pixels[i + 3];
+            if (a < 16) {
+              transparent += 1;
+            } else {
+              opaque += 1;
+              luminanceSum +=
+                0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2];
+            }
+          }
+
+          const averageLuminance = opaque > 0 ? luminanceSum / opaque : 255;
+          const transparentBackground = transparent > opaque;
+          const darkBackground = !transparentBackground && averageLuminance < 128;
+
+          for (let i = 0; i < pixels.length; i += 4) {
+            const a = pixels[i + 3];
+            if (a < 8) {
+              pixels[i + 3] = 0;
+              continue;
+            }
+            const luminance =
+              0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2];
+            let alpha: number;
+            if (transparentBackground) {
+              alpha = averageLuminance < 128 ? a * (1 - luminance / 255) : a;
+            } else if (darkBackground) {
+              alpha = a * (luminance / 255);
+            } else {
+              alpha = a * (1 - luminance / 255);
+            }
+            pixels[i] = 255;
+            pixels[i + 1] = 255;
+            pixels[i + 2] = 255;
+            pixels[i + 3] = Math.max(0, Math.min(255, Math.round(alpha)));
+          }
+
+          ctx.putImageData(imageData, 0, 0);
+          // WebP con transparencia pesa mucho menos que PNG y mantiene la
+          // nitidez; así el ajuste global no crece de más con 80 logos.
+          resolve(canvas.toDataURL('image/webp', 0.9));
         } catch {
           resolve(src);
         }
@@ -103,48 +143,41 @@ function compressLogo(file: File): Promise<string> {
   });
 }
 
-const BrandWordmark: React.FC<{ brand: string; logo?: string }> = ({ brand, logo }) => {
+const BrandLogo: React.FC<{ brand: string; logo?: string }> = ({ brand, logo }) => {
   if (logo) {
+    // Los logos antiguos se guardaron como JPEG con fondo blanco. Se invierten
+    // y se mezclan con la tarjeta oscura para que solo se vea la marca.
+    const legacyJpeg = logo.startsWith('data:image/jpeg');
     return (
       <img
         src={logo}
         alt={`Logo de ${brand}`}
         loading="lazy"
         referrerPolicy="no-referrer"
-        className="max-h-20 w-auto max-w-full object-contain"
+        className={`max-h-14 sm:max-h-16 w-auto max-w-full object-contain ${
+          legacyJpeg ? 'invert mix-blend-screen' : ''
+        }`}
       />
     );
   }
 
   const cfg = BRAND_CONFIGS[brand];
-  if (cfg) {
-    return (
-      <span
-        className={`${cfg.fontClass} text-center leading-tight break-words`}
-        style={{ color: cfg.textColor }}
-      >
-        {cfg.label}
-      </span>
-    );
-  }
-
-  const label = brand.toUpperCase();
+  const words = brand.split(/\s+/).filter((w) => w && w !== '&' && w.length > 1);
+  const initials = (words.length > 1 ? words.slice(0, 2) : words).map((w) => w[0]).join('').toUpperCase() || '?';
   return (
-    <span className="font-serif-luxury tracking-[0.18em] font-bold text-[#3f2d1a] text-center leading-tight break-words">
-      {label}
+    <span className="flex flex-col items-center justify-center gap-1.5">
+      <span className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border border-[#C9A84C]/45 bg-[#C9A84C]/10 flex items-center justify-center font-serif-luxury text-sm sm:text-base font-bold tracking-[0.06em] text-[#F0D080]">
+        {initials}
+      </span>
+      <span className="sr-only">{cfg ? cfg.label : brand}</span>
     </span>
   );
 };
 
 export const BrandsView: React.FC<BrandsViewProps> = ({
-  theme = 'dark',
   isAdmin = false,
   onOpenCatalog
 }) => {
-  const isLight =
-    theme === 'light' ||
-    (typeof document !== 'undefined' && document.documentElement.classList.contains('theme-light'));
-
   const [catalog, setCatalog] = useState<CatalogFragrance[]>(() =>
     getCustomizedCatalog({ includeInactive: isAdmin })
   );
@@ -152,9 +185,9 @@ export const BrandsView: React.FC<BrandsViewProps> = ({
   const [sortMode, setSortMode] = useState<'count' | 'az'>('count');
   const [logoVersion, setLogoVersion] = useState(0);
   const [status, setStatus] = useState<string | null>(null);
-  const [uploadTarget, setUploadTarget] = useState<string | null>(null);
   const [uploadingBrand, setUploadingBrand] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const uploadTargetRef = useRef<string | null>(null);
 
   useEffect(() => {
     const refresh = () => {
@@ -188,18 +221,18 @@ export const BrandsView: React.FC<BrandsViewProps> = ({
     if (sortMode === 'az') {
       list.sort((a, b) => a.brand.localeCompare(b.brand, 'es'));
     } else {
-      list.sort(
-        (a, b) => b.total - a.total || a.brand.localeCompare(b.brand, 'es')
-      );
+      list.sort((a, b) => b.total - a.total || a.brand.localeCompare(b.brand, 'es'));
     }
     return list;
   }, [groups, query, sortMode]);
 
-  const summary = useMemo(() => {
-    const totalBrands = groups.length;
-    const totalPerfumes = groups.reduce((sum, group) => sum + group.total, 0);
-    return { totalBrands, totalPerfumes };
-  }, [groups]);
+  const summary = useMemo(
+    () => ({
+      brands: groups.length,
+      perfumes: groups.reduce((sum, group) => sum + group.total, 0)
+    }),
+    [groups]
+  );
 
   const flash = (message: string) => {
     setStatus(message);
@@ -207,15 +240,15 @@ export const BrandsView: React.FC<BrandsViewProps> = ({
   };
 
   const handlePickLogo = (brand: string) => {
-    setUploadTarget(brand);
+    uploadTargetRef.current = brand;
     fileInputRef.current?.click();
   };
 
   const handleLogoFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    const target = uploadTarget;
+    const target = uploadTargetRef.current;
     event.target.value = '';
-    setUploadTarget(null);
+    uploadTargetRef.current = null;
     if (!file || !target) return;
 
     setUploadingBrand(target);
@@ -248,11 +281,11 @@ export const BrandsView: React.FC<BrandsViewProps> = ({
     }
   };
 
-  // Permite pegar la dirección de una imagen ya alojada en internet.
   const handleLogoUrl = async (brand: string) => {
+    const current = getBrandLogo(brand);
     const entered = window.prompt(
       `Pega la URL del logo de ${brand} (debe empezar por http:// o https://)`,
-      getBrandLogo(brand)?.startsWith('http') ? getBrandLogo(brand) : ''
+      current && current.startsWith('http') ? current : ''
     );
     if (entered === null) return;
     const url = entered.trim();
@@ -271,7 +304,7 @@ export const BrandsView: React.FC<BrandsViewProps> = ({
   };
 
   return (
-    <section className="space-y-8">
+    <section className="space-y-6">
       <input
         ref={fileInputRef}
         type="file"
@@ -280,262 +313,166 @@ export const BrandsView: React.FC<BrandsViewProps> = ({
         onChange={handleLogoFile}
       />
 
-      {/* Encabezado */}
-      <div
-        className={`rounded-3xl border p-6 sm:p-8 ${
-          isLight
-            ? 'bg-gradient-to-br from-amber-50 via-white to-stone-100 border-stone-200'
-            : 'bg-gradient-to-br from-[#141414] via-[#0f0f0f] to-black border-[#C9A84C]/30'
-        }`}
-      >
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="max-w-2xl">
-            <span
-              className={`text-[11px] uppercase tracking-[0.25em] font-bold flex items-center gap-2 ${
-                isLight ? 'text-[#926615]' : 'text-[#F0D080]'
-              }`}
-            >
-              <Building2 className="w-4 h-4" />
-              Directorio de casas
+      <div className="overflow-hidden rounded-[2rem] border brands-showcase">
+        {/* Encabezado */}
+        <div className="px-5 pt-10 pb-7 sm:pt-12 text-center">
+          <div className="flex items-center justify-center gap-3 sm:gap-5 text-stone-500">
+            <span className="h-px w-10 sm:w-16 bg-stone-700" />
+            <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.32em] font-semibold">
+              Lo que manejamos
             </span>
-            <h1
-              className={`text-3xl sm:text-4xl font-bold font-serif-luxury mt-2 ${
-                isLight ? 'text-[#09090b]' : 'text-stone-100'
-              }`}
-            >
-              Casas & Marcas
-            </h1>
-            <p className={`text-sm mt-2 ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>
-              Todas las casas de perfumería presentes en el catálogo, con su logo y el
-              número de perfumes disponibles.
-            </p>
+            <span className="h-px w-10 sm:w-16 bg-stone-700" />
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <div
-              className={`px-4 py-2.5 rounded-2xl border text-center ${
-                isLight
-                  ? 'bg-white border-stone-200 text-stone-800'
-                  : 'bg-black/50 border-stone-800 text-stone-200'
-              }`}
-            >
-              <span className="block text-2xl font-bold font-mono leading-none">
-                {summary.totalBrands}
-              </span>
-              <span className="text-[10px] uppercase tracking-wider opacity-70">Casas</span>
-            </div>
-            <div
-              className={`px-4 py-2.5 rounded-2xl border text-center ${
-                isLight
-                  ? 'bg-white border-stone-200 text-stone-800'
-                  : 'bg-black/50 border-stone-800 text-stone-200'
-              }`}
-            >
-              <span className="block text-2xl font-bold font-mono leading-none">
-                {summary.totalPerfumes}
-              </span>
-              <span className="text-[10px] uppercase tracking-wider opacity-70">Perfumes</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Buscador y orden */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="relative w-full sm:w-96">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stone-500" />
-          <input
-            type="text"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buscar una casa o marca..."
-            className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm focus:outline-none ${
-              isLight
-                ? 'bg-white border-stone-200 text-stone-900 placeholder:text-stone-400 focus:border-amber-500'
-                : 'bg-[#121212] border-stone-800 text-stone-100 placeholder:text-stone-500 focus:border-[#C9A84C]'
-            }`}
-          />
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setSortMode('count')}
-            className={`px-3 py-2 rounded-xl text-xs font-bold border transition ${
-              sortMode === 'count'
-                ? 'bg-[#C9A84C] text-stone-950 border-[#C9A84C]'
-                : isLight
-                ? 'bg-white text-stone-500 border-stone-200 hover:text-stone-900'
-                : 'bg-stone-900 text-stone-400 border-stone-700 hover:text-stone-200'
-            }`}
-          >
-            Más perfumes
-          </button>
-          <button
-            type="button"
-            onClick={() => setSortMode('az')}
-            className={`px-3 py-2 rounded-xl text-xs font-bold border transition ${
-              sortMode === 'az'
-                ? 'bg-[#C9A84C] text-stone-950 border-[#C9A84C]'
-                : isLight
-                ? 'bg-white text-stone-500 border-stone-200 hover:text-stone-900'
-                : 'bg-stone-900 text-stone-400 border-stone-700 hover:text-stone-200'
-            }`}
-          >
-            A – Z
-          </button>
-        </div>
-      </div>
-
-      {status && (
-        <div className="flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold bg-emerald-500/10 border-emerald-500/40 text-emerald-300">
-          <Check className="w-4 h-4" />
-          <span>{status}</span>
-        </div>
-      )}
-
-      {isAdmin && (
-        <p className={`text-[11px] flex items-center gap-1.5 ${isLight ? 'text-stone-500' : 'text-stone-500'}`}>
-          <Sparkles className="w-3.5 h-3.5 text-[#C9A84C]" />
-          Haz clic sobre el logo (o usa la cámara) para subirlo o cambiarlo. También puedes pegar la URL de una imagen. Se guarda en Supabase y se ve en todos los dispositivos.
-        </p>
-      )}
-
-      {filteredGroups.length === 0 ? (
-        <div
-          className={`rounded-3xl border p-12 text-center ${
-            isLight ? 'bg-white border-stone-200' : 'bg-[#0e0e0e] border-stone-800'
-          }`}
-        >
-          <Building2 className="w-12 h-12 mx-auto text-stone-500/40" />
-          <p className={`mt-3 text-sm font-semibold ${isLight ? 'text-stone-700' : 'text-stone-300'}`}>
-            No hay casas que coincidan con la búsqueda.
+          <h1 className="mt-4 text-[26px] leading-tight sm:text-4xl md:text-5xl font-light uppercase tracking-[0.14em] text-stone-100">
+            Marcas destacadas
+          </h1>
+          <p className="mt-3 text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-stone-400 max-w-xl mx-auto">
+            Toca una marca para ver sus perfumes en el catálogo
           </p>
+
+          <div className="mt-7 max-w-md mx-auto relative">
+            <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-stone-500" />
+            <input
+              type="text"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="BUSCAR MARCA..."
+              className="w-full pl-11 pr-4 py-3 rounded-full border border-stone-700 bg-transparent text-stone-100 text-[11px] sm:text-xs uppercase tracking-[0.16em] placeholder:text-stone-500 focus:outline-none focus:border-[#C9A84C]/70 transition"
+            />
+          </div>
+
+          <div className="mt-4 flex items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSortMode('count')}
+              className={`px-3.5 py-1.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.14em] border transition ${
+                sortMode === 'count'
+                  ? 'bg-[#C9A84C] text-stone-950 border-[#C9A84C]'
+                  : 'bg-transparent text-stone-400 border-stone-700 hover:text-stone-100'
+              }`}
+            >
+              Más perfumes
+            </button>
+            <button
+              type="button"
+              onClick={() => setSortMode('az')}
+              className={`px-3.5 py-1.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.14em] border transition ${
+                sortMode === 'az'
+                  ? 'bg-[#C9A84C] text-stone-950 border-[#C9A84C]'
+                  : 'bg-transparent text-stone-400 border-stone-700 hover:text-stone-100'
+              }`}
+            >
+              A – Z
+            </button>
+          </div>
+
+          <p className="mt-4 text-[9px] sm:text-[10px] uppercase tracking-[0.22em] text-stone-500">
+            {summary.brands} casas · {summary.perfumes} perfumes
+          </p>
+
+          {status && (
+            <div className="mt-5 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-semibold bg-emerald-500/10 border-emerald-500/30 text-emerald-300">
+              <Check className="w-3.5 h-3.5" />
+              <span>{status}</span>
+            </div>
+          )}
+
+          {isAdmin && (
+            <p className="mt-5 text-[10px] text-stone-500 flex items-center justify-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[#C9A84C]" />
+              Toca el lápiz de una marca para subir o cambiar su logo. Se guarda en Supabase.
+            </p>
+          )}
         </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {filteredGroups.map((group) => {
-            const storedLogo = logoVersion >= 0 ? getBrandLogo(group.brand) : undefined;
-            const logo = storedLogo || getDefaultBrandLogo(group.brand);
-            const isUploading = uploadingBrand === group.brand;
-            return (
-              <article
-                key={group.brand}
-                className={`group rounded-3xl border overflow-hidden transition-all shadow-sm hover:shadow-xl ${
-                  isLight
-                    ? 'bg-white border-stone-200 hover:border-amber-400'
-                    : 'bg-[#0e0e0e] border-stone-800 hover:border-[#C9A84C]/40'
-                }`}
-              >
-                <div className="relative h-32 bg-[#fffdf7] flex items-center justify-center px-5 py-4">
-                  {isAdmin ? (
+
+        {/* Cuadrícula de marcas */}
+        <div className="px-3 sm:px-6 lg:px-8 pb-8 sm:pb-10">
+          {filteredGroups.length === 0 ? (
+            <div className="py-14 text-center">
+              <Search className="w-10 h-10 mx-auto text-stone-700" />
+              <p className="mt-3 text-xs uppercase tracking-[0.18em] text-stone-500">
+                No hay marcas que coincidan con la búsqueda
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-2 sm:gap-3">
+              {filteredGroups.map((group) => {
+                const storedLogo = logoVersion >= 0 ? getBrandLogo(group.brand) : undefined;
+                const logo = storedLogo || getDefaultBrandLogo(group.brand);
+                const isUploading = uploadingBrand === group.brand;
+                return (
+                  <div
+                    key={group.brand}
+                    className="relative rounded-xl sm:rounded-2xl border brand-tile shadow-sm"
+                  >
                     <button
                       type="button"
-                      onClick={() => handlePickLogo(group.brand)}
-                      title={`Cambiar el logo de ${group.brand}`}
-                      aria-label={`Cambiar el logo de ${group.brand}`}
-                      className="group/logo w-full h-full flex items-center justify-center px-2 py-1 rounded-2xl border border-transparent hover:border-amber-300 hover:bg-amber-50/60 transition cursor-pointer"
+                      onClick={() => onOpenCatalog(group.brand)}
+                      title={`Ver los perfumes de ${group.brand}`}
+                      className="w-full aspect-[1/1.12] flex flex-col items-center justify-between px-2 pt-4 pb-3 text-center cursor-pointer"
                     >
-                      <BrandWordmark brand={group.brand} logo={logo} />
-                      <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/95 border border-stone-200 text-[10px] font-bold text-stone-600 opacity-0 group-hover/logo:opacity-100 transition">
-                        <Pencil className="w-3 h-3" />
-                        Editar logo
+                      <span className="flex-1 w-full flex items-center justify-center px-1">
+                        <BrandLogo brand={group.brand} logo={logo} />
+                      </span>
+                      <span className="w-full block">
+                        <span className="block text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.06em] text-stone-100 leading-tight break-words line-clamp-2">
+                          {group.brand}
+                        </span>
+                        <span className="block text-[8px] sm:text-[9px] uppercase tracking-[0.12em] text-stone-500 mt-1">
+                          {group.total} {group.total === 1 ? 'perfume' : 'perfumes'}
+                        </span>
                       </span>
                     </button>
-                  ) : (
-                    <BrandWordmark brand={group.brand} logo={logo} />
-                  )}
 
-                  {isAdmin && (
-                    <div className="absolute top-2 right-2 flex items-center gap-1">
-                      {storedLogo && (
+                    {isAdmin && (
+                      <div className="absolute top-1 right-1 flex items-center gap-1">
+                        {storedLogo && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveLogo(group.brand)}
+                            title="Quitar logo"
+                            aria-label={`Quitar logo de ${group.brand}`}
+                            className="p-1 rounded-md bg-black/70 text-rose-400 border border-white/10 hover:bg-rose-950/70 transition"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        )}
                         <button
                           type="button"
-                          onClick={() => handleRemoveLogo(group.brand)}
-                          title="Quitar logo"
-                          aria-label={`Quitar logo de ${group.brand}`}
-                          className="p-1.5 rounded-lg bg-white/90 text-rose-600 border border-stone-200 hover:bg-rose-50 transition"
+                          onClick={() => handleLogoUrl(group.brand)}
+                          title="Usar una URL de logo"
+                          aria-label={`Usar URL del logo de ${group.brand}`}
+                          className="p-1 rounded-md bg-black/70 text-stone-300 border border-white/10 hover:bg-[#C9A84C]/20 hover:text-[#F0D080] transition"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Link2 className="w-3 h-3" />
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => handleLogoUrl(group.brand)}
-                        title="Usar una URL de logo"
-                        aria-label={`Usar URL del logo de ${group.brand}`}
-                        className="p-1.5 rounded-lg bg-white/90 text-stone-700 border border-stone-200 hover:bg-amber-50 transition"
-                      >
-                        <Link2 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handlePickLogo(group.brand)}
-                        disabled={isUploading}
-                        title="Subir logo de la casa"
-                        aria-label={`Subir logo de ${group.brand}`}
-                        className="p-1.5 rounded-lg bg-white/90 text-stone-700 border border-stone-200 hover:bg-amber-50 transition disabled:opacity-50"
-                      >
-                        <Camera className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  )}
-
-                  {isUploading && (
-                    <div className="absolute inset-0 bg-white/80 flex items-center justify-center text-[11px] font-bold text-stone-700">
-                      Guardando logo…
-                    </div>
-                  )}
-                </div>
-
-                <div className="p-4 space-y-3">
-                  <div>
-                    <h3
-                      className={`text-base font-bold font-serif-luxury break-words ${
-                        isLight ? 'text-[#09090b]' : 'text-stone-100'
-                      }`}
-                    >
-                      {group.brand}
-                    </h3>
-                    <p className={`text-xs mt-0.5 ${isLight ? 'text-stone-500' : 'text-stone-400'}`}>
-                      {group.total} {group.total === 1 ? 'perfume' : 'perfumes'} en el catálogo
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5 text-[10px] font-bold">
-                    <span className="px-2 py-1 rounded-full border border-[#C9A84C]/40 bg-[#C9A84C]/10 text-[#926615]">
-                      {group.inspiraciones} inspiraciones
-                    </span>
-                    <span className="px-2 py-1 rounded-full border border-sky-500/40 bg-sky-500/10 text-sky-700">
-                      {group.originales} originales
-                    </span>
-                    {isAdmin && group.disponibles !== group.total && (
-                      <span className="px-2 py-1 rounded-full border border-rose-500/40 bg-rose-500/10 text-rose-600">
-                        {group.disponibles} disponibles
-                      </span>
+                        <button
+                          type="button"
+                          onClick={() => handlePickLogo(group.brand)}
+                          disabled={isUploading}
+                          title="Subir o cambiar logo"
+                          aria-label={`Subir logo de ${group.brand}`}
+                          className="p-1 rounded-md bg-black/70 text-stone-300 border border-white/10 hover:bg-[#C9A84C]/20 hover:text-[#F0D080] transition disabled:opacity-50"
+                        >
+                          {isUploading ? (
+                            <Camera className="w-3 h-3 animate-pulse" />
+                          ) : (
+                            <Pencil className="w-3 h-3" />
+                          )}
+                        </button>
+                      </div>
                     )}
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => onOpenCatalog(group.brand)}
-                    className={`w-full py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 border ${
-                      isLight
-                        ? 'bg-stone-100 text-stone-800 hover:bg-amber-500 hover:text-stone-950 border-stone-200'
-                        : 'bg-[#181818] group-hover:bg-[#C9A84C] group-hover:text-stone-950 text-stone-200 border-stone-800'
-                    }`}
-                  >
-                    <span>Ver perfumes</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </article>
-            );
-          })}
+                );
+              })}
+            </div>
+          )}
         </div>
-      )}
+      </div>
 
       {isAdmin && (
-        <p className={`text-[11px] flex items-center gap-1.5 ${isLight ? 'text-stone-500' : 'text-stone-500'}`}>
+        <p className="text-[11px] flex items-center gap-1.5 text-stone-500">
           <EyeOff className="w-3.5 h-3.5" />
           Puedes ocultar este rubro a los clientes desde Panel Admin → Rubros &amp; Stock.
         </p>
