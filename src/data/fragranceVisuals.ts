@@ -1016,17 +1016,124 @@ export const FRAGRANTICA_ACCORD_COLORS: Record<string, { color: string; textColo
   'alcanforado': { color: '#a7f3d0', textColor: '#064e3b' },
 };
 
+/**
+ * Pistas de color por significado: si el acorde contiene una palabra conocida
+ * (miel, tabaco, madera...), el color parte de una gama coherente. El resto
+ * del color se reparte con el hash del nombre para que dos acordes distintos
+ * nunca queden exactamente iguales.
+ */
+const ACCORD_SEMANTIC_HUES: { keywords: string[]; hue: number }[] = [
+  { keywords: ['citr', 'limon', 'naranja', 'mandarina', 'bergamota', 'pomelo', 'lima', 'yuzu'], hue: 52 },
+  { keywords: ['verde', 'hoja', 'menta', 'hierba', 'herbal', 'galbano', 'te verde', 'albahaca', 'romero', 'salvia', 'tomillo', 'fougere', 'helecho', 'vetiver', 'estragon'], hue: 130 },
+  { keywords: ['tropical', 'pina', 'mango', 'maracuya', 'coco', 'papaya'], hue: 8 },
+  { keywords: ['frut', 'fresa', 'manzana', 'pera', 'cereza', 'melon', 'sandia', 'frambuesa', 'grosella', 'ciruela', 'durazno', 'melocoton', 'kiwi', 'lichi', 'uva', 'higo', 'datil'], hue: 350 },
+  { keywords: ['nuez', 'nueces', 'almendr', 'avellana', 'pistacho', 'castana', 'sesamo'], hue: 32 },
+  { keywords: ['flor', 'rosa', 'jazmin', 'neroli', 'azahar', 'peonia', 'violeta', 'gardenia', 'lirio', 'ylang', 'mimosa', 'nardo', 'magnolia', 'osmanto', 'tilo', 'azucena', 'loto'], hue: 326 },
+  { keywords: ['miel', 'amiel', 'avainill', 'vainilla', 'tonka', 'praline', 'azucar', 'malvavisco', 'algodon'], hue: 42 },
+  { keywords: ['dulce', 'caramelo', 'cacao', 'chocolate', 'gourmand', 'praliné', 'licoroso'], hue: 18 },
+  { keywords: ['madera', 'amader', 'cedro', 'sandalo', 'oud', 'pachuli', 'cipres', 'guayaco', 'roble', 'pino'], hue: 26 },
+  { keywords: ['ambar', 'resina', 'resinoso', 'incienso', 'mirra', 'balsam', 'benjui', 'ladano', 'opoponax', 'elemi'], hue: 36 },
+  { keywords: ['lact', 'leche', 'crema', 'cremoso', 'manteca', 'yogur'], hue: 44 },
+  { keywords: ['especi', 'canela', 'clavo', 'pimienta', 'jengibre', 'cardamomo', 'azafran', 'comino', 'anis'], hue: 12 },
+  { keywords: ['cuero', 'gamuza', 'tabaco', 'ahumad', 'humo', 'anim'], hue: 24 },
+  { keywords: ['marin', 'acuat', 'fresc', 'agua', 'ozon', 'calone', 'alga'], hue: 197 },
+  { keywords: ['almizcle', 'musk', 'atalcad', 'polvo', 'polvoso', 'iris', 'orris'], hue: 272 },
+  { keywords: ['cafe', 'licor', 'ron', 'whisky', 'coñac', 'brandy'], hue: 30 },
+  { keywords: ['amargo', 'tierra', 'terroso', 'musgo', 'trufa', 'chipre', 'chypre', 'oliva'], hue: 85 },
+];
+
+/** Hash estable: la misma palabra produce siempre el mismo color. */
+function hashAccordName(value: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i += 1) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function hslToHex(hue: number, saturation: number, lightness: number): string {
+  const s = saturation / 100;
+  const l = lightness / 100;
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const h = ((((hue % 360) + 360) % 360) / 60);
+  const x = c * (1 - Math.abs((h % 2) - 1));
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  if (h < 1) [r, g, b] = [c, x, 0];
+  else if (h < 2) [r, g, b] = [x, c, 0];
+  else if (h < 3) [r, g, b] = [0, c, x];
+  else if (h < 4) [r, g, b] = [0, x, c];
+  else if (h < 5) [r, g, b] = [x, 0, c];
+  else [r, g, b] = [c, 0, x];
+  const m = l - c / 2;
+  const toHex = (channel: number) =>
+    Math.round((channel + m) * 255)
+      .toString(16)
+      .padStart(2, '0');
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+function readableTextColor(hex: string): string {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.62 ? '#1c1917' : '#ffffff';
+}
+
 export function getAccordColor(name: string): { color: string; textColor: string } {
   const lower = name.toLowerCase().trim();
   if (FRAGRANTICA_ACCORD_COLORS[lower]) {
     return FRAGRANTICA_ACCORD_COLORS[lower];
   }
-  for (const [key, val] of Object.entries(FRAGRANTICA_ACCORD_COLORS)) {
-    if (lower.includes(key) || key.includes(lower)) {
-      return val;
+  if (lower.length >= 3) {
+    for (const [key, val] of Object.entries(FRAGRANTICA_ACCORD_COLORS)) {
+      if (lower.includes(key) || key.includes(lower)) {
+        return val;
+      }
     }
   }
-  return { color: '#eab308', textColor: '#000000' };
+
+  // Acorde nuevo: el color nace de su propio nombre. La gama semántica solo
+  // orienta el tono; el hash reparte matices para que no se repitan colores.
+  const normalized = stripAccents(lower);
+  const hash = hashAccordName(lower || name);
+  const semantic = ACCORD_SEMANTIC_HUES.find((rule) =>
+    rule.keywords.some((keyword) => normalized.includes(stripAccents(keyword)))
+  );
+  const hue = semantic
+    ? (semantic.hue + (hash % 34) - 17 + 360) % 360
+    : hash % 360;
+  const saturation = 52 + ((hash >>> 9) % 27);
+  const lightness = 38 + ((hash >>> 17) % 17);
+  const color = hslToHex(hue, saturation, lightness);
+  return { color, textColor: readableTextColor(color) };
+}
+
+/** Color genérico que usaban antes todos los acordes personalizados. */
+const LEGACY_FALLBACK_ACCORD_COLOR = '#eab308';
+
+/**
+ * Resuelve el color visible de un acorde. Respeta el color guardado por el
+ * administrador, salvo el amarillo genérico antiguo: se recalcula para que
+ * cada palabra recupere su color propio.
+ */
+export function resolveAccordColor(
+  name: string,
+  storedColor?: string,
+  storedTextColor?: string
+): { color: string; textColor: string } {
+  const palette = getAccordColor(name);
+  const clean = (storedColor || '').trim().toLowerCase();
+  if (clean && clean !== LEGACY_FALLBACK_ACCORD_COLOR) {
+    return {
+      color: storedColor as string,
+      textColor: storedTextColor || palette.textColor
+    };
+  }
+  return palette;
 }
 
 // Generates Fragrantica-style "Acordes Principales" with precise colors and percentage widths
@@ -1048,13 +1155,13 @@ export function computeFragranticaAccords(
   if (customAccords && customAccords.length > 0) {
     const total = customAccords.length;
     return customAccords.map((acc, idx) => {
-      const palette = getAccordColor(acc.name);
+      const palette = resolveAccordColor(acc.name, acc.color, acc.textColor);
       // Cascading staircase percentage: 100% down to 50%
       const stepPercent = Math.max(48, Math.round(100 - (idx / Math.max(1, total - 1)) * 48));
       return {
         name: acc.name.toLowerCase().trim(),
-        color: acc.color || palette.color,
-        textColor: acc.textColor || palette.textColor,
+        color: palette.color,
+        textColor: palette.textColor,
         percentage: acc.percentage ?? stepPercent
       };
     });
@@ -1232,11 +1339,11 @@ export function syncAccordsWithNotes(
   for (const accord of existing) {
     const key = stripAccents(accord.name);
     if (!key) continue;
-    const palette = getAccordColor(accord.name);
+    const palette = resolveAccordColor(accord.name, accord.color, accord.textColor);
     byName.set(key, {
       name: accord.name.toLowerCase().trim(),
-      color: accord.color || palette.color,
-      textColor: accord.textColor || palette.textColor,
+      color: palette.color,
+      textColor: palette.textColor,
       percentage: typeof accord.percentage === 'number' ? accord.percentage : 50
     });
   }

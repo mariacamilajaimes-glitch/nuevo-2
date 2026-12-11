@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { CatalogFragrance, MainCategory, RadarAppearance } from '../data/fraganzaCatalog';
 import { saveAdminFragranceUpdate, resetAdminFragranceUpdate, getStoredOverrides, getCustomizedCatalog, AccordItem } from '../services/catalogStore';
 import { getCustomAccordNames, loadAppSettings, saveCustomAccordNames } from '../services/appSettingsStore';
-import { getPerfumeBottlePhoto, computeFragranticaAccords, getAccordColor, FRAGRANTICA_ACCORD_COLORS, syncAccordsWithNotes } from '../data/fragranceVisuals';
+import { getPerfumeBottlePhoto, computeFragranticaAccords, getAccordColor, resolveAccordColor, FRAGRANTICA_ACCORD_COLORS, syncAccordsWithNotes } from '../data/fragranceVisuals';
 import { computeFragranceRadarData } from '../utils/fragranceRadar';
 import { compressImage } from '../utils/imageCompressor';
 import { removeUniformBackground } from '../utils/backgroundRemover';
@@ -527,11 +527,11 @@ const AdminFragranceEditorModalContent: React.FC<
     const sortedAccords = (
       accordsTouched || hasStoredAccords
         ? accordsList.map((accord) => {
-            const palette = getAccordColor(accord.name);
+            const palette = resolveAccordColor(accord.name, accord.color, accord.textColor);
             return {
               name: accord.name.toLowerCase().trim(),
-              color: accord.color || palette.color,
-              textColor: accord.textColor || palette.textColor,
+              color: palette.color,
+              textColor: palette.textColor,
               percentage: typeof accord.percentage === 'number' ? accord.percentage : 50
             };
           })
