@@ -5,6 +5,8 @@ import {
   Camera,
   Check,
   EyeOff,
+  Link2,
+  Pencil,
   Search,
   Sparkles,
   Trash2
@@ -17,6 +19,7 @@ import {
   saveBrandLogo
 } from '../services/appSettingsStore';
 import { BRAND_CONFIGS } from '../data/fragranceVisuals';
+import { getDefaultBrandLogo } from '../data/brandLogos';
 import { includesNormalized } from '../utils/textNormalize';
 
 interface BrandsViewProps {
@@ -245,6 +248,28 @@ export const BrandsView: React.FC<BrandsViewProps> = ({
     }
   };
 
+  // Permite pegar la dirección de una imagen ya alojada en internet.
+  const handleLogoUrl = async (brand: string) => {
+    const entered = window.prompt(
+      `Pega la URL del logo de ${brand} (debe empezar por http:// o https://)`,
+      getBrandLogo(brand)?.startsWith('http') ? getBrandLogo(brand) : ''
+    );
+    if (entered === null) return;
+    const url = entered.trim();
+    if (!url) return;
+    if (!/^https?:\/\//i.test(url)) {
+      flash('La dirección debe empezar por http:// o https://');
+      return;
+    }
+    const ok = await saveBrandLogo(brand, url);
+    if (ok) {
+      setLogoVersion((v) => v + 1);
+      flash(`Logo de ${brand} actualizado desde la URL.`);
+    } else {
+      flash('No se pudo guardar el logo en Supabase.');
+    }
+  };
+
   return (
     <section className="space-y-8">
       <input
@@ -371,7 +396,7 @@ export const BrandsView: React.FC<BrandsViewProps> = ({
       {isAdmin && (
         <p className={`text-[11px] flex items-center gap-1.5 ${isLight ? 'text-stone-500' : 'text-stone-500'}`}>
           <Sparkles className="w-3.5 h-3.5 text-[#C9A84C]" />
-          Como administrador puedes subir el logo real de cada casa con el botón de cámara.
+          Haz clic sobre el logo (o usa la cámara) para subirlo o cambiarlo. También puedes pegar la URL de una imagen. Se guarda en Supabase y se ve en todos los dispositivos.
         </p>
       )}
 
@@ -389,7 +414,8 @@ export const BrandsView: React.FC<BrandsViewProps> = ({
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {filteredGroups.map((group) => {
-            const logo = logoVersion >= 0 ? getBrandLogo(group.brand) : undefined;
+            const storedLogo = logoVersion >= 0 ? getBrandLogo(group.brand) : undefined;
+            const logo = storedLogo || getDefaultBrandLogo(group.brand);
             const isUploading = uploadingBrand === group.brand;
             return (
               <article
@@ -401,11 +427,27 @@ export const BrandsView: React.FC<BrandsViewProps> = ({
                 }`}
               >
                 <div className="relative h-32 bg-[#fffdf7] flex items-center justify-center px-5 py-4">
-                  <BrandWordmark brand={group.brand} logo={logo} />
+                  {isAdmin ? (
+                    <button
+                      type="button"
+                      onClick={() => handlePickLogo(group.brand)}
+                      title={`Cambiar el logo de ${group.brand}`}
+                      aria-label={`Cambiar el logo de ${group.brand}`}
+                      className="group/logo w-full h-full flex items-center justify-center px-2 py-1 rounded-2xl border border-transparent hover:border-amber-300 hover:bg-amber-50/60 transition cursor-pointer"
+                    >
+                      <BrandWordmark brand={group.brand} logo={logo} />
+                      <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/95 border border-stone-200 text-[10px] font-bold text-stone-600 opacity-0 group-hover/logo:opacity-100 transition">
+                        <Pencil className="w-3 h-3" />
+                        Editar logo
+                      </span>
+                    </button>
+                  ) : (
+                    <BrandWordmark brand={group.brand} logo={logo} />
+                  )}
 
                   {isAdmin && (
                     <div className="absolute top-2 right-2 flex items-center gap-1">
-                      {logo && (
+                      {storedLogo && (
                         <button
                           type="button"
                           onClick={() => handleRemoveLogo(group.brand)}
@@ -416,6 +458,15 @@ export const BrandsView: React.FC<BrandsViewProps> = ({
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => handleLogoUrl(group.brand)}
+                        title="Usar una URL de logo"
+                        aria-label={`Usar URL del logo de ${group.brand}`}
+                        className="p-1.5 rounded-lg bg-white/90 text-stone-700 border border-stone-200 hover:bg-amber-50 transition"
+                      >
+                        <Link2 className="w-3.5 h-3.5" />
+                      </button>
                       <button
                         type="button"
                         onClick={() => handlePickLogo(group.brand)}
