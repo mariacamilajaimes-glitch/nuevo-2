@@ -1,0 +1,1 @@
+const o={"Paco Rabanne":"./assets/brand-logos/paco-rabanne.svg"};function s(t){if(!t)return;const e=o[t];if(e)return e;const r=t.trim().toLowerCase(),n=Object.keys(o).find(a=>a.trim().toLowerCase()===r);return n?o[n]:void 0}export{s as g};

@@ -10,6 +10,7 @@ import {
 import { getNoteDetail, FRAGRANTICA_NOTES, NoteDetail } from '../data/fragranticaNotesDictionary';
 import { hasAdminSession } from '../services/adminAuth';
 import { loadAppSettings, saveAppSettings } from '../services/appSettingsStore';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { includesNormalized, normalizeText } from '../utils/textNormalize';
 import { SmartBottleImage } from './SmartBottleImage';
 import {
@@ -93,6 +94,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
 
   // Active note detail modal state (¿A qué huele esta nota?)
   const [selectedNoteDetail, setSelectedNoteDetail] = useState<NoteDetail | null>(null);
+  useBodyScrollLock(Boolean(selectedNoteDetail));
 
   // Glossary filter state
   const [glossarySearch, setGlossarySearch] = useState<string>('');
@@ -1299,9 +1301,9 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
       {/* ============================================================== */}
       {/* NOTE SENSORY DETAIL MODAL (¿A qué huele esta nota?)              */}
       {/* ============================================================== */}
-      {selectedNoteDetail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-          <div className={`relative w-full max-w-xl rounded-3xl p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto border ${
+      {selectedNoteDetail && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200">
+          <div className={`relative w-full max-w-xl rounded-3xl p-6 sm:p-8 my-4 shadow-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto border ${
             isLight
               ? 'bg-white border-stone-200 text-[#09090b]'
               : 'bg-[#0d0d0d] border-[#C9A84C]/50 text-stone-100'
@@ -1409,7 +1411,8 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* ============================================================== */}

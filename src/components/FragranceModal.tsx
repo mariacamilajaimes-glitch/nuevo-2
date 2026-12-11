@@ -17,6 +17,9 @@ import {
   getPerfumeBottlePhoto
 } from '../data/fragranceVisuals';
 import { getCustomizedFragrance, getCustomizedCatalog, saveAdminFragranceUpdate } from '../services/catalogStore';
+import { getBrandLogo } from '../services/appSettingsStore';
+import { getDefaultBrandLogo } from '../data/brandLogos';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { compressImage } from '../utils/imageCompressor';
 import { SmartBottleImage } from './SmartBottleImage';
 import { AdminFragranceEditorModal } from './AdminFragranceEditorModal';
@@ -71,6 +74,7 @@ export const FragranceModal: React.FC<FragranceModalProps> = ({
   isAdmin = false,
   theme = 'dark',
 }) => {
+  useBodyScrollLock(true);
   const [selectedNotePopup, setSelectedNotePopup] = useState<string | null>(null);
   const [isAdminEditorOpen, setIsAdminEditorOpen] = useState<boolean>(false);
   const [editingNoteForPhoto, setEditingNoteForPhoto] = useState<string | null>(null);
@@ -252,6 +256,16 @@ export const FragranceModal: React.FC<FragranceModalProps> = ({
     bgColor: isLight ? '#f4ede0' : '#ffffff',
     textColor: '#1a1a1a'
   };
+
+  // Logo de la casa: el que subió el administrador o el predeterminado.
+  // El filtro CSS lo vuelve blanco en modo noche y negro en modo día, sin
+  // importar si el logo original es negro, blanco o de otro color (también
+  // funciona con los logos externos, que suelen venir en negro).
+  const brandLogo = getBrandLogo(fragrance.brand) || getDefaultBrandLogo(fragrance.brand);
+  const legacyBrandLogo = Boolean(brandLogo && brandLogo.startsWith('data:image/jpeg'));
+  const brandLogoClassName = legacyBrandLogo
+    ? 'brand-ficha-img brand-ficha-img--legacy'
+    : 'brand-ficha-img';
 
   const bottlePhoto = getPerfumeBottlePhoto(fragrance.name, fragrance.gender, fragrance.image, fragrance.code);
   const breakdown = getPunctualFragranceBreakdown(fragrance);
@@ -680,13 +694,32 @@ export const FragranceModal: React.FC<FragranceModalProps> = ({
                 {/* Brand Logo Card & Header */}
                 <div className="flex items-start justify-between gap-4">
                   <div className="w-full">
-                    <div className="flex items-center gap-2 mb-2 flex-wrap">
-                      <div
-                        className="inline-block px-3 py-1 rounded-md text-xs shadow font-black uppercase"
-                        style={{ backgroundColor: brandCfg.bgColor, color: brandCfg.textColor }}
-                      >
-                        <span className={brandCfg.fontClass}>{brandCfg.label}</span>
-                      </div>
+                    <div className="flex items-end gap-2 mb-2 flex-wrap">
+                      {brandLogo ? (
+                        <div className="flex flex-col gap-1 mr-1">
+                          <span
+                            className={`text-[9px] sm:text-[10px] uppercase tracking-[0.22em] font-semibold ${
+                              isLight ? 'text-stone-500' : 'text-stone-400'
+                            }`}
+                          >
+                            {fragrance.brand}
+                          </span>
+                          <img
+                            src={brandLogo}
+                            alt={`Logo de ${fragrance.brand}`}
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                            className={`${brandLogoClassName} h-9 sm:h-11 w-auto max-w-[200px] object-contain object-left`}
+                          />
+                        </div>
+                      ) : (
+                        <div
+                          className="inline-block px-3 py-1 rounded-md text-xs shadow font-black uppercase"
+                          style={{ backgroundColor: brandCfg.bgColor, color: brandCfg.textColor }}
+                        >
+                          <span className={brandCfg.fontClass}>{brandCfg.label}</span>
+                        </div>
+                      )}
                       <span className={`px-2.5 py-0.5 rounded-lg border font-mono text-xs font-bold shadow ${
                         isLight
                           ? 'bg-amber-50 text-[#926615] border-amber-300'

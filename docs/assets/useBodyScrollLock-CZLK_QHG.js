@@ -1,0 +1,1 @@
+import{ax as r,r as t}from"./index-C0H72YJi.js";var u=r();function c(o){t.useEffect(()=>{if(!o)return;const e=document.body.style.overflow;return document.body.style.overflow="hidden",()=>{document.body.style.overflow=e}},[o])}export{u as r,c as u};

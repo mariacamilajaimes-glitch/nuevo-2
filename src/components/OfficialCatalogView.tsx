@@ -1,7 +1,9 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { CatalogFragrance, CATALOG } from '../data/fraganzaCatalog';
 import { getPerfumeBottlePhoto, getRealNotePhoto } from '../data/fragranceVisuals';
 import { getCustomizedCatalog } from '../services/catalogStore';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { includesNormalized } from '../utils/textNormalize';
 import { SmartBottleImage } from './SmartBottleImage';
 import { AdminFragranceEditorModal } from './AdminFragranceEditorModal';
@@ -56,6 +58,9 @@ export const OfficialCatalogView: React.FC<OfficialCatalogViewProps> = ({
   const [selectedIntensity, setSelectedIntensity] = useState<string>('Todas');
   const [selectedBrand, setSelectedBrand] = useState<string>(initialBrandFilter || '');
   const [activeNotePopup, setActiveNotePopup] = useState<string | null>(null);
+
+  // La ficha de nota tapa el resto de la página: bloquea el scroll de fondo.
+  useBodyScrollLock(Boolean(activeNotePopup));
 
   useEffect(() => {
     if (initialSearchTerm !== undefined) {
@@ -836,15 +841,15 @@ export const OfficialCatalogView: React.FC<OfficialCatalogViewProps> = ({
       )}
 
       {/* Note Detail Modal */}
-      {activeNotePopup && (() => {
+      {activeNotePopup && createPortal((() => {
         const noteVisual = getRealNotePhoto(activeNotePopup);
         return (
           <div
-            className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-150"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md overflow-y-auto animate-in fade-in duration-150"
             onClick={() => setActiveNotePopup(null)}
           >
             <div
-              className={`relative w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-4 border ${
+              className={`relative w-full max-w-sm rounded-3xl p-6 my-4 max-h-[92vh] overflow-y-auto shadow-2xl space-y-4 border ${
                 isLight
                   ? 'bg-white border-stone-200 text-[#09090b]'
                   : 'bg-[#121212] border-[#C9A84C]/50 text-stone-100'
@@ -913,7 +918,7 @@ export const OfficialCatalogView: React.FC<OfficialCatalogViewProps> = ({
             </div>
           </div>
         );
-      })()}
+      })(), document.body)}
 
       {/* Admin Quick Editor Modal */}
       {isAdmin && (

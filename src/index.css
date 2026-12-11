@@ -386,3 +386,22 @@
   background-color: #fffdf7;
   border-color: rgba(146, 102, 21, 0.6);
 }
+
+/* Logo de marca dentro de la ficha del perfume.
+   Se fuerza un solo color para que el logo se lea sobre cualquier fondo:
+   blanco en modo noche y negro en modo dia. La transparencia se conserva. */
+.brand-ficha-img {
+  filter: brightness(0) invert(1);
+  transition: filter 0.25s ease;
+}
+.theme-light .brand-ficha-img {
+  filter: brightness(0);
+}
+.brand-ficha-img--legacy {
+  filter: invert(1);
+  mix-blend-mode: screen;
+}
+.theme-light .brand-ficha-img--legacy {
+  filter: none;
+  mix-blend-mode: multiply;
+}
