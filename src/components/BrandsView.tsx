@@ -145,20 +145,18 @@ function compressLogo(file: File): Promise<string> {
 
 const BrandLogo: React.FC<{ brand: string; logo?: string }> = ({ brand, logo }) => {
   if (logo) {
-    // Los logos antiguos se guardaron como JPEG con fondo blanco. Se invierten
-    // y se mezclan con la tarjeta oscura para que solo se vea la marca.
+    // Los logos antiguos se guardaron como JPEG con fondo blanco.
     const legacyJpeg = logo.startsWith('data:image/jpeg');
-    // Los logos subidos se guardan en blanco: en modo dia se tenien de dorado
-    // para que sigan visibles sobre la tarjeta clara. Las URL externas se
-    // respetan tal cual, porque pueden traer su propio color.
-    const goldTint = !legacyJpeg && !/^https?:\/\//i.test(logo);
+    // Todos los logos se muestran en un solo color que contraste con la
+    // tarjeta: blanco en modo noche y negro en modo día. El CSS se encarga
+    // del cambio de tema sin importar el color original del logo.
     return (
       <img
         src={logo}
         alt={`Logo de ${brand}`}
         loading="lazy"
         referrerPolicy="no-referrer"
-        className={`${legacyJpeg ? 'invert mix-blend-screen' : goldTint ? 'brand-logo-img' : ''} max-h-14 sm:max-h-16 w-auto max-w-full object-contain`}
+        className={`${legacyJpeg ? 'brand-logo-legacy' : 'brand-logo-img'} max-h-14 sm:max-h-16 w-auto max-w-full object-contain`}
       />
     );
   }
@@ -296,10 +294,36 @@ export const BrandsView: React.FC<BrandsViewProps> = ({
       flash('La dirección debe empezar por http:// o https://');
       return;
     }
-    const ok = await saveBrandLogo(brand, url);
+    // Intenta descargar el logo para quitarle el fondo y normalizarlo a
+    // blanco transparente. Si el servidor externo no permite CORS, se guarda
+    // la URL tal cual y el CSS igual le aplica el color del tema.
+    let logoSave = url;
+    setUploadingBrand(brand);
+    try {
+      const res = await fetch(url, { mode: 'cors' });
+      if (res.ok) {
+        const blob = await res.blob();
+        if (/^image\//i.test(blob.type || '')) {
+          const file = new File([blob], 'brand-logo', { type: blob.type });
+          const processed = await compressLogo(file);
+          if (processed && processed.startsWith('data:image/')) {
+            logoSave = processed;
+          }
+        }
+      }
+    } catch {
+      // Sin CORS: se conserva la URL original.
+    } finally {
+      setUploadingBrand(null);
+    }
+    const ok = await saveBrandLogo(brand, logoSave);
     if (ok) {
       setLogoVersion((v) => v + 1);
-      flash(`Logo de ${brand} actualizado desde la URL.`);
+      flash(
+        logoSave === url
+          ? `Logo de ${brand} actualizado desde la URL.`
+          : `Logo de ${brand} descargado, sin fondo y guardado.`
+      );
     } else {
       flash('No se pudo guardar el logo en Supabase.');
     }

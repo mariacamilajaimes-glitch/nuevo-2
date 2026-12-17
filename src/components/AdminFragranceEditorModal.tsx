@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { CatalogFragrance, MainCategory, RadarAppearance } from '../data/fraganzaCatalog';
 import { saveAdminFragranceUpdate, resetAdminFragranceUpdate, getStoredOverrides, getCustomizedCatalog, AccordItem } from '../services/catalogStore';
 import { getCustomAccordNames, loadAppSettings, saveCustomAccordNames } from '../services/appSettingsStore';
@@ -710,9 +711,9 @@ const AdminFragranceEditorModalContent: React.FC<
 
   const previewPhoto = imageUrl || getPerfumeBottlePhoto(fragrance.name, fragrance.gender, fragrance.image, fragrance.code);
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-[130] flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
       onPaste={handlePaste}
     >
       <div
@@ -1673,6 +1674,7 @@ const AdminFragranceEditorModalContent: React.FC<
         currentImage={imageUrl || previewPhoto}
         theme="dark"
       />
-    </div>
+    </div>,
+    document.body
   );
 };

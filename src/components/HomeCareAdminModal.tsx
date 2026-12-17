@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { HomeCareLine, HomeCareProduct } from '../services/homeCareStore';
 import { compressImage } from '../utils/imageCompressor';
 import { removeUniformBackground } from '../utils/backgroundRemover';
@@ -125,8 +126,8 @@ export const HomeCareAdminModal: React.FC<HomeCareAdminModalProps> = ({
     isLight ? 'text-stone-600' : 'text-[#F0D080]'
   }`;
 
-  return (
-    <div className="fixed inset-0 z-\[70\] flex items-center justify-center p-3 bg-black/80 backdrop-blur-md overflow-y-auto">
+  return createPortal(
+    <div className="fixed inset-0 z-[130] flex items-center justify-center p-3 bg-black/80 backdrop-blur-md overflow-y-auto">
       <div
         className={`relative w-full max-w-lg rounded-3xl border shadow-2xl my-2 sm:my-6 flex flex-col max-h-[calc(100dvh-1.5rem)] ${
           isLight ? 'bg-white border-stone-200 text-[#09090b]' : 'bg-[#0c0c0c] border-stone-800 text-stone-100'
@@ -322,6 +323,7 @@ export const HomeCareAdminModal: React.FC<HomeCareAdminModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

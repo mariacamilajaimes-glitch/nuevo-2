@@ -312,9 +312,7 @@
 .brands-showcase .brand-name {
   color: #e2c377 !important;
 }
-.brands-showcase .brand-logo-img {
-  filter: brightness(0) saturate(100%) invert(82%) sepia(28%) saturate(560%) hue-rotate(2deg) brightness(94%) contrast(88%);
-}
+
 .brands-showcase .border-stone-700 {
   border-color: #3f3f46;
 }
@@ -402,6 +400,24 @@
   mix-blend-mode: screen;
 }
 .theme-light .brand-ficha-img--legacy {
+  filter: none;
+  mix-blend-mode: multiply;
+}
+
+/* Logos de casas y marcas: un solo color que contraste con la tarjeta.
+   Blanco en modo noche y negro en modo dia; la transparencia se conserva. */
+.brand-logo-img {
+  filter: brightness(0) invert(1);
+  transition: filter 0.25s ease;
+}
+.theme-light .brand-logo-img {
+  filter: brightness(0);
+}
+.brand-logo-legacy {
+  filter: invert(1);
+  mix-blend-mode: screen;
+}
+.theme-light .brand-logo-legacy {
   filter: none;
   mix-blend-mode: multiply;
 }
