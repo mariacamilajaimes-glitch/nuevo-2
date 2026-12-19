@@ -295,6 +295,8 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
       })
       .filter((text) => text.trim().length > 0);
 
+    const strictGender = genderChoice === 'Dama' || genderChoice === 'Caballero';
+
     const scored = liveCatalog.map((perfume) => {
       const notesText = n(perfume.allNotes.join(' '));
       const familyText = n(perfume.family + ' ' + (perfume.subfamily || ''));
@@ -330,12 +332,14 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
         if (hits > 0) score += Math.min(35, hits * 12);
       });
 
-      // 1. Género: misma categoría o unisex.
-      if (genderChoice === 'Dama' || genderChoice === 'Caballero') {
+      // 1. Género: Dama/Caballero se filtran de forma estricta más abajo; aquí
+      // solo desempatamos dentro del grupo permitido. Unisex recibe un empuje
+      // fuerte para que sea el resultado habitual.
+      if (strictGender) {
         if (perfume.gender === genderChoice) score += 140;
         else if (perfume.gender === 'Unisex') score += 70;
       } else {
-        score += perfume.gender === 'Unisex' ? 60 : 40;
+        score += perfume.gender === 'Unisex' ? 120 : 0;
       }
 
       // 2. Familia principal (la respuesta más importante).
@@ -453,15 +457,15 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
       // Género (15)
       addDimension(
         15,
-        genderChoice === 'Dama' || genderChoice === 'Caballero'
+        strictGender
           ? perfume.gender === genderChoice
             ? 1
             : perfume.gender === 'Unisex'
-            ? 0.6
+            ? 0.5
             : 0
           : perfume.gender === 'Unisex'
           ? 1
-          : 0.8
+          : 0.75
       );
 
       // Familia (25)
@@ -561,11 +565,24 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
       };
     });
 
+    // Género elegido: Dama/Caballero nunca devuelven el género opuesto. Si
+    // hubiera poquísimas opciones del género pedido se completa con Unisex,
+    // jamás con el otro género.
+    let genderPool = scored;
+    if (strictGender) {
+      const sameGender = scored.filter((item) => item.perfume.gender === genderChoice);
+      genderPool =
+        sameGender.length > 0
+          ? sameGender
+          : scored.filter((item) => item.perfume.gender === 'Unisex');
+      if (genderPool.length === 0) genderPool = scored;
+    }
+
     // Si pidió evitar algo, se descartan esos perfumes; si quedan muy pocas
     // opciones, se aplica una penalización fuerte en lugar de eliminarlos.
-    let candidates = scored.filter((item) => !item.disqualified);
+    let candidates = genderPool.filter((item) => !item.disqualified);
     if (candidates.length < 5) {
-      candidates = scored.map((item) => ({
+      candidates = genderPool.map((item) => ({
         ...item,
         score: item.disqualified ? item.score - 400 : item.score
       }));
@@ -573,7 +590,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
 
     candidates.sort((a, b) => b.score - a.score);
     const topMatch = candidates[0] || {
-      perfume: liveCatalog[0] || CATALOG[0],
+      perfume: genderPool[0]?.perfume || liveCatalog[0] || CATALOG[0],
       score: 0,
       disqualified: false,
       matchPercent: 0

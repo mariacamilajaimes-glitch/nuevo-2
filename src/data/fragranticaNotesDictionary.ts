@@ -549,7 +549,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Rosa romántica',
       icon: '🌹',
       subgroup: 'Rosas Nobles',
-      notesSample: ['Rosa', 'Rosa de Damasco', 'Rosa Centifolia'],
+      notesSample: ['Rosa'],
       desc: 'Pétalos nobles, románticos y aterciopelados con sutil toque de rocío'
     },
     {
@@ -557,7 +557,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Jazmín elegante',
       icon: '🌸',
       subgroup: 'Flores Blancas',
-      notesSample: ['Jazmín', 'Azucena', 'Flores'],
+      notesSample: ['Jazmín', 'Jasmin', 'Jasmine', 'Azucena'],
       desc: 'Luz radiante, floral opulento, sensual y aristocrático'
     },
     {
@@ -581,7 +581,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Peonía suave',
       icon: '🌺',
       subgroup: 'Florales Frescos',
-      notesSample: ['Peonía', 'Camelia', 'Magnolia'],
+      notesSample: ['Camelia', 'Lilas', 'Petalia', 'Champaca'],
       desc: 'Floración etérea, luminosa, jugosa y femenina'
     },
     {
@@ -589,7 +589,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Lirio & Loto acuático',
       icon: '🪷',
       subgroup: 'Florales Acuáticos',
-      notesSample: ['Lirio', 'Loto', 'Nenúfar'],
+      notesSample: ['Lirio', 'Loto', 'Loto Azul', 'Nenúfar'],
       desc: 'Sensación zen de aguas calmas, transparencia y pureza'
     },
     {
@@ -597,7 +597,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Violeta & Iris atalcado',
       icon: '💜',
       subgroup: 'Atalcados Nobles',
-      notesSample: ['Violeta', 'Iris', 'Polvo'],
+      notesSample: ['Violeta', 'Violeta De Parma', 'Iris', 'Violeta / Iris', 'Polvo', 'Talco'],
       desc: 'Aura sedosa, atalcada de lujo señorial y misterio atemporal'
     },
     {
@@ -605,7 +605,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Orquídea & Tiaré exótico',
       icon: '💮',
       subgroup: 'Tropicales Exóticos',
-      notesSample: ['Orquídea', 'Tiaré', 'Ylang-Ylang'],
+      notesSample: ['Orquídea', 'Orquídea De Noche', 'Orquídea Silvestre', 'Tiaré', 'Ylang-Ylang'],
       desc: 'Aroma playero, cálido, solar y profundamente embriagador'
     },
     {
@@ -613,7 +613,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Tuberosa & Azahar',
       icon: '🌼',
       subgroup: 'Florales Intensos',
-      notesSample: ['Tuberosa', 'Azahar', 'Gardenia'],
+      notesSample: ['Gardenia', 'Azucena', 'Naranjo', 'Datura', 'Amarilis'],
       desc: 'Presencia magnética, estela floral intensa que no pasa desapercibida'
     }
   ],
@@ -624,7 +624,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Vainilla cremosa',
       icon: '🍦',
       subgroup: 'Vainillas Puras',
-      notesSample: ['Vainilla', 'Vainilla Bourbon'],
+      notesSample: ['Vainilla'],
       desc: 'Cremosa, reconfortante, cálida y golosa de máxima fijación'
     },
     {
@@ -632,7 +632,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Caramelo & Pralinés',
       icon: '🍬',
       subgroup: 'Azúcares Tostados',
-      notesSample: ['Caramelo / Dulces', 'Praliné', 'Caramel'],
+      notesSample: ['Caramelo / Dulces', 'Caramel', 'Crema Batida', 'Merengue', 'Tiramisú'],
       desc: 'Toffee derretido con avellanas tostadas y mantequilla tibia'
     },
     {
@@ -640,7 +640,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Coco dulce & Lácteo',
       icon: '🥥',
       subgroup: 'Tropical Gourmand',
-      notesSample: ['Coco', 'Crema De Coco', 'Leche'],
+      notesSample: ['Coco', 'Crema De Coco', 'Néctar De Coco', 'Leche'],
       desc: 'Pulpa de coco untuosa, textura cremosa de batido y dulzor veraniego'
     },
     {
@@ -648,7 +648,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Café & Cacao puro',
       icon: '☕',
       subgroup: 'Gourmand Nocturno',
-      notesSample: ['Café', 'Chocolate / Cacao', 'Kulfi'],
+      notesSample: ['Café', 'Grano De Café', 'Chocolate / Cacao', 'Chocolate / Cacao Oscuro', 'Kulfi (Helado Indio)'],
       desc: 'Grano de café tostado energizante y cacao amargo-dulce seductor'
     },
     {
@@ -656,7 +656,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Miel & Haba Tonka',
       icon: '🍯',
       subgroup: 'Néctares Balsámicos',
-      notesSample: ['Miel', 'Haba Tonka', 'Dátiles'],
+      notesSample: ['Miel', 'Dátiles', 'Cumarina'],
       desc: 'Néctar dorado viscoso con notas balsámicas de almendra y heno'
     },
     {
@@ -664,7 +664,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Marshmallow & Algodón',
       icon: '☁️',
       subgroup: 'Golosinas Tiernas',
-      notesSample: ['Marshmallow', 'Algodón de Azúcar', 'Zefir'],
+      notesSample: ['Marshmallow', 'Zefir', 'Crema Batida'],
       desc: 'Esponjosa nube azucarada suave, tierna y divertida'
     },
     {
@@ -672,7 +672,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Pistacho & Avellana',
       icon: '🍨',
       subgroup: 'Frutos Secos Gourmet',
-      notesSample: ['Pistacho', 'Avellana', 'Frutos Secos'],
+      notesSample: ['Pistacho', 'Avellana', 'Almendra', 'Almendra Amarga', 'Frutos Secos'],
       desc: 'Helado cremoso de pistacho artesanal de tendencia viral'
     },
     {
@@ -680,7 +680,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Dátiles & Licores Dulces',
       icon: '🍸',
       subgroup: 'Gourmand Licoroso',
-      notesSample: ['Dátiles', 'Ron', 'Licor'],
+      notesSample: ['Dátiles', 'Ron', 'Licor', 'Vodka', 'Champán'],
       desc: 'Dulzor opulento árabe bañado en licor dorado y canela'
     }
   ],
@@ -691,7 +691,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Limón & Bergamota',
       icon: '🍋',
       subgroup: 'Cítricos Chispeantes',
-      notesSample: ['Limón / Cítricos', 'Bergamota', 'Verbena'],
+      notesSample: ['Limón / Cítricos', 'Beramota', 'Limo', 'Limas', 'Verbena'],
       desc: 'Chispa ácida luminosa, elegante y llena de vitalidad inmediata'
     },
     {
@@ -699,7 +699,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Naranja & Mandarina',
       icon: '🍊',
       subgroup: 'Hespérides Dulces',
-      notesSample: ['Naranja / Mandarina', 'Clementina'],
+      notesSample: ['Naranja / Mandarina', 'Naranjo', 'Kumquat', 'Nectarina'],
       desc: 'Zumo jugoso mediterráneo, alegre y cargado de sol y frescor'
     },
     {
@@ -707,7 +707,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Brisa marina & Océano',
       icon: '🌊',
       subgroup: 'Acuáticos Salinos',
-      notesSample: ['Notas Marinas / Acuáticas', 'Sal De Mar', 'Ozono'],
+      notesSample: ['Notas Marinas / Acuáticas', 'Marina', 'Sal De Mar', 'Notas Ozónicas'],
       desc: 'El aroma de las olas rompiendo, brisa pura y salitre estimulante'
     },
     {
@@ -715,7 +715,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Algas & Profundidad marina',
       icon: '⚓',
       subgroup: 'Marina Profunda',
-      notesSample: ['Posidonia (Alga Marina)', 'Yodo', 'Calypso'],
+      notesSample: ['Posidonia (Alga Marina)', 'Yodo', 'Calypso', 'Notas Minerales'],
       desc: 'Inmersión oceánica profunda, fresca, yodada y de gran misterio'
     },
     {
@@ -723,7 +723,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Pomelo & Toronja',
       icon: '🍊',
       subgroup: 'Cítricos Tónicos',
-      notesSample: ['Pomelo', 'Toronja'],
+      notesSample: ['Kumquat', 'Limo', 'Limas', 'Nectarina'],
       desc: 'Amargor tónico sofisticado, limpio y sumamente moderno'
     },
     {
@@ -731,7 +731,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Menta helada & Hielo',
       icon: '🧊',
       subgroup: 'Gélidos Glaciares',
-      notesSample: ['Menta Fresca', 'Notas De Hielo'],
+      notesSample: ['Menta Fresca', 'Mente', 'Notas De Hielo', 'Notas Minerales'],
       desc: 'Efecto frío bajo cero vigorizante que renueva cuerpo y mente'
     },
     {
@@ -739,7 +739,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Té verde & Hierbas',
       icon: '🍵',
       subgroup: 'Verdes Aromáticos',
-      notesSample: ['Té Verde', 'Notas Verdes', 'Césped'],
+      notesSample: ['Té Verde', 'Notas Verdes', 'Césped', 'Hojas Verdes', 'Hierbas Verdes'],
       desc: 'Frescura campestre limpia, hojas verdes y serenidad pura'
     },
     {
@@ -747,7 +747,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Melón acuático & Pepino',
       icon: '🥒',
       subgroup: 'Acuáticos Frutales',
-      notesSample: ['Melón', 'Pepino', 'Bambú'],
+      notesSample: ['Melón', 'Melón Cantalupo', 'Pepino', 'Bambú', 'Sandía'],
       desc: 'Hidratación pura crujiente, dulce y relajada'
     }
   ],
@@ -758,7 +758,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Sándalo & Cedro noble',
       icon: '🪵',
       subgroup: 'Maderas Nobles',
-      notesSample: ['Maderas (Cedro/Sándalo)', 'Roble'],
+      notesSample: ['Maderas (Cedro/Sándalo)', 'Sandalo', 'Cedar', 'Roble', 'Teca'],
       desc: 'Cremoso, señorial, arquitectónico, versátil y de elegancia pura'
     },
     {
@@ -766,7 +766,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Oud árabe (Agarwood)',
       icon: '👑',
       subgroup: 'Maderas Sagradas',
-      notesSample: ['Agarwood (Oud)', 'Incienso / Resinas'],
+      notesSample: ['Agarwood (Oud)', 'Oud', 'Oud Suave', 'Incienso / Resinas'],
       desc: 'La madera más valiosa de Oriente Medio, opulenta y misteriosa'
     },
     {
@@ -774,7 +774,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Cuero intenso & Gamuza',
       icon: '🧥',
       subgroup: 'Cueros Nobles',
-      notesSample: ['Cuero', 'Gamuza'],
+      notesSample: ['Cuero', 'Abedul', 'Tabaco Rubio'],
       desc: 'Carácter viril, chaqueta de cuero de diseñador, sobrio y audaz'
     },
     {
@@ -782,7 +782,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Ámbar & Ambroxan',
       icon: '🔮',
       subgroup: 'Ambarados Modernos',
-      notesSample: ['Ámbar', 'Ambroxan', 'Amberwood'],
+      notesSample: ['Ámbar', 'Ambergris', 'Ambroxan', 'Amberwood'],
       desc: 'Calor radiante dorado, sensualidad y estela descomunal de cumplidos'
     },
     {
@@ -790,7 +790,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Especias cálidas (Canela)',
       icon: '🌶️',
       subgroup: 'Especias Ígneas',
-      notesSample: ['Especias (Canela/Pimienta)', 'Clavo'],
+      notesSample: ['Especias (Canela/Pimienta)', 'Casia', 'Cardamomo Negro', 'Clavel', 'Nutmeg'],
       desc: 'Calidez especiada excitante, picante, pasional y nocturna'
     },
     {
@@ -798,7 +798,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Cardamomo & Jengibre',
       icon: '🫚',
       subgroup: 'Especias Frías',
-      notesSample: ['Cardamomo', 'Jengibre'],
+      notesSample: ['Cardamomo', 'Cardamomo Negro', 'Jengibre', 'Coriandro'],
       desc: 'Especia fría aristocrática con efervescencia moderna y cautivadora'
     },
     {
@@ -806,7 +806,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Incienso & Resinas',
       icon: '🕯️',
       subgroup: 'Resinas Místicas',
-      notesSample: ['Incienso / Resinas', 'Benzoin', 'Ládano'],
+      notesSample: ['Incienso / Resinas', 'Benzoin', 'Ládano', 'Opopónaco', 'Elemi', 'Resinas'],
       desc: 'Humo sagrado oriental, introspectivo, balsámico y solemne'
     },
     {
@@ -814,7 +814,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Tabaco rubio & Papiro',
       icon: '🍂',
       subgroup: 'Hojas Nobles',
-      notesSample: ['Tabaco', 'Papiro', 'Tinto De Tabaco'],
+      notesSample: ['Tabaco', 'Tabaco Rubio', 'Papiro', 'Tinto De Tabaco'],
       desc: 'Tabaco aromático de pipa con facetas dulces de ciruela y madera seca'
     },
     {
@@ -822,7 +822,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Pachulí & Vetiver',
       icon: '🌱',
       subgroup: 'Maderas Terrosas',
-      notesSample: ['Pachulí', 'Vetiver', 'Cipriol (Nagarmota)'],
+      notesSample: ['Pachulí', 'Cipriol (Nagarmota)', 'Cypriol', 'Hierbas Verdes'],
       desc: 'Profundidad terrosa bohemia chic con elegancia atemporal'
     },
     {
@@ -830,7 +830,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Pino & Ciprés boscoso',
       icon: '🌲',
       subgroup: 'Bosques Resinosos',
-      notesSample: ['Pino / Ciprés', 'Guayaco'],
+      notesSample: ['Pino / Ciprés', 'Guayaco', 'Resina De Pino / Ciprés', 'Cedar'],
       desc: 'Resina balsámica verde, aire de montaña y fuerza natural'
     }
   ]
