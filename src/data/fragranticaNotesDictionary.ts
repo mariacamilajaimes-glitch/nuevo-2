@@ -540,6 +540,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
   label: string;
   icon: string;
   subgroup: string;
+  division?: 'Floral' | 'Frutal';
   notesSample: string[];
   desc: string;
 }[]> = {
@@ -549,6 +550,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Rosa romántica',
       icon: '🌹',
       subgroup: 'Rosas Nobles',
+      division: 'Floral',
       notesSample: ['Rosa'],
       desc: 'Pétalos nobles, románticos y aterciopelados con sutil toque de rocío'
     },
@@ -557,6 +559,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Jazmín elegante',
       icon: '🌸',
       subgroup: 'Flores Blancas',
+      division: 'Floral',
       notesSample: ['Jazmín', 'Gardenia'],
       desc: 'Luz radiante, floral opulento, sensual y aristocrático'
     },
@@ -565,6 +568,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Lavanda fresca',
       icon: '🪻',
       subgroup: 'Aromáticas',
+      division: 'Floral',
       notesSample: ['Lavanda', 'Hierbas Verdes', 'Romero'],
       desc: 'Frescura limpia, clásica europea, relajante y distinguida'
     },
@@ -573,6 +577,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Flores dulces avainilladas',
       icon: '🍯',
       subgroup: 'Floral Gourmand',
+      division: 'Floral',
       notesSample: ['Notas Florales', 'Vainilla', 'Miel'],
       desc: 'Buqué floral bañado en néctar de vainilla cremosa y miel'
     },
@@ -581,6 +586,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Peonía suave',
       icon: '🌺',
       subgroup: 'Florales Frescos',
+      division: 'Floral',
       notesSample: ['Notas Florales', 'Gardenia', 'Lirio', 'Manzanilla'],
       desc: 'Floración etérea, luminosa, jugosa y femenina'
     },
@@ -589,6 +595,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Lirio & Loto acuático',
       icon: '🪷',
       subgroup: 'Florales Acuáticos',
+      division: 'Floral',
       notesSample: ['Lirio', 'Loto', 'Notas Marinas'],
       desc: 'Sensación zen de aguas calmas, transparencia y pureza'
     },
@@ -597,6 +604,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Violeta & Iris atalcado',
       icon: '💜',
       subgroup: 'Atalcados Nobles',
+      division: 'Floral',
       notesSample: ['Violeta', 'Iris', 'Talco', 'Notas Atalcadas'],
       desc: 'Aura sedosa, atalcada de lujo señorial y misterio atemporal'
     },
@@ -605,6 +613,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Orquídea & Tiaré exótico',
       icon: '💮',
       subgroup: 'Tropicales Exóticos',
+      division: 'Floral',
       notesSample: ['Orquídea', 'Gardenia', 'Loto'],
       desc: 'Aroma playero, cálido, solar y profundamente embriagador'
     },
@@ -613,8 +622,45 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Tuberosa & Azahar',
       icon: '🌼',
       subgroup: 'Florales Intensos',
+      division: 'Floral',
       notesSample: ['Gardenia', 'Naranjo', 'Jazmín', 'Manzanilla'],
       desc: 'Presencia magnética, estela floral intensa que no pasa desapercibida'
+    },
+    {
+      id: 'Frutas rojas y del bosque',
+      label: 'Frutas rojas & bayas',
+      icon: '🍓',
+      subgroup: 'Frutas Rojas y del Bosque',
+      division: 'Frutal',
+      notesSample: ['Fresa', 'Cereza', 'Zarzamora', 'Arandanos', 'Grosellas', 'Granada'],
+      desc: 'Bayas jugosas y frutas rojas brillantes, dulces y chispeantes'
+    },
+    {
+      id: 'Frutas tropicales y exóticas',
+      label: 'Tropicales & exóticas',
+      icon: '🥭',
+      subgroup: 'Frutas Tropicales',
+      division: 'Frutal',
+      notesSample: ['Piña', 'Mango', 'Maracuyá', 'Kiwi', 'Higo', 'Yuzu'],
+      desc: 'Piña dorada, mango maduro, maracuyá y kiwi: explosión frutal exótica'
+    },
+    {
+      id: 'Melocotón, pera y manzana',
+      label: 'Hueso & pepita',
+      icon: '🍑',
+      subgroup: 'Frutas de Hueso y Pepita',
+      division: 'Frutal',
+      notesSample: ['Melocotón', 'Pera', 'Manzana', 'Ciruela'],
+      desc: 'Melocotón aterciopelado, pera jugosa, manzana crujiente y ciruela dulce'
+    },
+    {
+      id: 'Melón y sandía fresca',
+      label: 'Melón & sandía',
+      icon: '🍉',
+      subgroup: 'Frutas Acuosas',
+      division: 'Frutal',
+      notesSample: ['Melón', 'Sandía'],
+      desc: 'Melón y sandía maduros, frescos, acuosos y ligeramente dulces'
     }
   ],
 

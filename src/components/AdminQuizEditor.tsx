@@ -158,6 +158,7 @@ export const AdminQuizEditor: React.FC = () => {
         label: 'Nuevo acorde',
         icon: '✨',
         subgroup: 'Acordes',
+        division: activeFamily === 'Floral' ? 'Floral' : undefined,
         notesSample: [],
         desc: 'Describe este acorde para que el algoritmo lo reconozca.'
       });
@@ -625,6 +626,23 @@ export const AdminQuizEditor: React.FC = () => {
                                 />
                               </div>
                             </div>
+                              {activeFamily === 'Floral' && (
+                                <div>
+                                  <label className={labelClass}>División interna</label>
+                                  <select
+                                    value={sub.division || 'Floral'}
+                                    onChange={(e) =>
+                                      updateSubfamily(index, {
+                                        division: e.target.value as 'Floral' | 'Frutal'
+                                      })
+                                    }
+                                    className={inputClass}
+                                  >
+                                    <option value="Floral">Floral</option>
+                                    <option value="Frutal">Frutal</option>
+                                  </select>
+                                </div>
+                              )}
                             <div>
                               <label className={labelClass}>Descripción</label>
                               <input

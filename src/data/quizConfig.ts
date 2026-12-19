@@ -64,6 +64,8 @@ export interface QuizSubfamily {
   /** Imagen representativa del acorde. */
   image?: string;
   subgroup: string;
+  /** División interna de una familia mixta (p. ej. Floral / Frutal). */
+  division?: 'Floral' | 'Frutal';
   notesSample: string[];
   desc: string;
 }
@@ -241,10 +243,10 @@ const DEFAULT_QUESTIONS: QuizQuestion[] = [
     options: [
       {
         id: 'Floral',
-        label: 'Floral',
+        label: 'Floral / Frutal',
         icon: '🌸',
         description:
-          'Rosas románticas, jazmín noble, peonía fresca y lavanda'
+          'Rosas románticas, jazmín noble, peonía fresca y lavanda, o frutas rojas, tropicales y de hueso'
       },
       {
         id: 'Dulce / Acaramelado',
@@ -620,6 +622,10 @@ export function normalizeQuizConfig(raw: unknown): QuizConfig {
           icon: typeof item.icon === 'string' ? item.icon : '✨',
           image: typeof item.image === 'string' ? item.image : undefined,
           subgroup: typeof item.subgroup === 'string' ? item.subgroup : 'Acordes',
+          division:
+            item.division === 'Floral' || item.division === 'Frutal'
+              ? item.division
+              : undefined,
           notesSample: Array.isArray(item.notesSample)
             ? item.notesSample.filter((note): note is string => typeof note === 'string')
             : [],

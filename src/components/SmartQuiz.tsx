@@ -8,7 +8,8 @@ import {
   QuizImageSide,
   getQuizOptionLabel,
   getQuizQuestion,
-  getQuizSubfamilies
+  getQuizSubfamilies,
+  QuizSubfamily
 } from '../data/quizConfig';
 import {
   getCachedQuizConfig,
@@ -118,6 +119,111 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
   const optionLabel = (questionId: number, optionId: string) =>
     getQuizOptionLabel(quizConfig, questionId, optionId);
   const familySubfamilies = getQuizSubfamilies(quizConfig, familyChoice);
+  const visibleSubfamilies = (familySubfamilies || []).filter((sub) => {
+    if (!subfamilyFilter.trim()) return true;
+    return (
+      includesNormalized(sub.label, subfamilyFilter) ||
+      includesNormalized(sub.desc, subfamilyFilter) ||
+      includesNormalized(sub.subgroup, subfamilyFilter) ||
+      includesNormalized(sub.division || '', subfamilyFilter) ||
+      sub.notesSample.some((n) => includesNormalized(n, subfamilyFilter))
+    );
+  });
+  const hasSubfamilyDivisions =
+    familyChoice === 'Floral' && visibleSubfamilies.some((sub) => Boolean(sub.division));
+  const divisionSections = [
+    {
+      key: 'Floral',
+      title: 'Flores',
+      subtitle: 'Rosas, jazmín, flores blancas y bouquet clásico',
+      items: visibleSubfamilies.filter((sub) => sub.division !== 'Frutal')
+    },
+    {
+      key: 'Frutal',
+      title: 'Frutas',
+      subtitle: 'Frutas rojas, tropicales, de hueso y acuosas',
+      items: visibleSubfamilies.filter((sub) => sub.division === 'Frutal')
+    }
+  ].filter((section) => section.items.length > 0);
+
+  const renderSubfamilyCard = (sub: QuizSubfamily) => {
+    const selected = subFamilyChoices.includes(sub.id);
+    return (
+      <button
+        key={sub.id}
+        type="button"
+        onClick={() => handleToggleSubfamily(sub.id)}
+        className={`p-4 rounded-2xl text-left border transition-all duration-200 flex flex-col justify-between space-y-2 group ${
+          selected
+            ? isLight
+              ? 'bg-amber-100/90 border-[#C9A84C] text-[#09090b] font-semibold shadow-md ring-1 ring-[#C9A84C]'
+              : 'bg-[#C9A84C]/20 border-[#C9A84C] text-stone-100 font-semibold shadow-lg shadow-[#C9A84C]/15 ring-1 ring-[#C9A84C]'
+            : isLight
+            ? 'bg-white border-stone-200 text-[#09090b] hover:border-amber-400 hover:bg-stone-50'
+            : 'bg-[#141414] border-stone-800 text-stone-300 hover:border-[#C9A84C]/40 hover:bg-[#181818]'
+        }`}
+      >
+        <div className="flex items-start justify-between w-full gap-2">
+          <div className="flex items-center gap-2">
+            <QuizVisual
+              src={sub.image || getQuizSubfamilyImage(sub.notesSample)}
+              alt={sub.label}
+              className="w-10 h-10 shrink-0"
+              roundedClassName="rounded-xl"
+            />
+            <div>
+              <span className={`text-sm font-bold block transition-colors ${
+                isLight
+                  ? 'text-[#09090b] group-hover:text-[#926615]'
+                  : 'text-stone-100 group-hover:text-[#F0D080]'
+              }`}>
+                {sub.label}
+              </span>
+              <span className={`text-[10px] uppercase font-mono tracking-wider ${
+                isLight ? 'text-amber-800' : 'text-[#C9A84C]/80'
+              }`}>
+                {sub.subgroup}
+              </span>
+            </div>
+          </div>
+          <div
+            className={`w-5 h-5 rounded-md flex items-center justify-center border shrink-0 transition-colors ${
+              selected
+                ? 'bg-[#C9A84C] border-[#C9A84C] text-stone-950 font-bold'
+                : isLight
+                ? 'border-stone-300 bg-stone-100'
+                : 'border-stone-700 bg-stone-900'
+            }`}
+          >
+            {selected && <CheckCircle2 className="w-4 h-4" />}
+          </div>
+        </div>
+
+        <p className={`text-[11px] line-clamp-2 leading-relaxed ${
+          isLight ? 'text-stone-600' : 'text-stone-400'
+        }`}>
+          {sub.desc}
+        </p>
+
+        <div className={`flex flex-wrap gap-1 pt-1 border-t ${
+          isLight ? 'border-stone-200' : 'border-stone-800/60'
+        }`}>
+          {sub.notesSample.map((n, i) => (
+            <span
+              key={i}
+              className={`px-1.5 py-0.5 rounded text-[9px] border ${
+                isLight
+                  ? 'bg-stone-100 text-stone-700 border-stone-200'
+                  : 'bg-stone-900/90 text-stone-300 border border-stone-800'
+              }`}
+            >
+              {n}
+            </span>
+          ))}
+        </div>
+      </button>
+    );
+  };
 
   const optionImage = (questionId: number, optionId: string, custom?: string) => {
     const questionConfig = getQuizQuestion(quizConfig, questionId);
@@ -1076,7 +1182,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                 </span>
               </div>
               <p className={`text-xs md:text-sm mt-1 ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>
-                {question(6).subtitle} <span className={isLight ? 'text-[#926615] font-bold' : 'text-[#F0D080] font-semibold'}>{familyChoice}</span>
+                {question(6).subtitle} <span className={isLight ? 'text-[#926615] font-bold' : 'text-[#F0D080] font-semibold'}>{optionLabel(5, familyChoice)}</span>
               </p>
 
               {/* Quick filter input */}
@@ -1086,7 +1192,7 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
                   type="text"
                   value={subfamilyFilter}
                   onChange={(e) => setSubfamilyFilter(e.target.value)}
-                  placeholder={`Filtrar notas de ${familyChoice} (ej. vainilla, oud, lavanda, bergamota)...`}
+                  placeholder={`Filtrar notas de ${optionLabel(5, familyChoice)} (ej. ${familyChoice === 'Floral' ? 'rosa, jazmín, fresa, mango, melocotón' : 'vainilla, oud, lavanda, bergamota'})...`}
                   className={`w-full border rounded-xl pl-10 pr-4 py-2 text-xs focus:outline-none ${
                     isLight
                       ? 'bg-stone-50 border-stone-300 text-[#09090b] placeholder-stone-400 focus:border-amber-500 shadow-xs'
@@ -1096,96 +1202,41 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-1 max-h-[50vh] overflow-y-auto pr-1">
-              {(familySubfamilies || [])
-                .filter((sub) => {
-                  if (!subfamilyFilter.trim()) return true;
-                  return (
-                    includesNormalized(sub.label, subfamilyFilter) ||
-                    includesNormalized(sub.desc, subfamilyFilter) ||
-                    includesNormalized(sub.subgroup, subfamilyFilter) ||
-                    sub.notesSample.some((n) => includesNormalized(n, subfamilyFilter))
-                  );
-                })
-                .map((sub) => {
-                  const selected = subFamilyChoices.includes(sub.id);
-                  return (
-                    <button
-                      key={sub.id}
-                      type="button"
-                      onClick={() => handleToggleSubfamily(sub.id)}
-                      className={`p-4 rounded-2xl text-left border transition-all duration-200 flex flex-col justify-between space-y-2 group ${
-                        selected
-                          ? isLight
-                            ? 'bg-amber-100/90 border-[#C9A84C] text-[#09090b] font-semibold shadow-md ring-1 ring-[#C9A84C]'
-                            : 'bg-[#C9A84C]/20 border-[#C9A84C] text-stone-100 font-semibold shadow-lg shadow-[#C9A84C]/15 ring-1 ring-[#C9A84C]'
-                          : isLight
-                          ? 'bg-white border-stone-200 text-[#09090b] hover:border-amber-400 hover:bg-stone-50'
-                          : 'bg-[#141414] border-stone-800 text-stone-300 hover:border-[#C9A84C]/40 hover:bg-[#181818]'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between w-full gap-2">
-                        <div className="flex items-center gap-2">
-                          <QuizVisual
-                            src={sub.image || getQuizSubfamilyImage(sub.notesSample)}
-                            alt={sub.label}
-                            className="w-10 h-10 shrink-0"
-                            roundedClassName="rounded-xl"
-                          />
-                          <div>
-                            <span className={`text-sm font-bold block transition-colors ${
-                              isLight
-                                ? 'text-[#09090b] group-hover:text-[#926615]'
-                                : 'text-stone-100 group-hover:text-[#F0D080]'
-                            }`}>
-                              {sub.label}
-                            </span>
-                            <span className={`text-[10px] uppercase font-mono tracking-wider ${
-                              isLight ? 'text-amber-800' : 'text-[#C9A84C]/80'
-                            }`}>
-                              {sub.subgroup}
-                            </span>
-                          </div>
-                        </div>
-                        <div
-                          className={`w-5 h-5 rounded-md flex items-center justify-center border shrink-0 transition-colors ${
-                            selected
-                              ? 'bg-[#C9A84C] border-[#C9A84C] text-stone-950 font-bold'
-                              : isLight
-                              ? 'border-stone-300 bg-stone-100'
-                              : 'border-stone-700 bg-stone-900'
-                          }`}
-                        >
-                          {selected && <CheckCircle2 className="w-4 h-4" />}
-                        </div>
-                      </div>
-
-                      <p className={`text-[11px] line-clamp-2 leading-relaxed ${
-                        isLight ? 'text-stone-600' : 'text-stone-400'
+            {hasSubfamilyDivisions ? (
+              <div className="space-y-4 pt-1 max-h-[50vh] overflow-y-auto pr-1">
+                {divisionSections.map((section) => (
+                  <div key={section.key} className="space-y-2">
+                    <div className="flex items-baseline gap-2 flex-wrap">
+                      <h3 className={`text-sm font-bold font-serif-luxury ${
+                        isLight ? 'text-[#926615]' : 'text-[#F0D080]'
                       }`}>
-                        {sub.desc}
-                      </p>
-
-                      <div className={`flex flex-wrap gap-1 pt-1 border-t ${
-                        isLight ? 'border-stone-200' : 'border-stone-800/60'
-                      }`}>
-                        {sub.notesSample.map((n, i) => (
-                          <span
-                            key={i}
-                            className={`px-1.5 py-0.5 rounded text-[9px] border ${
-                              isLight
-                                ? 'bg-stone-100 text-stone-700 border-stone-200'
-                                : 'bg-stone-900/90 text-stone-300 border border-stone-800'
-                            }`}
-                          >
-                            {n}
-                          </span>
-                        ))}
-                      </div>
-                    </button>
-                  );
-                })}
-            </div>
+                        {section.title}
+                      </h3>
+                      <span className={`text-[10px] ${isLight ? 'text-stone-500' : 'text-stone-500'}`}>
+                        {section.subtitle}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                      {section.items.map((sub) => renderSubfamilyCard(sub))}
+                    </div>
+                  </div>
+                ))}
+                {visibleSubfamilies.length === 0 && (
+                  <p className={`text-xs text-center py-6 ${isLight ? 'text-stone-500' : 'text-stone-500'}`}>
+                    No hay acordes que coincidan con “{subfamilyFilter}”.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-1 max-h-[50vh] overflow-y-auto pr-1">
+                {visibleSubfamilies.map((sub) => renderSubfamilyCard(sub))}
+                {visibleSubfamilies.length === 0 && (
+                  <p className={`col-span-full text-xs text-center py-6 ${isLight ? 'text-stone-500' : 'text-stone-500'}`}>
+                    No hay acordes que coincidan con “{subfamilyFilter}”.
+                  </p>
+                )}
+              </div>
+            )}
 
             <div className={`pt-4 flex justify-between items-center border-t ${
               isLight ? 'border-stone-200' : 'border-stone-800/80'
