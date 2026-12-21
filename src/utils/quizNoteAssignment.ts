@@ -1,6 +1,11 @@
 import { CatalogFragrance, MainCategory } from '../data/fraganzaCatalog';
 import { QuizConfig, QuizSubfamily } from '../data/quizConfig';
 import { FRAGRANTICA_NOTES } from '../data/fragranticaNotesDictionary';
+import {
+  buildCanonicalNoteMap,
+  canonicalNoteName,
+  normalizeNoteKey
+} from './noteNormalization';
 
 /**
  * Asigna automáticamente al Test Inteligente cualquier nota nueva del catálogo.
@@ -49,14 +54,7 @@ const FAMILY_ORDER: MainCategory[] = [
   'Amaderado / Oriental'
 ];
 
-export function normalizeNoteKey(value: string): string {
-  return String(value || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
-}
+export { normalizeNoteKey };
 
 const normalize = normalizeNoteKey;
 
@@ -435,6 +433,20 @@ export function syncQuizNotesWithCatalog(
   const removedDuplicates: string[] = [];
   const seen = new Set<string>();
 
+  // Todas las notas del catálogo y del test se comparan con una sola grafía
+  // canónica: "ambar" y "Ámbar" son la misma nota y se conserva la más usada.
+  const catalogSources = catalog.map((fragrance) => [
+    ...(fragrance.pyramid?.top || []),
+    ...(fragrance.pyramid?.heart || []),
+    ...(fragrance.pyramid?.base || []),
+    ...(fragrance.allNotes || []),
+    ...(fragrance.aromasClave || [])
+  ]);
+  const quizNotes = Object.values(config.subfamilies || {})
+    .flat()
+    .flatMap((acorde) => acorde?.notesSample || []);
+  const canonicalMap = buildCanonicalNoteMap(catalogSources, quizNotes);
+
   const entries: AcordeEntry[] = [];
   const subfamilies = {} as Record<MainCategory, QuizSubfamily[]>;
 
@@ -443,7 +455,7 @@ export function syncQuizNotesWithCatalog(
     subfamilies[family] = list.map((acorde) => {
       const notes: string[] = [];
       for (const raw of acorde.notesSample || []) {
-        const note = String(raw || '').trim();
+        const note = canonicalNoteName(String(raw || ''), canonicalMap);
         if (!note) continue;
         const key = normalize(note);
         if (!key) continue;
@@ -464,13 +476,14 @@ export function syncQuizNotesWithCatalog(
   for (const [key, info] of catalogNotes) {
     if (seen.has(key)) continue;
 
-    const target = chooseAcorde(entries, info.note, info);
+    const note = canonicalNoteName(info.note, canonicalMap) || info.note;
+    const target = chooseAcorde(entries, note, info);
     if (!target) continue;
 
-    target.acorde.notesSample = [...target.acorde.notesSample, info.note];
+    target.acorde.notesSample = [...target.acorde.notesSample, note];
     seen.add(key);
     added.push({
-      note: info.note,
+      note,
       acordeId: target.acorde.id,
       acordeLabel: target.acorde.label,
       family: target.family

@@ -858,7 +858,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Pino & Ciprés boscoso',
       icon: '🌲',
       subgroup: 'Bosques Resinosos',
-      notesSample: ['Pino', 'Ciprés', 'Enebro', 'Pino.'],
+      notesSample: ['Pino', 'Ciprés', 'Enebro'],
       desc: 'Resina balsámica verde, aire de montaña y fuerza natural'
     }
   ]

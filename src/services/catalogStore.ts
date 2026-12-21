@@ -27,6 +27,13 @@ import {
 } from './supabase';
 import { hasAdminSession } from './adminAuth';
 import { getCatalogEntryMeta } from './appSettingsStore';
+import {
+  buildCanonicalNoteMap,
+  canonicalNoteName,
+  canonicalizeNoteList,
+  cleanNoteSpelling,
+  normalizeNoteKey
+} from '../utils/noteNormalization';
 
 export interface AccordItem {
   name: string;
@@ -366,6 +373,62 @@ export interface CatalogQueryOptions {
   includeInactive?: boolean;
 }
 
+/** Listas de notas que representan el uso real de cada nota en el catálogo. */
+function catalogNoteSources(catalog: CatalogFragrance[]): string[][] {
+  return catalog.map((fragrance) => [
+    ...(fragrance.pyramid?.top || []),
+    ...(fragrance.pyramid?.heart || []),
+    ...(fragrance.pyramid?.base || []),
+    ...(fragrance.aromasClave || [])
+  ]);
+}
+
+/**
+ * Mapa de grafías canónicas para el catálogo actual. Si una nota aparece como
+ * "ambar" y "Ámbar", se queda la grafía más usada y la otra se fusiona.
+ */
+function buildCatalogCanonicalNoteMap(
+  catalog: CatalogFragrance[],
+  extraSources: string[][] = []
+): Map<string, string> {
+  const customNoteNames = Object.values(inMemoryCustomNotes)
+    .map((detail) => cleanNoteSpelling(detail.originalName))
+    .filter(Boolean);
+  return buildCanonicalNoteMap(
+    [...catalogNoteSources(catalog), ...extraSources],
+    customNoteNames
+  );
+}
+
+function canonicalizeFragranceNotes(
+  fragrance: CatalogFragrance,
+  canonicalMap: Map<string, string>
+): CatalogFragrance {
+  const rawTop = fragrance.pyramid?.top || [];
+  const rawHeart = fragrance.pyramid?.heart || [];
+  const rawBase = fragrance.pyramid?.base || [];
+  const top = canonicalizeNoteList(rawTop, canonicalMap);
+  const heart = canonicalizeNoteList(rawHeart, canonicalMap);
+  const base = canonicalizeNoteList(rawBase, canonicalMap);
+  const allSource =
+    Array.isArray(fragrance.allNotes) && fragrance.allNotes.length > 0
+      ? fragrance.allNotes
+      : [...rawTop, ...rawHeart, ...rawBase];
+  const allNotes = canonicalizeNoteList(allSource, canonicalMap);
+
+  return {
+    ...fragrance,
+    pyramid: {
+      ...fragrance.pyramid,
+      top,
+      heart,
+      base
+    },
+    allNotes,
+    aromasClave: canonicalizeNoteList(fragrance.aromasClave || [], canonicalMap)
+  };
+}
+
 /** Get the customized catalog with admin overrides applied. */
 export function getCustomizedCatalog(options: CatalogQueryOptions = {}): CatalogFragrance[] {
   const overrides = inMemoryOverrides;
@@ -449,7 +512,15 @@ export function getCustomizedCatalog(options: CatalogQueryOptions = {}): Catalog
     };
   });
 
-  return [...baseCatalog, ...extras].filter((fragrance) => {
+  // Todas las grafías repetidas se fusionan antes de entregar el catálogo a
+  // cualquier vista (catálogo, buscador, test, ficha o comparador).
+  const combined = [...baseCatalog, ...extras];
+  const canonicalMap = buildCatalogCanonicalNoteMap(combined);
+  const canonicalCatalog = combined.map((fragrance) =>
+    canonicalizeFragranceNotes(fragrance, canonicalMap)
+  );
+
+  return canonicalCatalog.filter((fragrance) => {
     const meta = getCatalogEntryMeta(fragrance.code);
     fragrance.area = meta.area;
     fragrance.isActive = meta.available;
@@ -460,6 +531,36 @@ export function getCustomizedCatalog(options: CatalogQueryOptions = {}): Catalog
     if (!includeInactive && !meta.available) return false;
     return true;
   });
+}
+
+/**
+ * Devuelve la grafía canónica de una nota usando el catálogo vivo. Sirve para
+ * que cualquier nota nueva que escriba el administrador se guarde ya unificada.
+ */
+export function canonicalizeNoteNameForCatalog(noteName: string): string {
+  const clean = cleanNoteSpelling(noteName);
+  if (!clean) return clean;
+  const catalog = getCustomizedCatalog({ includeInactive: true });
+  const map = buildCatalogCanonicalNoteMap(catalog, [[clean]]);
+  return canonicalNoteName(clean, map);
+}
+
+/**
+ * Unifica y elimina repetidas en varios grupos de notas (pirámide y lista
+ * completa) usando una sola grafía canónica para todos.
+ */
+export function canonicalizeNoteGroups(groups: string[][]): string[][] {
+  const catalog = getCustomizedCatalog({ includeInactive: true });
+  const flatIncoming = Array.from(
+    new Set(
+      groups
+        .flatMap((group) => group || [])
+        .map((note) => cleanNoteSpelling(note))
+        .filter(Boolean)
+    )
+  );
+  const map = buildCatalogCanonicalNoteMap(catalog, [flatIncoming]);
+  return groups.map((group) => canonicalizeNoteList(group || [], map));
 }
 
 // Get single customized fragrance by code or ID
@@ -489,13 +590,49 @@ export async function saveAdminFragranceUpdate(
       }
     }
 
-    const sanitizedPyramid = updates.pyramid ? {
-      top: sanitizeNotesArray(updates.pyramid.top || []),
-      heart: sanitizeNotesArray(updates.pyramid.heart || []),
-      base: sanitizeNotesArray(updates.pyramid.base || [])
-    } : existing.pyramid;
+    // Unifica automáticamente las notas repetidas antes de guardar: si el
+    // admin escribe "ambar" y el catálogo ya usa "Ámbar", se guarda "Ámbar".
+    const incomingPyramid = updates.pyramid
+      ? {
+          top: sanitizeNotesArray(updates.pyramid.top || []),
+          heart: sanitizeNotesArray(updates.pyramid.heart || []),
+          base: sanitizeNotesArray(updates.pyramid.base || [])
+        }
+      : null;
+    const incomingAllNotes = updates.allNotes
+      ? sanitizeNotesArray(updates.allNotes)
+      : null;
+    const incomingFlat = Array.from(
+      new Set(
+        [
+          ...(incomingPyramid?.top || []),
+          ...(incomingPyramid?.heart || []),
+          ...(incomingPyramid?.base || []),
+          ...(incomingAllNotes || [])
+        ]
+          .map((note) => cleanNoteSpelling(note))
+          .filter(Boolean)
+      )
+    );
+    const currentCatalog = getCustomizedCatalog({ includeInactive: true });
+    const canonicalMap = buildCatalogCanonicalNoteMap(
+      currentCatalog,
+      incomingFlat.length > 0 ? [incomingFlat] : []
+    );
 
-    const sanitizedAllNotes = updates.allNotes ? sanitizeNotesArray(updates.allNotes) : existing.allNotes;
+    const sourcePyramid = incomingPyramid || existing.pyramid;
+    const sanitizedPyramid = sourcePyramid
+      ? {
+          top: canonicalizeNoteList(sourcePyramid.top || [], canonicalMap),
+          heart: canonicalizeNoteList(sourcePyramid.heart || [], canonicalMap),
+          base: canonicalizeNoteList(sourcePyramid.base || [], canonicalMap)
+        }
+      : existing.pyramid;
+
+    const sourceAllNotes = incomingAllNotes || existing.allNotes;
+    const sanitizedAllNotes = sourceAllNotes
+      ? canonicalizeNoteList(sourceAllNotes, canonicalMap)
+      : existing.allNotes;
 
     const updatedEntry: FragranceOverride = {
       ...existing,
@@ -564,13 +701,42 @@ export function getStoredCustomNotes(): Record<string, CustomNoteDetail> {
 
 export function getStoredCustomNote(noteName: string): CustomNoteDetail | undefined {
   const key = noteName.toLowerCase().trim();
-  return inMemoryCustomNotes[key];
+  if (inMemoryCustomNotes[key]) return inMemoryCustomNotes[key];
+
+  // Busca también variantes que solo cambian mayúsculas, tildes o signos.
+  const targetKey = normalizeNoteKey(noteName);
+  if (!targetKey) return undefined;
+  for (const [storedKey, detail] of Object.entries(inMemoryCustomNotes)) {
+    const storedName = detail.originalName || storedKey;
+    if (normalizeNoteKey(storedName) === targetKey) return detail;
+  }
+  return undefined;
 }
 
 export async function saveCustomNoteDetail(note: CustomNoteDetail): Promise<void> {
   try {
-    const key = note.originalName.toLowerCase().trim();
+    const originalName = cleanNoteSpelling(note.originalName);
+    const canonicalName = canonicalizeNoteNameForCatalog(originalName) || originalName;
+    const key = canonicalName.toLowerCase().trim();
+    const normalizedName = normalizeNoteKey(canonicalName);
+    const previous = getStoredCustomNote(canonicalName);
+
+    // Fusiona fichas locales que estuvieran guardadas con otra grafía.
+    const aliases: string[] = [];
+    for (const [storedKey, detail] of Object.entries(inMemoryCustomNotes)) {
+      const storedName = detail.originalName || storedKey;
+      const sameNote =
+        storedKey === key ||
+        storedKey.toLowerCase().trim() === key ||
+        (normalizedName && normalizeNoteKey(storedName) === normalizedName);
+      if (!sameNote || storedKey === key) continue;
+      aliases.push(storedName);
+      delete inMemoryCustomNotes[storedKey];
+      delete inMemoryNotePhotos[storedKey];
+    }
+
     let optimizedUrl = (note.photoUrl || '').trim();
+    if (!optimizedUrl && previous?.photoUrl) optimizedUrl = previous.photoUrl;
 
     if (optimizedUrl.startsWith('data:')) {
       try {
@@ -580,8 +746,15 @@ export async function saveCustomNoteDetail(note: CustomNoteDetail): Promise<void
       }
     }
 
+    const displayName =
+      note.displayName &&
+      normalizeNoteKey(note.displayName) !== normalizeNoteKey(originalName)
+        ? note.displayName
+        : canonicalName;
     const record: CustomNoteDetail = {
       ...note,
+      originalName: canonicalName,
+      displayName,
       photoUrl: optimizedUrl,
       updatedAt: new Date().toISOString()
     };
@@ -598,20 +771,29 @@ export async function saveCustomNoteDetail(note: CustomNoteDetail): Promise<void
     writeLocalStorageSafe(NOTE_PHOTOS_KEY, inMemoryNotePhotos);
 
     // Dispatch events
-    window.dispatchEvent(new CustomEvent('fraganza_notes_updated', { detail: { noteName: note.originalName, record } }));
-    window.dispatchEvent(new CustomEvent('fraganza_catalog_updated', { detail: { noteName: note.originalName } }));
+    window.dispatchEvent(new CustomEvent('fraganza_notes_updated', { detail: { noteName: canonicalName, record } }));
+    window.dispatchEvent(new CustomEvent('fraganza_catalog_updated', { detail: { noteName: canonicalName } }));
 
     // Refleja la nota en Supabase para que el catálogo compartido quede al día.
     // Se envían también foto y nombres para que la ficha completa se conserve
     // y todos los visitantes vean lo mismo.
     upsertNoteInSupabase({
-      name: note.originalName,
+      name: canonicalName,
       category: note.category,
       description: note.description,
       photoUrl: optimizedUrl,
       displayName: record.displayName,
       botanicalName: record.botanicalName
     }).catch((err) => console.warn('Supabase note sync warning:', err));
+
+    // Elimina de Supabase cualquier ficha duplicada con otra grafía.
+    for (const alias of aliases) {
+      if (normalizeNoteKey(alias) === normalizedName) {
+        mergeNoteInSupabase(alias, canonicalName).catch((err) =>
+          console.warn('Supabase note merge warning:', err)
+        );
+      }
+    }
   } catch (e) {
     console.error('Error saving custom note detail:', e);
   }
@@ -619,9 +801,19 @@ export async function saveCustomNoteDetail(note: CustomNoteDetail): Promise<void
 
 export async function resetCustomNoteDetail(noteName: string): Promise<void> {
   try {
-    const key = noteName.toLowerCase().trim();
+    const existing = getStoredCustomNote(noteName);
+    const canonicalName = existing?.originalName || cleanNoteSpelling(noteName);
+    const key = canonicalName.toLowerCase().trim();
+    const normalizedName = normalizeNoteKey(canonicalName);
     delete inMemoryCustomNotes[key];
     delete inMemoryNotePhotos[key];
+    for (const [storedKey, detail] of Object.entries(inMemoryCustomNotes)) {
+      const storedName = detail.originalName || storedKey;
+      if (storedKey.toLowerCase().trim() === key || normalizeNoteKey(storedName) === normalizedName) {
+        delete inMemoryCustomNotes[storedKey];
+        delete inMemoryNotePhotos[storedKey];
+      }
+    }
 
     await idbSet(CUSTOM_NOTES_KEY, inMemoryCustomNotes);
     await idbSet(NOTE_PHOTOS_KEY, inMemoryNotePhotos);
@@ -630,12 +822,12 @@ export async function resetCustomNoteDetail(noteName: string): Promise<void> {
     writeLocalStorageSafe(NOTE_PHOTOS_KEY, inMemoryNotePhotos);
 
     // Limpia también la ficha compartida (foto y nombres personalizados).
-    resetNoteInSupabase(noteName).catch((err) =>
+    resetNoteInSupabase(canonicalName).catch((err) =>
       console.warn('Supabase note reset warning:', err)
     );
 
-    window.dispatchEvent(new CustomEvent('fraganza_notes_updated', { detail: { noteName } }));
-    window.dispatchEvent(new CustomEvent('fraganza_catalog_updated', { detail: { noteName } }));
+    window.dispatchEvent(new CustomEvent('fraganza_notes_updated', { detail: { noteName: canonicalName } }));
+    window.dispatchEvent(new CustomEvent('fraganza_catalog_updated', { detail: { noteName: canonicalName } }));
   } catch (e) {
     console.error('Error resetting custom note detail:', e);
   }
@@ -668,23 +860,25 @@ export async function resetCustomNotePhoto(noteName: string): Promise<void> {
  * Remove a note completely from all fragrances in the customized catalog
  */
 export async function deleteNoteGlobally(noteName: string): Promise<number> {
-  const target = noteName.trim().toLowerCase();
+  const canonicalName = canonicalizeNoteNameForCatalog(noteName) || cleanNoteSpelling(noteName);
+  const target = normalizeNoteKey(canonicalName);
   if (!target) return 0;
 
   let affectedCount = 0;
   const currentCatalog = getCustomizedCatalog();
 
   for (const fragrance of currentCatalog) {
-    const hasInTop = (fragrance.pyramid.top || []).some((n) => n.trim().toLowerCase() === target);
-    const hasInHeart = (fragrance.pyramid.heart || []).some((n) => n.trim().toLowerCase() === target);
-    const hasInBase = (fragrance.pyramid.base || []).some((n) => n.trim().toLowerCase() === target);
-    const hasInAll = (fragrance.allNotes || []).some((n) => n.trim().toLowerCase() === target);
+    const matches = (n: string) => normalizeNoteKey(n) === target;
+    const hasInTop = (fragrance.pyramid.top || []).some(matches);
+    const hasInHeart = (fragrance.pyramid.heart || []).some(matches);
+    const hasInBase = (fragrance.pyramid.base || []).some(matches);
+    const hasInAll = (fragrance.allNotes || []).some(matches);
 
     if (hasInTop || hasInHeart || hasInBase || hasInAll) {
       affectedCount++;
-      const updatedTop = (fragrance.pyramid.top || []).filter((n) => n.trim().toLowerCase() !== target);
-      const updatedHeart = (fragrance.pyramid.heart || []).filter((n) => n.trim().toLowerCase() !== target);
-      const updatedBase = (fragrance.pyramid.base || []).filter((n) => n.trim().toLowerCase() !== target);
+      const updatedTop = (fragrance.pyramid.top || []).filter((n) => !matches(n));
+      const updatedHeart = (fragrance.pyramid.heart || []).filter((n) => !matches(n));
+      const updatedBase = (fragrance.pyramid.base || []).filter((n) => !matches(n));
       const updatedAll = Array.from(new Set([...updatedTop, ...updatedHeart, ...updatedBase]));
 
       await saveAdminFragranceUpdate(fragrance.code, {
@@ -699,13 +893,13 @@ export async function deleteNoteGlobally(noteName: string): Promise<number> {
   }
 
   // Also remove from custom notes storage if present
-  await resetCustomNoteDetail(noteName);
+  await resetCustomNoteDetail(canonicalName);
 
   // Refleja el borrado en Supabase.
-  deleteNoteInSupabase(noteName).catch((err) => console.warn('Supabase note delete warning:', err));
+  deleteNoteInSupabase(canonicalName).catch((err) => console.warn('Supabase note delete warning:', err));
 
-  window.dispatchEvent(new CustomEvent('fraganza_catalog_updated', { detail: { action: 'delete_note', noteName } }));
-  window.dispatchEvent(new CustomEvent('fraganza_notes_updated', { detail: { action: 'delete_note', noteName } }));
+  window.dispatchEvent(new CustomEvent('fraganza_catalog_updated', { detail: { action: 'delete_note', noteName: canonicalName } }));
+  window.dispatchEvent(new CustomEvent('fraganza_notes_updated', { detail: { action: 'delete_note', noteName: canonicalName } }));
 
   return affectedCount;
 }
@@ -714,9 +908,10 @@ export async function deleteNoteGlobally(noteName: string): Promise<number> {
  * Merge/replace a duplicate or mistyped note (e.g. 'Vainilla,') with the canonical note ('Vainilla')
  */
 export async function mergeNotesGlobally(fromNote: string, toNote: string): Promise<number> {
-  const source = fromNote.trim().toLowerCase();
-  const target = toNote.trim();
-  if (!source || !target || source === target.toLowerCase()) return 0;
+  const source = normalizeNoteKey(fromNote);
+  const target = cleanNoteSpelling(toNote);
+  const targetKey = normalizeNoteKey(target);
+  if (!source || !targetKey || source === targetKey) return 0;
 
   let affectedCount = 0;
   const currentCatalog = getCustomizedCatalog();
@@ -725,20 +920,28 @@ export async function mergeNotesGlobally(fromNote: string, toNote: string): Prom
     const replaceInArray = (arr: string[]): string[] => {
       let modified = false;
       const res: string[] = [];
+      const seen = new Set<string>();
       for (const n of arr) {
-        if (n.trim().toLowerCase() === source) {
+        const key = normalizeNoteKey(n);
+        if (key === source) {
           modified = true;
-          if (!res.includes(target)) res.push(target);
+          if (!seen.has(targetKey)) {
+            seen.add(targetKey);
+            res.push(target);
+          }
         } else {
-          if (!res.includes(n)) res.push(n);
+          if (!key || !seen.has(key)) {
+            if (key) seen.add(key);
+            res.push(n);
+          }
         }
       }
       return modified ? res : arr;
     };
 
-    const hasInTop = (fragrance.pyramid.top || []).some((n) => n.trim().toLowerCase() === source);
-    const hasInHeart = (fragrance.pyramid.heart || []).some((n) => n.trim().toLowerCase() === source);
-    const hasInBase = (fragrance.pyramid.base || []).some((n) => n.trim().toLowerCase() === source);
+    const hasInTop = (fragrance.pyramid.top || []).some((n) => normalizeNoteKey(n) === source);
+    const hasInHeart = (fragrance.pyramid.heart || []).some((n) => normalizeNoteKey(n) === source);
+    const hasInBase = (fragrance.pyramid.base || []).some((n) => normalizeNoteKey(n) === source);
 
     if (hasInTop || hasInHeart || hasInBase) {
       affectedCount++;
@@ -841,12 +1044,17 @@ export async function saveFamilyPhoto(familyId: string, photoUrl: string): Promi
 export async function syncRemoteNoteDetails(): Promise<number> {
   try {
     const rows = await fetchCustomizedNoteRows();
+    const canonicalMap = buildCatalogCanonicalNoteMap(
+      getCustomizedCatalog({ includeInactive: true }),
+      [rows.map((row) => (row && typeof row.name === 'string' ? row.name : ''))]
+    );
     const remoteKeys = new Set<string>();
     let applied = 0;
 
     for (const row of rows) {
       if (!row || typeof row.name !== 'string' || !row.name.trim()) continue;
-      const key = row.name.toLowerCase().trim();
+      const canonicalName = canonicalNoteName(row.name, canonicalMap) || row.name.trim();
+      const key = canonicalName.toLowerCase().trim();
       remoteKeys.add(key);
 
       const remotePhoto = (row.photo_url || '').trim();
@@ -854,7 +1062,7 @@ export async function syncRemoteNoteDetails(): Promise<number> {
       const remoteBotanical = (row.botanical_name || '').trim();
       const remoteCategory = (row.category || '').trim();
       const remoteDescription = (row.description || '').trim();
-      const existing = inMemoryCustomNotes[key];
+      const existing = inMemoryCustomNotes[key] || getStoredCustomNote(canonicalName);
 
       if (
         !remotePhoto &&
@@ -868,14 +1076,14 @@ export async function syncRemoteNoteDetails(): Promise<number> {
       }
 
       const record: CustomNoteDetail = {
-        originalName: existing?.originalName || row.name,
-        displayName: remoteDisplay || existing?.displayName || row.name,
+        originalName: canonicalName,
+        displayName: remoteDisplay || existing?.displayName || canonicalName,
         botanicalName: remoteBotanical || existing?.botanicalName,
         category: remoteCategory || existing?.category || 'Florales',
         description:
           remoteDescription ||
           existing?.description ||
-          `Nota olfativa oficial: ${row.name}`,
+          `Nota olfativa oficial: ${canonicalName}`,
         photoUrl: remotePhoto || existing?.photoUrl || '',
         updatedAt: new Date().toISOString()
       };
@@ -893,9 +1101,11 @@ export async function syncRemoteNoteDetails(): Promise<number> {
       );
       for (const [key, detail] of pending) {
         if (!detail.photoUrl && !detail.botanicalName) continue;
+        const canonicalName =
+          canonicalNoteName(detail.originalName || key, canonicalMap) || key;
         try {
           await upsertNoteInSupabase({
-            name: detail.originalName || key,
+            name: canonicalName,
             category: detail.category,
             description: detail.description,
             photoUrl: detail.photoUrl,

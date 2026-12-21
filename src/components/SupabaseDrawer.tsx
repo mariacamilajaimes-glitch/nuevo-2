@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { getSupabaseConfig, SUPABASE_SQL_SCHEMA, insertFragranceInSupabase } from '../services/supabase';
 import { CATALOG, CatalogFragrance } from '../data/fraganzaCatalog';
 import { getPerfumeBottlePhoto, getAccordColor } from '../data/fragranceVisuals';
-import { getCustomizedFragrance, saveAdminFragranceUpdate, getCustomizedCatalog, syncRemoteCatalogOverrides } from '../services/catalogStore';
+import { getCustomizedFragrance, saveAdminFragranceUpdate, getCustomizedCatalog, syncRemoteCatalogOverrides, canonicalizeNoteGroups } from '../services/catalogStore';
 import { saveCatalogEntryMeta, getCustomAccordNames, saveCustomAccordNames } from '../services/appSettingsStore';
 import { getFamilyLabel } from '../utils/familyLabels';
 import { AdminQuizEditor } from './AdminQuizEditor';
@@ -173,6 +173,12 @@ export const SupabaseDrawer: React.FC<SupabaseDrawerProps> = ({ isOpen, onClose 
     if (config.isConfigured) {
       setInsertStatus('Guardando en Supabase...');
       try {
+        // Unifica las grafías antes de guardar para no crear notas repetidas.
+        const [topNotes, heartNotes, baseNotes] = canonicalizeNoteGroups([
+          formTopNotes.split(',').map((s) => s.trim()),
+          formHeartNotes.split(',').map((s) => s.trim()),
+          formBaseNotes.split(',').map((s) => s.trim())
+        ]);
         const payload: Record<string, any> = {
           code: formCode,
           name: formName,
@@ -182,10 +188,10 @@ export const SupabaseDrawer: React.FC<SupabaseDrawerProps> = ({ isOpen, onClose 
           subfamily: formSubfamily,
           main_category: formMainCat,
           intensity: formIntensity,
-          top_notes: formTopNotes.split(',').map(s => s.trim()),
-          heart_notes: formHeartNotes.split(',').map(s => s.trim()),
-          base_notes: formBaseNotes.split(',').map(s => s.trim()),
-          all_notes: [...formTopNotes.split(','), ...formHeartNotes.split(','), ...formBaseNotes.split(',')].map(s => s.trim()),
+          top_notes: topNotes,
+          heart_notes: heartNotes,
+          base_notes: baseNotes,
+          all_notes: Array.from(new Set([...topNotes, ...heartNotes, ...baseNotes])),
           description: formDescription,
           image_url: formImageUrl
         };

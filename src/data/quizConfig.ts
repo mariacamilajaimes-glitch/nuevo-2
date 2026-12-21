@@ -1,5 +1,9 @@
 import { MainCategory } from './fraganzaCatalog';
 import { EXPANDED_SUBFAMILIES_FOR_QUIZ } from './fragranticaNotesDictionary';
+import {
+  buildCanonicalNoteMap,
+  canonicalizeNoteList
+} from '../utils/noteNormalization';
 
 /**
  * Configuración editable del Test Inteligente.
@@ -634,6 +638,19 @@ export function normalizeQuizConfig(raw: unknown): QuizConfig {
       if (normalized.length > 0) subfamilies[family] = normalized;
     });
   }
+
+  // Unifica grafías equivalentes dentro del test: "Pino." pasa a "Pino",
+  // "ambar" pasa a "Ámbar", etc., conservando la forma más usada.
+  const quizNoteSources = Object.values(subfamilies).flatMap((list) =>
+    list.map((acorde) => acorde.notesSample || [])
+  );
+  const canonicalMap = buildCanonicalNoteMap(quizNoteSources);
+  (Object.keys(subfamilies) as MainCategory[]).forEach((family) => {
+    subfamilies[family] = subfamilies[family].map((acorde) => ({
+      ...acorde,
+      notesSample: canonicalizeNoteList(acorde.notesSample || [], canonicalMap)
+    }));
+  });
 
   const incomingAppearance =
     candidate.appearance && typeof candidate.appearance === 'object'

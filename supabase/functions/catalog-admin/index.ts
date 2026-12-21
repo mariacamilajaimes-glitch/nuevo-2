@@ -262,14 +262,35 @@ Deno.serve(async (req: Request) => {
       'Content-Type': 'application/json'
     };
 
+    const normalizeNoteKey = (value: string) =>
+      String(value || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+
     const findNote = async (name: string) => {
+      const select =
+        'id,name,slug,category,description,photo_url,display_name,botanical_name,is_customized';
       const res = await fetch(
-        `${notesUrl}?name=eq.${encodeURIComponent(name)}&select=id,name,slug,category,description,photo_url,display_name,botanical_name,is_customized`,
+        `${notesUrl}?name=eq.${encodeURIComponent(name)}&select=${select}`,
         { headers: authHeaders }
       );
-      if (!res.ok) return null;
-      const rows = await res.json().catch(() => []);
-      return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+      if (res.ok) {
+        const rows = await res.json().catch(() => []);
+        if (Array.isArray(rows) && rows.length > 0) return rows[0];
+      }
+
+      // Si no coincide exactamente, busca la misma nota ignorando mayúsculas,
+      // tildes y puntuación ("ambar" = "Ámbar", "Pino." = "Pino").
+      const key = normalizeNoteKey(name);
+      if (!key) return null;
+      const allRes = await fetch(`${notesUrl}?select=${select}`, { headers: authHeaders });
+      if (!allRes.ok) return null;
+      const allRows = await allRes.json().catch(() => []);
+      if (!Array.isArray(allRows)) return null;
+      return allRows.find((row: { name?: string }) => normalizeNoteKey(row?.name || '') === key) || null;
     };
 
     if (action === 'note_category' || action === 'note_upsert') {
@@ -346,14 +367,16 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === 'note_delete') {
-      const res = await fetch(`${notesUrl}?name=eq.${encodeURIComponent(noteName)}`, {
+      const existing = await findNote(noteName);
+      if (!existing) return json({ ok: true, action, noteName, deleted: false });
+      const res = await fetch(`${notesUrl}?id=eq.${existing.id}`, {
         method: 'DELETE',
         headers: authHeaders
       });
       if (!res.ok) {
         return json({ error: 'database_error', detail: (await res.text()).slice(0, 400) }, 502);
       }
-      return json({ ok: true, action, noteName });
+      return json({ ok: true, action, noteName, deleted: true });
     }
 
     if (action === 'note_merge') {
@@ -381,7 +404,30 @@ Deno.serve(async (req: Request) => {
       }
 
       if (targetRow) {
-        // Ambas existen: se elimina la duplicada.
+        // Ambas existen: las relaciones del perfume pasan a la nota destino y
+        // después se elimina la fila duplicada.
+        const linksUrl = `${supabaseUrl}/rest/v1/fragrance_notes`;
+        const linkRes = await fetch(
+          `${linksUrl}?note_id=eq.${sourceRow.id}&select=id,fragrance_id,note_id`,
+          { headers: authHeaders }
+        );
+        const links = linkRes.ok ? await linkRes.json().catch(() => []) : [];
+        for (const link of Array.isArray(links) ? links : []) {
+          const dupRes = await fetch(
+            `${linksUrl}?fragrance_id=eq.${encodeURIComponent(link.fragrance_id)}&note_id=eq.${targetRow.id}&select=id`,
+            { headers: authHeaders }
+          );
+          const dups = dupRes.ok ? await dupRes.json().catch(() => []) : [];
+          if (Array.isArray(dups) && dups.length > 0) {
+            await fetch(`${linksUrl}?id=eq.${link.id}`, { method: 'DELETE', headers: authHeaders });
+          } else {
+            await fetch(`${linksUrl}?id=eq.${link.id}`, {
+              method: 'PATCH',
+              headers: authHeaders,
+              body: JSON.stringify({ note_id: targetRow.id })
+            });
+          }
+        }
         await fetch(`${notesUrl}?id=eq.${sourceRow.id}`, { method: 'DELETE', headers: authHeaders });
       } else {
         // Solo existe el origen: se renombra al destino canónico.
@@ -396,8 +442,15 @@ Deno.serve(async (req: Request) => {
 
     if (action === 'notes_ensure') {
       const incoming = Array.isArray(body?.notes) ? body.notes : [];
+      const seenIncoming = new Set<string>();
       const normalized = incoming
         .filter((item) => item && typeof item.name === 'string' && item.name.trim())
+        .filter((item) => {
+          const key = normalizeNoteKey(item.name);
+          if (!key || seenIncoming.has(key)) return false;
+          seenIncoming.add(key);
+          return true;
+        })
         .map((item) => {
           const name = item.name!.trim();
           const category =
@@ -415,16 +468,17 @@ Deno.serve(async (req: Request) => {
       if (normalized.length === 0) return json({ ok: true, action, inserted: 0 });
 
       // Solo se insertan las que aún no existen: nunca se sobrescribe una
-      // categoría o descripción ya curada por el administrador.
+      // categoría o descripción ya curada por el administrador. La comparación
+      // ignora mayúsculas, tildes y puntuación para no crear duplicados.
       const existingRes = await fetch(`${notesUrl}?select=name`, { headers: authHeaders });
       const existingRows = existingRes.ok ? await existingRes.json().catch(() => []) : [];
       const existing = new Set(
         (Array.isArray(existingRows) ? existingRows : []).map((row: { name?: string }) =>
-          (row.name || '').toLowerCase().trim()
+          normalizeNoteKey(row.name || '')
         )
       );
 
-      const missing = normalized.filter((item) => !existing.has(item.name.toLowerCase()));
+      const missing = normalized.filter((item) => !existing.has(normalizeNoteKey(item.name)));
       if (missing.length === 0) return json({ ok: true, action, inserted: 0 });
 
       const res = await fetch(notesUrl, {

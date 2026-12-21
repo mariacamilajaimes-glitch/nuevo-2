@@ -1,6 +1,7 @@
 // Real photographic assets for fragrance notes, perfume bottles, brand logos, and main accords
 import { getFragranceBottlePhoto } from './fragranceBottleImages';
-import { getStoredNotePhotos, getStoredCustomNotes } from '../services/catalogStore';
+import { getStoredNotePhotos, getStoredCustomNote } from '../services/catalogStore';
+import { normalizeNoteKey } from '../utils/noteNormalization';
 
 export interface RealNoteVisual {
   name: string;
@@ -561,8 +562,8 @@ export function getRealNotePhoto(noteName: string): NotePhotoResult {
 
   // 0. Check rich custom notes saved by admin
   try {
-    const customNotes = getStoredCustomNotes();
-    const custom = customNotes[lower];
+    // Busca por clave normalizada: "ambar" encuentra la ficha de "Ámbar".
+    const custom = getStoredCustomNote(trimmed);
     if (custom) {
       return {
         name: custom.displayName || trimmed,
@@ -573,10 +574,15 @@ export function getRealNotePhoto(noteName: string): NotePhotoResult {
       };
     }
     const legacyPhotos = getStoredNotePhotos();
-    if (legacyPhotos[lower]) {
+    const legacyUrl =
+      legacyPhotos[lower] ||
+      Object.entries(legacyPhotos).find(
+        ([key]) => normalizeNoteKey(key) === normalizeNoteKey(trimmed)
+      )?.[1];
+    if (legacyUrl) {
       return {
         name: trimmed,
-        photoUrl: legacyPhotos[lower],
+        photoUrl: legacyUrl,
         category: 'Florales',
         description: `Nota olfativa oficial: ${trimmed}`
       };

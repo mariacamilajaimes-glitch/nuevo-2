@@ -1,4 +1,5 @@
 import catalogData from './fraganzaCatalog.json';
+import { normalizeNoteKey } from '../utils/noteNormalization';
 
 export interface OlfactoryPyramid {
   top: string[];
@@ -93,9 +94,9 @@ export function sanitizeNotesArray(notes: string[]): string[] {
   for (const n of notes) {
     for (const splitted of splitCompoundNote(n)) {
       const clean = splitted.trim();
-      const lower = clean.toLowerCase();
-      if (clean && !seen.has(lower)) {
-        seen.add(lower);
+      const key = normalizeNoteKey(clean);
+      if (clean && key && !seen.has(key)) {
+        seen.add(key);
         result.push(clean);
       }
     }
@@ -124,8 +125,14 @@ export const CATALOG: CatalogFragrance[] = rawCatalog.map((f) => {
 // Helper to get unique list of all notes in the entire catalog
 export const ALL_UNIQUE_NOTES: string[] = (() => {
   const notesSet = new Set<string>();
+  const seen = new Set<string>();
   CATALOG.forEach(f => {
-    f.allNotes.forEach(n => notesSet.add(n));
+    f.allNotes.forEach(n => {
+      const key = normalizeNoteKey(n);
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      notesSet.add(n);
+    });
   });
   return Array.from(notesSet).sort((a, b) => a.localeCompare(b));
 })();
