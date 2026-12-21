@@ -1,1 +1,0 @@
-import{r}from"./index-BLWTaFx2.js";function s(o){r.useEffect(()=>{if(!o)return;const e=document.body.style.overflow;return document.body.style.overflow="hidden",()=>{document.body.style.overflow=e}},[o])}export{s as u};
