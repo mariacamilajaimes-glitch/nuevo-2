@@ -287,6 +287,15 @@ export default function App() {
     }
   };
 
+  // Vuelve al directorio de "Casas & Marcas" desde el catálogo filtrado por marca.
+  const handleBackToBrands = () => {
+    setCatalogBrandFilter('');
+    setActiveLine('brands');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   // Si se sale del catálogo, el filtro por marca deja de estar activo.
   useEffect(() => {
     if (activeTab !== 'catalog') setCatalogBrandFilter('');
@@ -858,6 +867,7 @@ export default function App() {
             initialFamilyFilter={catalogFamilyFilter}
             initialBrandFilter={catalogBrandFilter}
             catalogArea="inspiracion"
+            onBackToBrands={handleBackToBrands}
           />
         )}
 
@@ -1034,6 +1044,7 @@ export default function App() {
                   initialFamilyFilter={catalogFamilyFilter}
                   initialBrandFilter={catalogBrandFilter}
                   catalogArea="original"
+                  onBackToBrands={handleBackToBrands}
                 />
               </div>
             )}

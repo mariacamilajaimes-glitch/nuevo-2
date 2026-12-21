@@ -21,7 +21,8 @@ import {
   Check,
   Edit3,
   Camera,
-  Lock
+  Lock,
+  ArrowLeft
 } from 'lucide-react';
 
 interface OfficialCatalogViewProps {
@@ -35,6 +36,8 @@ interface OfficialCatalogViewProps {
   initialFamilyFilter?: string;
   initialBrandFilter?: string;
   catalogArea?: 'inspiracion' | 'original';
+  /** Vuelve al directorio de "Casas & Marcas" cuando el catálogo se abrió desde una marca. */
+  onBackToBrands?: () => void;
 }
 
 export type GenderFilter = 'Todos' | 'Dama' | 'Caballero' | 'Unisex';
@@ -50,6 +53,7 @@ export const OfficialCatalogView: React.FC<OfficialCatalogViewProps> = ({
   initialFamilyFilter,
   initialBrandFilter = '',
   catalogArea = 'inspiracion',
+  onBackToBrands,
 }) => {
   const isLight = theme === 'light' || (typeof document !== 'undefined' && document.documentElement.classList.contains('theme-light'));
   const [selectedGender, setSelectedGender] = useState<GenderFilter>('Todos');
@@ -523,12 +527,12 @@ export const OfficialCatalogView: React.FC<OfficialCatalogViewProps> = ({
 
       {/* ACTIVE BRAND FILTER CHIP */}
       {selectedBrand.trim() !== '' && (
-        <div className={`p-3 rounded-2xl border flex items-center justify-between gap-3 ${
+        <div className={`p-3 rounded-2xl border flex flex-wrap items-center justify-between gap-2 sm:gap-3 ${
           isLight
             ? 'bg-amber-50/90 border-amber-300/80 text-stone-900'
             : 'bg-[#161208] border-[#C9A84C]/50 text-stone-100'
         }`}>
-          <div className={`text-xs font-semibold flex items-center gap-2 ${isLight ? 'text-[#926615]' : 'text-[#F0D080]'}`}>
+          <div className={`text-xs font-semibold flex items-center gap-2 flex-wrap ${isLight ? 'text-[#926615]' : 'text-[#F0D080]'}`}>
             <Layers className="w-4 h-4" />
             <span>Marca:</span>
             <span className="font-bold">{selectedBrand}</span>
@@ -536,18 +540,34 @@ export const OfficialCatalogView: React.FC<OfficialCatalogViewProps> = ({
               ({filteredFragrances.length} {filteredFragrances.length === 1 ? 'perfume' : 'perfumes'})
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => setSelectedBrand('')}
-            className={`text-xs px-3 py-1.5 rounded-xl border transition flex items-center gap-1.5 font-bold cursor-pointer shrink-0 ${
-              isLight
-                ? 'border-amber-300 bg-white hover:bg-amber-100 text-[#926615]'
-                : 'border-[#C9A84C]/60 bg-stone-900 hover:bg-stone-800 text-[#F0D080]'
-            }`}
-          >
-            <X className="w-3.5 h-3.5" />
-            <span>Ver todas las marcas</span>
-          </button>
+          <div className="flex items-center gap-2 flex-wrap">
+            {onBackToBrands && (
+              <button
+                type="button"
+                onClick={onBackToBrands}
+                className={`text-xs px-3 py-1.5 rounded-xl border transition flex items-center gap-1.5 font-bold cursor-pointer shrink-0 ${
+                  isLight
+                    ? 'border-amber-300 bg-white hover:bg-amber-100 text-[#926615]'
+                    : 'border-[#C9A84C]/60 bg-stone-900 hover:bg-stone-800 text-[#F0D080]'
+                }`}
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Volver a Casas &amp; Marcas</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setSelectedBrand('')}
+              className={`text-xs px-3 py-1.5 rounded-xl border transition flex items-center gap-1.5 font-bold cursor-pointer shrink-0 ${
+                isLight
+                  ? 'border-amber-300 bg-white hover:bg-amber-100 text-[#926615]'
+                  : 'border-[#C9A84C]/60 bg-stone-900 hover:bg-stone-800 text-[#F0D080]'
+              }`}
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Ver todas las marcas</span>
+            </button>
+          </div>
         </div>
       )}
 

@@ -692,53 +692,51 @@ export const FragranceModal: React.FC<FragranceModalProps> = ({
               {/* Right: Brand Card, Name & Fragrantica "Acordes Principales" */}
               <div className="md:col-span-7 space-y-4">
                 {/* Brand Logo Card & Header */}
-                <div className="flex items-start justify-between gap-4">
-                  <div className="w-full">
-                    <div className="flex items-end gap-2 mb-2 flex-wrap">
-                      {brandLogo ? (
-                        <div className="flex flex-col gap-1 mr-1">
-                          <span
-                            className={`text-[9px] sm:text-[10px] uppercase tracking-[0.22em] font-semibold ${
-                              isLight ? 'text-stone-500' : 'text-stone-400'
-                            }`}
-                          >
-                            {fragrance.brand}
-                          </span>
-                          <img
-                            src={brandLogo}
-                            alt={`Logo de ${fragrance.brand}`}
-                            loading="lazy"
-                            referrerPolicy="no-referrer"
-                            className={`${brandLogoClassName} h-9 sm:h-11 w-auto max-w-[200px] object-contain object-left`}
-                          />
-                        </div>
-                      ) : (
-                        <div
-                          className="inline-block px-3 py-1 rounded-md text-xs shadow font-black uppercase"
-                          style={{ backgroundColor: brandCfg.bgColor, color: brandCfg.textColor }}
-                        >
-                          <span className={brandCfg.fontClass}>{brandCfg.label}</span>
-                        </div>
-                      )}
-                      <span className={`px-2.5 py-0.5 rounded-lg border font-mono text-xs font-bold shadow ${
-                        isLight
-                          ? 'bg-amber-50 text-[#926615] border-amber-300'
-                          : 'bg-black/90 text-[#F0D080] border-[#C9A84C]/60'
-                      }`}>
-                        Código: {fragrance.code}
-                      </span>
-                    </div>
-
-                    {/* Entire name without truncation in pure high-contrast black */}
-                    <h2 className={`text-2xl sm:text-3xl font-extrabold font-serif-luxury tracking-tight break-words whitespace-normal ${
-                      isLight ? 'text-[#09090b]' : 'text-stone-100'
+                <div className="w-full">
+                  <div className="flex flex-col items-center justify-center text-center gap-2 mb-3">
+                    {brandLogo ? (
+                      <div className="flex items-center justify-center w-full">
+                        <img
+                          src={brandLogo}
+                          alt={`Logo de ${fragrance.brand}`}
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          className={`${brandLogoClassName} h-20 sm:h-24 md:h-28 w-auto max-w-[240px] sm:max-w-[300px] object-contain mx-auto`}
+                        />
+                      </div>
+                    ) : (
+                      <div
+                        className="inline-block px-4 py-2 rounded-md text-sm shadow font-black uppercase"
+                        style={{ backgroundColor: brandCfg.bgColor, color: brandCfg.textColor }}
+                      >
+                        <span className={brandCfg.fontClass}>{brandCfg.label}</span>
+                      </div>
+                    )}
+                    <span
+                      className={`text-[10px] sm:text-[11px] uppercase tracking-[0.22em] font-semibold ${
+                        isLight ? 'text-stone-500' : 'text-stone-400'
+                      }`}
+                    >
+                      {fragrance.brand}
+                    </span>
+                    <span className={`px-2.5 py-0.5 rounded-lg border font-mono text-xs font-bold shadow ${
+                      isLight
+                        ? 'bg-amber-50 text-[#926615] border-amber-300'
+                        : 'bg-black/90 text-[#F0D080] border-[#C9A84C]/60'
                     }`}>
-                      {fragrance.name}
-                    </h2>
-                    <p className={`text-xs mt-1 break-words font-medium ${isLight ? 'text-stone-700' : 'text-stone-400'}`}>
-                      {fragrance.family} · <span className={isLight ? 'text-[#926615] font-bold' : 'text-[#F0D080]'}>{fragrance.subfamily}</span>
-                    </p>
+                      Código: {fragrance.code}
+                    </span>
                   </div>
+
+                  {/* Entire name without truncation in pure high-contrast black */}
+                  <h2 className={`text-2xl sm:text-3xl font-extrabold font-serif-luxury tracking-tight break-words whitespace-normal text-center ${
+                    isLight ? 'text-[#09090b]' : 'text-stone-100'
+                  }`}>
+                    {fragrance.name}
+                  </h2>
+                  <p className={`text-xs mt-1 break-words font-medium text-center ${isLight ? 'text-stone-700' : 'text-stone-400'}`}>
+                    {fragrance.family} · <span className={isLight ? 'text-[#926615] font-bold' : 'text-[#F0D080]'}>{fragrance.subfamily}</span>
+                  </p>
                 </div>
 
                 {/* Acordes Principales (Fragrantica layout) */}
