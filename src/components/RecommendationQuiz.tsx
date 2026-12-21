@@ -8,6 +8,7 @@ import {
   scoreFragrance,
   POPULAR_NOTES,
 } from '../data/fragrances';
+import { getFamilyLabel } from '../utils/familyLabels';
 import {
   Sparkles,
   ArrowRight,
@@ -324,7 +325,7 @@ export const RecommendationQuiz: React.FC<RecommendationQuizProps> = ({
                   { name: 'Cítrica', desc: 'Limón de Sicilia, bergamota, mandarina vibrante' },
                   { name: 'Acuática / Marina', desc: 'Brisa marina, notas ozónicas y frescor limpio' },
                   { name: 'Gourmand', desc: 'Vainilla, café negro, praliné y dulzura irresistible' },
-                  { name: 'Floral', desc: 'Rosa de mayo, jazmín, lavanda y azahar blanco' },
+                  { name: 'Floral', desc: 'Rosa de mayo, jazmín, frutas rojas, tropicales y de hueso' },
                   { name: 'Aromática Fougère', desc: 'Lavanda clásica, salvia y frescura masculina' },
                 ].map((item) => (
                   <button
@@ -338,7 +339,7 @@ export const RecommendationQuiz: React.FC<RecommendationQuizProps> = ({
                     }`}
                   >
                     <div className="flex justify-between items-center mb-1">
-                      <span className="font-semibold text-sm">{item.name}</span>
+                      <span className="font-semibold text-sm">{getFamilyLabel(item.name)}</span>
                       {criteria.familyPreference === item.name && (
                         <CheckCircle2 className="w-4 h-4 text-amber-400" />
                       )}
@@ -523,7 +524,7 @@ export const RecommendationQuiz: React.FC<RecommendationQuizProps> = ({
                     {/* Tags */}
                     <div className="flex flex-wrap gap-1.5">
                       <span className="px-2 py-0.5 rounded-md text-[11px] bg-stone-800 text-stone-300 border border-stone-700">
-                        {fragrance.family}
+                        {getFamilyLabel(fragrance.family)}
                       </span>
                       <span className="px-2 py-0.5 rounded-md text-[11px] bg-stone-800 text-stone-300 border border-stone-700">
                         {fragrance.gender}

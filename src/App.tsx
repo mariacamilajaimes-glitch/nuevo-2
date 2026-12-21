@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { CatalogFragrance, CATALOG } from './data/fraganzaCatalog';
 import { getCustomizedCatalog, syncRemoteCatalogOverrides, syncRemoteNoteDetails, syncRemoteFamilyPhotos } from './services/catalogStore';
+import { getFamilyLabel } from './utils/familyLabels';
 import { SmartQuiz } from './components/SmartQuiz';
 import { AdminAuthModal } from './components/AdminAuthModal';
 
@@ -572,7 +573,7 @@ export default function App() {
                             <div className="flex items-center gap-2 text-[11px] text-stone-400 truncate mt-0.5">
                               <span className={`font-semibold ${theme === 'light' ? 'text-stone-700' : 'text-stone-300'}`}>{fragrance.brand}</span>
                               <span>·</span>
-                              <span>{fragrance.subfamily || fragrance.family}</span>
+                              <span>{fragrance.subfamily || getFamilyLabel(fragrance.family)}</span>
                             </div>
                           </div>
                           <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase shrink-0 ${
@@ -1013,7 +1014,7 @@ export default function App() {
                       </h4>
                       <span className={`text-xs block mt-0.5 ${
                         theme === 'light' ? 'text-stone-600' : 'text-stone-400'
-                      }`}>{perfume.family}</span>
+                      }`}>{getFamilyLabel(perfume.family)}</span>
                     </div>
 
                     <button className={`w-full py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 border ${

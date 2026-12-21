@@ -14,6 +14,7 @@ import {
   getPerfumeBottlePhoto
 } from '../data/fragranceVisuals';
 import { SmartBottleImage } from './SmartBottleImage';
+import { getFamilyLabel } from '../utils/familyLabels';
 import {
   Sparkles,
   Flame,
@@ -228,7 +229,7 @@ export const QuizResultCard: React.FC<QuizResultCardProps> = ({
                 {winner.name}
               </h2>
               <p className={`text-xs sm:text-sm mt-1 break-words ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>
-                {winner.family} · <span className={`font-semibold ${isLight ? 'text-[#926615]' : 'text-[#F0D080]'}`}>{winner.subfamily}</span>
+                {getFamilyLabel(winner.family)} · <span className={`font-semibold ${isLight ? 'text-[#926615]' : 'text-[#F0D080]'}`}>{winner.subfamily}</span>
               </p>
             </div>
 
@@ -560,7 +561,7 @@ export const QuizResultCard: React.FC<QuizResultCardProps> = ({
                     {sim.name}
                   </h5>
                   <span className="text-[10px] text-stone-400 block mt-0.5">
-                    {sim.family}
+                    {getFamilyLabel(sim.family)}
                   </span>
                 </div>
 

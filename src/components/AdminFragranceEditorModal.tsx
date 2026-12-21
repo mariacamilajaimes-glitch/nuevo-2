@@ -8,6 +8,7 @@ import { computeFragranceRadarData } from '../utils/fragranceRadar';
 import { compressImage } from '../utils/imageCompressor';
 import { removeUniformBackground } from '../utils/backgroundRemover';
 import { includesNormalized } from '../utils/textNormalize';
+import { getFamilyLabel } from '../utils/familyLabels';
 import { GoogleImageUploadModal } from './GoogleImageUploadModal';
 import {
   X,
@@ -861,7 +862,7 @@ const AdminFragranceEditorModalContent: React.FC<
                   onChange={(e) => setFragranceMainCategory(e.target.value as MainCategory)}
                   className="w-full bg-black/80 border border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-100 focus:outline-none focus:border-[#C9A84C]"
                 >
-                  <option value="Floral">Floral</option>
+                  <option value="Floral">Floral / Frutal</option>
                   <option value="Dulce / Acaramelado">Dulce / Acaramelado</option>
                   <option value="Cítrico / Acuático">Cítrico / Acuático</option>
                   <option value="Amaderado / Oriental">Amaderado / Oriental</option>

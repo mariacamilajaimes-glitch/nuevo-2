@@ -21,6 +21,7 @@ import { getBrandLogo } from '../services/appSettingsStore';
 import { getDefaultBrandLogo } from '../data/brandLogos';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { compressImage } from '../utils/imageCompressor';
+import { getFamilyLabel } from '../utils/familyLabels';
 import { SmartBottleImage } from './SmartBottleImage';
 import { AdminFragranceEditorModal } from './AdminFragranceEditorModal';
 import { AdminNotePhotoEditorModal } from './AdminNotePhotoEditorModal';
@@ -520,7 +521,7 @@ export const FragranceModal: React.FC<FragranceModalProps> = ({
                           : 'bg-black/80 border-stone-700 text-stone-100 focus:border-[#C9A84C]'
                       }`}
                     >
-                      <option value="Floral">Floral</option>
+                      <option value="Floral">Floral / Frutal</option>
                       <option value="Dulce / Acaramelado">Dulce / Acaramelado</option>
                       <option value="Cítrico / Acuático">Cítrico / Acuático</option>
                       <option value="Amaderado / Oriental">Amaderado / Oriental</option>
@@ -735,7 +736,7 @@ export const FragranceModal: React.FC<FragranceModalProps> = ({
                     {fragrance.name}
                   </h2>
                   <p className={`text-xs mt-1 break-words font-medium text-center ${isLight ? 'text-stone-700' : 'text-stone-400'}`}>
-                    {fragrance.family} · <span className={isLight ? 'text-[#926615] font-bold' : 'text-[#F0D080]'}>{fragrance.subfamily}</span>
+                    {getFamilyLabel(fragrance.family)} · <span className={isLight ? 'text-[#926615] font-bold' : 'text-[#F0D080]'}>{fragrance.subfamily}</span>
                   </p>
                 </div>
 
@@ -1442,7 +1443,7 @@ export const FragranceModal: React.FC<FragranceModalProps> = ({
                             {sim.name}
                           </h5>
                           <span className={`text-[10px] block mt-0.5 ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>
-                            {sim.family}
+                            {getFamilyLabel(sim.family)}
                           </span>
                         </div>
 

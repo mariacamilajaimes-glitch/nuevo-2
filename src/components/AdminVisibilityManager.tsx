@@ -11,6 +11,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { CatalogFragrance } from '../data/fraganzaCatalog';
+import { getFamilyLabel } from '../utils/familyLabels';
 import { getCustomizedCatalog } from '../services/catalogStore';
 import {
   getSectionVisibility,
@@ -394,7 +395,7 @@ export const AdminVisibilityManager: React.FC = () => {
                       )}
                     </div>
                     <p className="text-[11px] text-stone-500 truncate mt-0.5">
-                      {fragrance.brand} · {fragrance.gender} · {fragrance.family}
+                      {fragrance.brand} · {fragrance.gender} · {getFamilyLabel(fragrance.family)}
                     </p>
                   </div>
 

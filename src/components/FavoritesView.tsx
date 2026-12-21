@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Fragrance, FRAGRANCES } from '../data/fragrances';
 import { Heart, Star, Layers, Trash2, Edit3, Check, Sparkles, ChevronRight } from 'lucide-react';
+import { getFamilyLabel } from '../utils/familyLabels';
 
 interface FavoritesViewProps {
   favorites: string[];
@@ -113,7 +114,7 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
 
                     <div className="flex flex-wrap gap-1 mt-2">
                       <span className="px-2 py-0.5 rounded text-[10px] bg-stone-800 text-stone-300">
-                        {fragrance.family}
+                        {getFamilyLabel(fragrance.family)}
                       </span>
                       <span className="px-2 py-0.5 rounded text-[10px] bg-stone-800 text-stone-300">
                         {fragrance.gender}

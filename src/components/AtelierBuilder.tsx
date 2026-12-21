@@ -16,6 +16,7 @@ import {
 } from '../services/appSettingsStore';
 import { compressImage } from '../utils/imageCompressor';
 import { removeUniformBackground } from '../utils/backgroundRemover';
+import { getFamilyLabel } from '../utils/familyLabels';
 import {
   Sparkles,
   Search,
@@ -187,7 +188,7 @@ export const AtelierBuilder: React.FC<AtelierBuilderProps> = ({
     if (!query) return availableAromas.slice(0, 12);
     return availableAromas
       .filter((item) => {
-        const haystack = `${item.label} ${item.family} ${item.notes.join(' ')}`.toLowerCase();
+        const haystack = `${item.label} ${item.family} ${getFamilyLabel(item.family)} ${item.notes.join(' ')}`.toLowerCase();
         return haystack.includes(query);
       })
       .slice(0, 30);
@@ -493,7 +494,7 @@ export const AtelierBuilder: React.FC<AtelierBuilderProps> = ({
 
             {quizResult && (
               <p className={`text-[11px] ${isLight ? 'text-stone-500' : 'text-stone-500'}`}>
-                Tu último test: <strong>{quizResult.name || quizResult.family}</strong>
+                Tu último test: <strong>{quizResult.name || getFamilyLabel(quizResult.family || '')}</strong>
                 {quizResult.matchPercent ? ` · ${quizResult.matchPercent}% de afinidad` : ''}
               </p>
             )}
@@ -511,7 +512,7 @@ export const AtelierBuilder: React.FC<AtelierBuilderProps> = ({
                   {aroma.label}
                 </span>
                 <span className={`text-[11px] ${isLight ? 'text-stone-500' : 'text-stone-400'}`}>
-                  {aroma.family}
+                  {getFamilyLabel(aroma.family)}
                 </span>
                 <button
                   type="button"
@@ -563,7 +564,7 @@ export const AtelierBuilder: React.FC<AtelierBuilderProps> = ({
                       className={optionClass(aroma?.id === item.id)}
                     >
                       <span className="block font-bold">{item.label}</span>
-                      <span className="block text-[10px] opacity-80 font-normal">{item.family}</span>
+                      <span className="block text-[10px] opacity-80 font-normal">{getFamilyLabel(item.family)}</span>
                       {item.notes.length > 0 && (
                         <span className="block text-[10px] opacity-70 font-normal truncate">
                           {item.notes.slice(0, 4).join(' · ')}

@@ -5,6 +5,7 @@ import {
   GenderCategory,
   OlfactoryFamily,
 } from '../data/fragrances';
+import { getFamilyLabel } from '../utils/familyLabels';
 import {
   Search,
   SlidersHorizontal,
@@ -179,7 +180,7 @@ export const FragranceCatalog: React.FC<FragranceCatalogProps> = ({
               <option value="Cítrica">Cítrica</option>
               <option value="Amaderada">Amaderada</option>
               <option value="Oriental / Especiada">Oriental / Especiada</option>
-              <option value="Floral">Floral</option>
+              <option value="Floral">Floral / Frutal</option>
               <option value="Gourmand">Gourmand</option>
               <option value="Acuática / Marina">Acuática / Marina</option>
               <option value="Aromática Fougère">Aromática Fougère</option>
@@ -327,7 +328,7 @@ export const FragranceCatalog: React.FC<FragranceCatalogProps> = ({
                   <div className="space-y-3">
                     <div className="flex flex-wrap gap-1.5">
                       <span className="px-2 py-0.5 rounded-md text-[11px] bg-stone-800 text-stone-300 border border-stone-700">
-                        {fragrance.family}
+                        {getFamilyLabel(fragrance.family)}
                       </span>
                       <span className="px-2 py-0.5 rounded-md text-[11px] bg-stone-800 text-stone-300 border border-stone-700">
                         {fragrance.gender}

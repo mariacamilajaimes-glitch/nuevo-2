@@ -20,6 +20,7 @@ import {
   saveQuizConfig
 } from '../services/quizConfigStore';
 import { compressImage } from '../utils/imageCompressor';
+import { getFamilyLabel } from '../utils/familyLabels';
 import {
   Save,
   RotateCcw,
@@ -592,7 +593,7 @@ export const AdminQuizEditor: React.FC = () => {
                                   : 'bg-stone-900 text-stone-300 border-stone-700 hover:border-[#C9A84C]/50'
                               }`}
                             >
-                              {family}
+                              {getFamilyLabel(family)}
                             </button>
                           ))}
                         </div>

@@ -12,6 +12,7 @@ import { hasAdminSession } from '../services/adminAuth';
 import { loadAppSettings, saveAppSettings } from '../services/appSettingsStore';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { includesNormalized, normalizeText } from '../utils/textNormalize';
+import { getFamilyLabel } from '../utils/familyLabels';
 import { SmartBottleImage } from './SmartBottleImage';
 import {
   getRealNotePhoto,
@@ -1133,7 +1134,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
                       : 'bg-[#141414] text-stone-400 border-stone-800 hover:border-stone-700'
                   }`}
                 >
-                  {f}
+                  {getFamilyLabel(f)}
                 </button>
               ))}
             </div>
@@ -1171,7 +1172,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
                       <span className={`text-[10px] uppercase tracking-wider block font-bold ${
                         isLight ? 'text-[#926615]' : 'text-[#C9A84C]'
                       }`}>
-                        {item.subgroup} · {item.family}
+                        {item.subgroup} · {getFamilyLabel(item.family)}
                       </span>
                       <span className={`text-[10px] px-2 py-0.5 rounded-full border inline-block mt-0.5 ${
                         isLight ? 'bg-stone-100 border-stone-200 text-stone-600' : 'bg-stone-900 border-stone-800 text-stone-400'
@@ -1285,7 +1286,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
                           </span>
                           <span className={`font-bold text-sm ${isLight ? 'text-[#09090b]' : 'text-stone-100'}`}>{perfume.name}</span>
                         </div>
-                        <p className={`text-xs mt-0.5 ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>{perfume.brand} · {perfume.family}</p>
+                        <p className={`text-xs mt-0.5 ${isLight ? 'text-stone-600' : 'text-stone-400'}`}>{perfume.brand} · {getFamilyLabel(perfume.family)}</p>
                       </div>
                     </div>
 
@@ -1331,7 +1332,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
                 <span className={`text-[11px] font-bold uppercase tracking-wider block ${
                   isLight ? 'text-[#926615]' : 'text-[#F0D080]'
                 }`}>
-                  {selectedNoteDetail.subgroup} · {selectedNoteDetail.family}
+                  {selectedNoteDetail.subgroup} · {getFamilyLabel(selectedNoteDetail.family)}
                 </span>
                 <h3 className={`text-2xl font-bold font-serif-luxury ${isLight ? 'text-[#09090b]' : 'text-stone-100'}`}>
                   {selectedNoteDetail.name}

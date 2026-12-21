@@ -4,6 +4,7 @@ import { CATALOG, CatalogFragrance } from '../data/fraganzaCatalog';
 import { getPerfumeBottlePhoto, getAccordColor } from '../data/fragranceVisuals';
 import { getCustomizedFragrance, saveAdminFragranceUpdate, getCustomizedCatalog, syncRemoteCatalogOverrides } from '../services/catalogStore';
 import { saveCatalogEntryMeta, getCustomAccordNames, saveCustomAccordNames } from '../services/appSettingsStore';
+import { getFamilyLabel } from '../utils/familyLabels';
 import { AdminQuizEditor } from './AdminQuizEditor';
 import { AdminVisibilityManager } from './AdminVisibilityManager';
 import {
@@ -787,7 +788,7 @@ WHERE code = '${selectedFragranceCode}';`;
                   <option value="Amaderado / Oriental">Amaderado / Oriental</option>
                   <option value="Dulce / Acaramelado">Dulce / Acaramelado</option>
                   <option value="Cítrico / Acuático">Cítrico / Acuático</option>
-                  <option value="Floral">Floral</option>
+                  <option value="Floral">Floral / Frutal</option>
                 </select>
               </div>
 

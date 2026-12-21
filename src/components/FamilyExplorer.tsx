@@ -3,6 +3,7 @@ import { CatalogFragrance, MainCategory } from '../data/fraganzaCatalog';
 import { getPerfumeBottlePhoto } from '../data/fragranceVisuals';
 import { getCustomizedCatalog, getStoredFamilyPhoto, saveFamilyPhoto } from '../services/catalogStore';
 import { includesNormalized } from '../utils/textNormalize';
+import { getFamilyLabel } from '../utils/familyLabels';
 import { SmartBottleImage } from './SmartBottleImage';
 import { GoogleImageUploadModal } from './GoogleImageUploadModal';
 import {
@@ -93,9 +94,9 @@ export const FamilyExplorer: React.FC<FamilyExplorerProps> = ({
   const families = [
     {
       id: 'Floral' as MainCategory,
-      title: 'Floral',
-      subtitle: 'Rosas, Jazmín, Peonía, Lavanda',
-      desc: 'El corazón clásico y romántico de la perfumería fina. Acordes de pétalos nobles, flores blancas y elegancia aterciopelada.',
+      title: 'Floral / Frutal',
+      subtitle: 'Rosas, Jazmín, Lavanda, Frutas rojas, Tropicales, Melocotón',
+      desc: 'El corazón clásico y romántico de la perfumería fina. Acordes de pétalos nobles, flores blancas y elegancia aterciopelada, junto a frutas jugosas, rojas, tropicales y de hueso.',
       image: 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=600&q=80',
     },
     {
@@ -685,7 +686,7 @@ export const FamilyExplorer: React.FC<FamilyExplorerProps> = ({
                           ? 'bg-amber-50 text-[#926615] border-amber-200'
                           : 'bg-stone-900 text-stone-300 border-stone-800'
                       }`}>
-                        {perfume.subfamily || perfume.family}
+                        {perfume.subfamily || getFamilyLabel(perfume.family)}
                       </span>
                       <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
                         isLight

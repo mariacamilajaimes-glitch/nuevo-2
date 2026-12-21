@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { CatalogFragrance, computeWeightedJaccardSimilarity } from '../data/fraganzaCatalog';
 import { getCustomizedCatalog } from '../services/catalogStore';
 import { getPerfumeBottlePhoto, computeFragranticaAccords, BRAND_CONFIGS } from '../data/fragranceVisuals';
+import { getFamilyLabel } from '../utils/familyLabels';
 import {
   X,
   Layers,
@@ -252,7 +253,7 @@ export const FragranceComparator: React.FC<FragranceComparatorProps> = ({
                     {leftFragrance.gender}
                   </span>
                   <span className="text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-wider bg-[#C9A84C]/15 border border-[#C9A84C]/40 text-[#F0D080]">
-                    {leftFragrance.family}
+                    {getFamilyLabel(leftFragrance.family)}
                   </span>
                 </div>
               </div>
@@ -389,7 +390,7 @@ export const FragranceComparator: React.FC<FragranceComparatorProps> = ({
                     {rightFragrance.gender}
                   </span>
                   <span className="text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-wider bg-[#C9A84C]/15 border border-[#C9A84C]/40 text-[#F0D080]">
-                    {rightFragrance.family}
+                    {getFamilyLabel(rightFragrance.family)}
                   </span>
                 </div>
               </div>

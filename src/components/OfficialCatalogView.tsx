@@ -5,6 +5,7 @@ import { getPerfumeBottlePhoto, getRealNotePhoto } from '../data/fragranceVisual
 import { getCustomizedCatalog } from '../services/catalogStore';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { includesNormalized } from '../utils/textNormalize';
+import { getFamilyLabel } from '../utils/familyLabels';
 import { SmartBottleImage } from './SmartBottleImage';
 import { AdminFragranceEditorModal } from './AdminFragranceEditorModal';
 import {
@@ -499,7 +500,7 @@ export const OfficialCatalogView: React.FC<OfficialCatalogViewProps> = ({
             >
               <option value="Todas">Todas las Familias</option>
               {allFamilies.filter((f) => f !== 'Todas').map((fam) => (
-                <option key={fam} value={fam}>{fam}</option>
+                <option key={fam} value={fam}>{getFamilyLabel(fam)}</option>
               ))}
             </select>
           </div>
@@ -757,7 +758,7 @@ export const OfficialCatalogView: React.FC<OfficialCatalogViewProps> = ({
                         ? 'bg-stone-100 text-stone-900 border-stone-200'
                         : 'bg-stone-900 text-stone-300 border-stone-800'
                     }`}>
-                      {perfume.family}
+                      {getFamilyLabel(perfume.family)}
                     </span>
                     {perfume.subfamily && (
                       <span className={`px-2.5 py-0.5 rounded-lg text-[10px] font-semibold border ${
