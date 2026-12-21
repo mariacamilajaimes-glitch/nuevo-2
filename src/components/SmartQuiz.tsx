@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CatalogFragrance, CATALOG, MainCategory } from '../data/fraganzaCatalog';
 import { getCustomizedCatalog } from '../services/catalogStore';
 import {
@@ -17,6 +17,7 @@ import {
   subscribeQuizConfig
 } from '../services/quizConfigStore';
 import { includesNormalized, normalizeText } from '../utils/textNormalize';
+import { syncQuizNotesWithCatalog } from '../utils/quizNoteAssignment';
 import { QUIZ_OPTION_IMAGES, getQuizSubfamilyImage } from '../data/quizVisuals';
 import { QuizResultCard } from './QuizResultCard';
 import confetti from 'canvas-confetti';
@@ -68,7 +69,16 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
   const [isFinished, setIsFinished] = useState<boolean>(false);
   const [winner, setWinner] = useState<CatalogFragrance | null>(null);
   const [winnerMatchPercent, setWinnerMatchPercent] = useState<number>(0);
-  const [quizConfig, setQuizConfig] = useState<QuizConfig>(() => getCachedQuizConfig());
+  const [storedQuizConfig, setQuizConfig] = useState<QuizConfig>(() => getCachedQuizConfig());
+  const [catalogRevision, setCatalogRevision] = useState<number>(0);
+
+  // Todas las notas reales del catálogo deben aparecer en el test. Si el
+  // administrador agrega una nota nueva, se coloca automáticamente en el
+  // acorde más adecuado aunque la configuración guardada aún no la incluya.
+  const quizConfig = useMemo(
+    () => syncQuizNotesWithCatalog(storedQuizConfig, getCustomizedCatalog()).config,
+    [storedQuizConfig, catalogRevision]
+  );
 
   // User answers: se guardan los `id` internos de cada opción. Así el panel
   // puede cambiar los textos sin romper el algoritmo.
@@ -103,6 +113,18 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
     return () => {
       active = false;
       unsubscribe();
+    };
+  }, []);
+
+  // Si cambia el catálogo (nota nueva, edición o sincronización remota),
+  // recalculamos los acordes del test para incluir las notas nuevas.
+  useEffect(() => {
+    const bump = () => setCatalogRevision((value) => value + 1);
+    window.addEventListener('fraganza_catalog_updated', bump);
+    window.addEventListener('fraganza_notes_updated', bump);
+    return () => {
+      window.removeEventListener('fraganza_catalog_updated', bump);
+      window.removeEventListener('fraganza_notes_updated', bump);
     };
   }, []);
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { CatalogFragrance, CATALOG } from './data/fraganzaCatalog';
 import { getCustomizedCatalog, syncRemoteCatalogOverrides, syncRemoteNoteDetails, syncRemoteFamilyPhotos } from './services/catalogStore';
+import { syncQuizNotesWithCatalogAndSave } from './services/quizNoteSync';
 import { getFamilyLabel } from './utils/familyLabels';
 import { SmartQuiz } from './components/SmartQuiz';
 import { AdminAuthModal } from './components/AdminAuthModal';
@@ -315,6 +316,40 @@ export default function App() {
   useEffect(() => {
     syncRemoteCatalogOverrides();
   }, []);
+
+  // Cada vez que el administrador agrega una nota (o cambia el catálogo),
+  // la colocamos en un acorde del test y guardamos el resultado en Supabase.
+  useEffect(() => {
+    if (!isAdmin) return;
+    let cancelled = false;
+    let running = false;
+    let pending = false;
+    const run = () => {
+      if (cancelled) return;
+      if (running) {
+        pending = true;
+        return;
+      }
+      running = true;
+      syncQuizNotesWithCatalogAndSave()
+        .catch((err) => console.warn('No se pudieron sincronizar las notas del test:', err))
+        .finally(() => {
+          running = false;
+          if (pending && !cancelled) {
+            pending = false;
+            run();
+          }
+        });
+    };
+    run();
+    window.addEventListener('fraganza_catalog_updated', run);
+    window.addEventListener('fraganza_notes_updated', run);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('fraganza_catalog_updated', run);
+      window.removeEventListener('fraganza_notes_updated', run);
+    };
+  }, [isAdmin]);
 
   // Ajustes globales (rubros, pestañas, área y stock). Se comparten con todos
   // los dispositivos mediante Supabase.

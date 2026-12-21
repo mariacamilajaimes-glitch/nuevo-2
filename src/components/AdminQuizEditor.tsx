@@ -13,6 +13,8 @@ import {
   normalizeQuizConfig
 } from '../data/quizConfig';
 import { QUIZ_OPTION_IMAGES, getQuizSubfamilyImage } from '../data/quizVisuals';
+import { getCustomizedCatalog } from '../services/catalogStore';
+import { syncQuizNotesWithCatalog } from '../utils/quizNoteAssignment';
 import {
   getCachedQuizConfig,
   loadQuizConfig,
@@ -69,7 +71,9 @@ export const AdminQuizEditor: React.FC = () => {
     let active = true;
     loadQuizConfig()
       .then((next) => {
-        if (active) setConfig(next);
+        if (!active) return;
+        // Muestra siempre todas las notas del catálogo, incluidas las nuevas.
+        setConfig(syncQuizNotesWithCatalog(next, getCustomizedCatalog()).config);
       })
       .finally(() => {
         if (active) setIsLoading(false);

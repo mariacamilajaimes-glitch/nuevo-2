@@ -587,7 +587,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       icon: '🪷',
       subgroup: 'Florales Acuáticos',
       division: 'Floral',
-      notesSample: ['Lirio', 'Loto', 'Bambú'],
+      notesSample: ['Lirio', 'Loto', 'Bambú', 'Iris'],
       desc: 'Sensación zen de aguas calmas, transparencia y pureza'
     },
     {
@@ -614,7 +614,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       icon: '🍓',
       subgroup: 'Frutas Rojas y del Bosque',
       division: 'Frutal',
-      notesSample: ['Fresa', 'Cereza', 'Zarzamora', 'Arandanos', 'Grosellas', 'Granada'],
+      notesSample: ['Fresa', 'Cereza', 'Zarzamora', 'Arandanos', 'Grosellas', 'Granada', 'Bayas', 'Grosellero'],
       desc: 'Bayas jugosas y frutas rojas brillantes, dulces y chispeantes'
     },
     {
@@ -623,7 +623,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       icon: '🥭',
       subgroup: 'Frutas Tropicales',
       division: 'Frutal',
-      notesSample: ['Piña', 'Mango', 'Maracuyá', 'Kiwi', 'Higo', 'Yuzu'],
+      notesSample: ['Piña', 'Mango', 'Maracuyá', 'Kiwi', 'Higo', 'Yuzu', 'Pitahaya', 'Frutas'],
       desc: 'Piña dorada, mango maduro, maracuyá y kiwi: explosión frutal exótica'
     },
     {
@@ -708,7 +708,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Dátiles & Licores Dulces',
       icon: '🍸',
       subgroup: 'Gourmand Licoroso',
-      notesSample: ['Vodka', 'Ginebra', 'Granadina', 'Champán', 'anís'],
+      notesSample: ['Vodka', 'Ginebra', 'Granadina', 'Champán', 'anís', 'coñac'],
       desc: 'Dulzor opulento árabe bañado en licor dorado y canela'
     }
   ],
@@ -818,7 +818,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Especias cálidas (Canela)',
       icon: '🌶️',
       subgroup: 'Especias Ígneas',
-      notesSample: ['Especias Canela', 'Clavo', 'Pimienta'],
+      notesSample: ['Especias Canela', 'Clavo', 'Pimienta', 'Especias (Canela/Pimienta)'],
       desc: 'Calidez especiada excitante, picante, pasional y nocturna'
     },
     {
@@ -858,7 +858,7 @@ export const EXPANDED_SUBFAMILIES_FOR_QUIZ: Record<'Floral' | 'Dulce / Acaramela
       label: 'Pino & Ciprés boscoso',
       icon: '🌲',
       subgroup: 'Bosques Resinosos',
-      notesSample: ['Pino', 'Ciprés', 'Enebro'],
+      notesSample: ['Pino', 'Ciprés', 'Enebro', 'Pino.'],
       desc: 'Resina balsámica verde, aire de montaña y fuerza natural'
     }
   ]
