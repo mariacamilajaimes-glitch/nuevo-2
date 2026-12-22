@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { CatalogFragrance, MainCategory, RadarAppearance } from '../data/fraganzaCatalog';
-import { saveAdminFragranceUpdate, resetAdminFragranceUpdate, getStoredOverrides, getCustomizedCatalog, AccordItem } from '../services/catalogStore';
+import { saveAdminFragranceUpdate, resetAdminFragranceUpdate, getStoredOverrides, getCustomizedCatalog, findFragranceByCode, normalizeFragranceCode, AccordItem } from '../services/catalogStore';
 import { getCustomAccordNames, loadAppSettings, saveCustomAccordNames } from '../services/appSettingsStore';
 import { getPerfumeBottlePhoto, computeFragranticaAccords, getAccordColor, resolveAccordColor, FRAGRANTICA_ACCORD_COLORS, syncAccordsWithNotes } from '../data/fragranceVisuals';
 import { computeFragranceRadarData } from '../utils/fragranceRadar';
@@ -10,6 +10,7 @@ import { removeUniformBackground } from '../utils/backgroundRemover';
 import { includesNormalized } from '../utils/textNormalize';
 import { getFamilyLabel } from '../utils/familyLabels';
 import { GoogleImageUploadModal } from './GoogleImageUploadModal';
+import { CodeConflictModal } from './CodeConflictModal';
 import {
   X,
   Upload,
@@ -227,7 +228,15 @@ const AdminFragranceEditorModalContent: React.FC<
   const [fileError, setFileError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [isGooglePhotoModalOpen, setIsGooglePhotoModalOpen] = useState<boolean>(false);
+  const [codeConflict, setCodeConflict] = useState<{
+    code: string;
+    existingCode: string;
+    existingName: string;
+    existingBrand?: string;
+  } | null>(null);
+  const [isReplacingCode, setIsReplacingCode] = useState<boolean>(false);
 
+  const codeInputRef = useRef<HTMLInputElement | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Acordes nuevos que el admin ya agregó antes: se guardan para poder
@@ -515,9 +524,30 @@ const AdminFragranceEditorModalContent: React.FC<
 
   const handleSave = async () => {
     if (isProcessing) return;
+    const currentCode = normalizeFragranceCode(fragrance.code);
+    const nextCode = normalizeFragranceCode(fragranceCode) || currentCode;
+
+    // Un código no puede repetirse: si ya pertenece a otro perfume se ofrece
+    // reemplazar esa ficha o reintentar con otro código.
+    if (nextCode !== currentCode) {
+      const conflict = findFragranceByCode(nextCode, currentCode);
+      if (conflict) {
+        setCodeConflict({
+          code: nextCode,
+          existingCode: conflict.code,
+          existingName: conflict.name,
+          existingBrand: conflict.brand
+        });
+        return;
+      }
+    }
+
     setIsProcessing(true);
     setSaveError(null);
+    await applyFragranceSave(fragrance.code, nextCode);
+  };
 
+  const applyFragranceSave = async (targetCode: string, codeValue: string) => {
     const parsedTop = cleanArray(topNotes);
     const parsedHeart = cleanArray(heartNotes);
     const parsedBase = cleanArray(baseNotes);
@@ -553,12 +583,12 @@ const AdminFragranceEditorModalContent: React.FC<
       }
 
       const finalName = fragranceName.trim() || fragrance.name;
-      const finalCode = fragranceCode.trim().toUpperCase() || fragrance.code;
+      const finalCode = codeValue || normalizeFragranceCode(fragrance.code);
       const finalBrand = fragranceBrand.trim() || fragrance.brand;
       const finalFamily = fragranceFamily.trim() || fragrance.family;
       const finalSubfamily = fragranceSubfamily.trim() || fragrance.subfamily;
 
-      await saveAdminFragranceUpdate(fragrance.code, {
+      await saveAdminFragranceUpdate(targetCode, {
         name: finalName,
         code: finalCode,
         brand: finalBrand,
@@ -640,6 +670,30 @@ const AdminFragranceEditorModalContent: React.FC<
       setSaveError('No se pudo guardar la actualización. Se ha protegido el almacenamiento.');
     } finally {
       setIsProcessing(false);
+    }
+  };
+
+  const handleRetryCode = () => {
+    setCodeConflict(null);
+    setTimeout(() => {
+      codeInputRef.current?.focus();
+      codeInputRef.current?.select();
+    }, 30);
+  };
+
+  const handleReplaceCode = async () => {
+    if (!codeConflict || isReplacingCode) return;
+    const conflict = codeConflict;
+    setIsReplacingCode(true);
+    setIsProcessing(true);
+    setSaveError(null);
+    try {
+      setFragranceCode(conflict.code);
+      setCodeConflict(null);
+      // Sobrescribe la ficha que ya tenía ese código con los datos actuales.
+      await applyFragranceSave(conflict.existingCode, conflict.code);
+    } finally {
+      setIsReplacingCode(false);
     }
   };
 
@@ -788,6 +842,7 @@ const AdminFragranceEditorModalContent: React.FC<
                   Código Fraganza:
                 </label>
                 <input
+                  ref={codeInputRef}
                   type="text"
                   value={fragranceCode}
                   onChange={(e) => setFragranceCode(e.target.value.toUpperCase())}
@@ -1674,6 +1729,16 @@ const AdminFragranceEditorModalContent: React.FC<
         subtitle="Arrastra una foto del frasco desde Google, tu equipo o pega con Ctrl+V"
         currentImage={imageUrl || previewPhoto}
         theme="dark"
+      />
+
+      <CodeConflictModal
+        isOpen={Boolean(codeConflict)}
+        code={codeConflict?.code || ''}
+        existingName={codeConflict?.existingName}
+        existingBrand={codeConflict?.existingBrand}
+        busy={isReplacingCode}
+        onReplace={handleReplaceCode}
+        onRetry={handleRetryCode}
       />
     </div>,
     document.body

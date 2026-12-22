@@ -1,12 +1,13 @@
-import React, { useState, useEffect } from 'react';
-import { getSupabaseConfig, SUPABASE_SQL_SCHEMA, insertFragranceInSupabase } from '../services/supabase';
+import React, { useState, useEffect, useRef } from 'react';
+import { getSupabaseConfig, SUPABASE_SQL_SCHEMA, insertFragranceInSupabase, replaceFragranceInSupabase } from '../services/supabase';
 import { CATALOG, CatalogFragrance } from '../data/fraganzaCatalog';
 import { getPerfumeBottlePhoto, getAccordColor } from '../data/fragranceVisuals';
-import { getCustomizedFragrance, saveAdminFragranceUpdate, getCustomizedCatalog, syncRemoteCatalogOverrides, canonicalizeNoteGroups } from '../services/catalogStore';
+import { getCustomizedFragrance, saveAdminFragranceUpdate, getCustomizedCatalog, syncRemoteCatalogOverrides, canonicalizeNoteGroups, findFragranceByCode, normalizeFragranceCode } from '../services/catalogStore';
 import { saveCatalogEntryMeta, getCustomAccordNames, saveCustomAccordNames } from '../services/appSettingsStore';
 import { getFamilyLabel } from '../utils/familyLabels';
 import { AdminQuizEditor } from './AdminQuizEditor';
 import { AdminVisibilityManager } from './AdminVisibilityManager';
+import { CodeConflictModal } from './CodeConflictModal';
 import {
   Database,
   X,
@@ -72,6 +73,18 @@ export const SupabaseDrawer: React.FC<SupabaseDrawerProps> = ({ isOpen, onClose 
   const [formArea, setFormArea] = useState<'inspiracion' | 'original' | 'ambos'>('inspiracion');
   const [formAvailable, setFormAvailable] = useState(true);
   const [insertStatus, setInsertStatus] = useState<string | null>(null);
+
+  // Aviso de código repetido (reemplazar ficha existente o reintentar).
+  const [codeConflict, setCodeConflict] = useState<{
+    mode: 'insert' | 'edit';
+    code: string;
+    existingCode: string;
+    existingName: string;
+    existingBrand?: string;
+  } | null>(null);
+  const [isResolvingConflict, setIsResolvingConflict] = useState(false);
+  const formCodeRef = useRef<HTMLInputElement | null>(null);
+  const editCodeRef = useRef<HTMLInputElement | null>(null);
 
   // Sync edit form with selected fragrance
   useEffect(() => {
@@ -164,57 +177,67 @@ export const SupabaseDrawer: React.FC<SupabaseDrawerProps> = ({ isOpen, onClose 
     setTimeout(() => setCopiedInsert(false), 2000);
   };
 
-  const handleSaveColonia = async () => {
-    if (!formName.trim() || !formBrand.trim()) {
-      alert('Por favor ingresa al menos el Nombre y la Marca del perfume.');
-      return;
-    }
+  const buildColoniaPayload = (code: string): Record<string, any> => {
+    // Unifica las grafías antes de guardar para no crear notas repetidas.
+    const [topNotes, heartNotes, baseNotes] = canonicalizeNoteGroups([
+      formTopNotes.split(',').map((s) => s.trim()),
+      formHeartNotes.split(',').map((s) => s.trim()),
+      formBaseNotes.split(',').map((s) => s.trim())
+    ]);
+    const payload: Record<string, any> = {
+      code,
+      name: formName,
+      brand: formBrand,
+      gender: formGender,
+      family: formFamily,
+      subfamily: formSubfamily,
+      main_category: formMainCat,
+      intensity: formIntensity,
+      top_notes: topNotes,
+      heart_notes: heartNotes,
+      base_notes: baseNotes,
+      all_notes: Array.from(new Set([...topNotes, ...heartNotes, ...baseNotes])),
+      description: formDescription,
+      image_url: formImageUrl
+    };
 
+    const accordPayload = parseFormAccords();
+    if (accordPayload.length > 0) {
+      payload.main_accords = accordPayload;
+      const merged = Array.from(
+        new Set([...getCustomAccordNames(), ...accordPayload.map((acc) => acc.name)])
+      );
+      saveCustomAccordNames(merged).catch(() => {});
+    }
+    return payload;
+  };
+
+  const saveColonia = async (
+    mode: 'insert' | 'replace',
+    code: string,
+    existingCode?: string
+  ) => {
     if (config.isConfigured) {
       setInsertStatus('Guardando en Supabase...');
       try {
-        // Unifica las grafías antes de guardar para no crear notas repetidas.
-        const [topNotes, heartNotes, baseNotes] = canonicalizeNoteGroups([
-          formTopNotes.split(',').map((s) => s.trim()),
-          formHeartNotes.split(',').map((s) => s.trim()),
-          formBaseNotes.split(',').map((s) => s.trim())
-        ]);
-        const payload: Record<string, any> = {
-          code: formCode,
-          name: formName,
-          brand: formBrand,
-          gender: formGender,
-          family: formFamily,
-          subfamily: formSubfamily,
-          main_category: formMainCat,
-          intensity: formIntensity,
-          top_notes: topNotes,
-          heart_notes: heartNotes,
-          base_notes: baseNotes,
-          all_notes: Array.from(new Set([...topNotes, ...heartNotes, ...baseNotes])),
-          description: formDescription,
-          image_url: formImageUrl
-        };
-
-        const accordPayload = parseFormAccords();
-        if (accordPayload.length > 0) {
-          payload.main_accords = accordPayload;
-          const merged = Array.from(
-            new Set([...getCustomAccordNames(), ...accordPayload.map((acc) => acc.name)])
-          );
-          saveCustomAccordNames(merged).catch(() => {});
-        }
-
-        const ok = await insertFragranceInSupabase(payload);
+        const payload = buildColoniaPayload(code);
+        const ok =
+          mode === 'replace' && existingCode
+            ? await replaceFragranceInSupabase(existingCode, payload)
+            : await insertFragranceInSupabase(payload);
 
         if (ok) {
-          await saveCatalogEntryMeta(formCode.trim(), {
+          await saveCatalogEntryMeta(code, {
             area: formArea,
             available: formAvailable
           });
           await syncRemoteCatalogOverrides();
           window.dispatchEvent(new CustomEvent('fraganza_catalog_updated'));
-          setInsertStatus('¡Perfume guardado exitosamente en Supabase y agregado al área seleccionada!');
+          setInsertStatus(
+            mode === 'replace'
+              ? `¡Perfume con código ${code} reemplazado con éxito en Supabase y en toda la web!`
+              : '¡Perfume guardado exitosamente en Supabase y agregado al área seleccionada!'
+          );
         } else {
           setInsertStatus('No se pudo guardar en Supabase. Inicia sesión como administrador y revisa la consola; también puedes usar el comando SQL generado abajo.');
         }
@@ -224,6 +247,35 @@ export const SupabaseDrawer: React.FC<SupabaseDrawerProps> = ({ isOpen, onClose 
     } else {
       setInsertStatus('Supabase no está configurado en .env. Puedes copiar el comando SQL abajo y pegarlo en app.supabase.com');
     }
+  };
+
+  const handleSaveColonia = async () => {
+    if (!formName.trim() || !formBrand.trim()) {
+      alert('Por favor ingresa al menos el Nombre y la Marca del perfume.');
+      return;
+    }
+
+    const code = normalizeFragranceCode(formCode);
+    if (!code) {
+      alert('Por favor ingresa el Código del perfume.');
+      return;
+    }
+
+    // El código no puede repetirse: si ya existe se pregunta si reemplazar o
+    // reintentar con otro código.
+    const conflict = findFragranceByCode(code);
+    if (conflict) {
+      setCodeConflict({
+        mode: 'insert',
+        code,
+        existingCode: conflict.code,
+        existingName: conflict.name,
+        existingBrand: conflict.brand
+      });
+      return;
+    }
+
+    await saveColonia('insert', code);
   };
 
   const catalogList = getCustomizedCatalog();
@@ -241,7 +293,7 @@ export const SupabaseDrawer: React.FC<SupabaseDrawerProps> = ({ isOpen, onClose 
     reader.readAsDataURL(file);
   };
 
-  const handleSaveExistingFragrance = async () => {
+  const applyExistingFragranceSave = async (targetCode: string, codeValue: string) => {
     const cleanArray = (str: string) =>
       str.split(',').map((s) => s.trim()).filter((s) => s.length > 0);
     const top = cleanArray(editTopNotes);
@@ -249,9 +301,9 @@ export const SupabaseDrawer: React.FC<SupabaseDrawerProps> = ({ isOpen, onClose 
     const base = cleanArray(editBaseNotes);
     const all = Array.from(new Set([...top, ...heart, ...base]));
 
-    saveAdminFragranceUpdate(selectedFragranceCode, {
+    await saveAdminFragranceUpdate(targetCode, {
       name: editName.trim() || undefined,
-      code: editCode.trim() || undefined,
+      code: codeValue,
       brand: editBrand.trim() || undefined,
       image: editImageUrl.trim() || undefined,
       pyramid: { top, heart, base },
@@ -263,8 +315,57 @@ export const SupabaseDrawer: React.FC<SupabaseDrawerProps> = ({ isOpen, onClose 
     // Edge Function `catalog-admin`. Antes había aquí un PATCH directo con la
     // clave anónima que RLS rechazaba en silencio.
 
-    setEditStatus(`¡Nombre, casa, código y notas del perfume ${editName || selectedFragranceCode} guardados con éxito en la subbase y en toda la web!`);
+    setEditStatus(`¡Nombre, casa, código y notas del perfume ${editName || targetCode} guardados con éxito en la subbase y en toda la web!`);
     setTimeout(() => setEditStatus(null), 3500);
+  };
+
+  const handleSaveExistingFragrance = async () => {
+    const currentCode = normalizeFragranceCode(selectedFragranceCode);
+    const nextCode = normalizeFragranceCode(editCode) || currentCode;
+
+    if (nextCode !== currentCode) {
+      const conflict = findFragranceByCode(nextCode, currentCode);
+      if (conflict) {
+        setCodeConflict({
+          mode: 'edit',
+          code: nextCode,
+          existingCode: conflict.code,
+          existingName: conflict.name,
+          existingBrand: conflict.brand
+        });
+        return;
+      }
+    }
+
+    await applyExistingFragranceSave(selectedFragranceCode, nextCode);
+  };
+
+  const handleRetryCodeConflict = () => {
+    const mode = codeConflict?.mode;
+    setCodeConflict(null);
+    setTimeout(() => {
+      const ref = mode === 'edit' ? editCodeRef : formCodeRef;
+      ref.current?.focus();
+      ref.current?.select();
+    }, 30);
+  };
+
+  const handleReplaceCodeConflict = async () => {
+    if (!codeConflict || isResolvingConflict) return;
+    const conflict = codeConflict;
+    setIsResolvingConflict(true);
+    try {
+      setCodeConflict(null);
+      if (conflict.mode === 'edit') {
+        setEditCode(conflict.code);
+        await applyExistingFragranceSave(conflict.existingCode, conflict.code);
+      } else {
+        setFormCode(conflict.code);
+        await saveColonia('replace', conflict.code, conflict.existingCode);
+      }
+    } finally {
+      setIsResolvingConflict(false);
+    }
   };
 
   const generatedSQLUpdate = `UPDATE public.fragrances
@@ -503,9 +604,10 @@ WHERE code = '${selectedFragranceCode}';`;
                         Código Fraganza:
                       </label>
                       <input
+                        ref={editCodeRef}
                         type="text"
                         value={editCode}
-                        onChange={(e) => setEditCode(e.target.value)}
+                        onChange={(e) => setEditCode(e.target.value.toUpperCase())}
                         placeholder="Ej. C-015, D-008"
                         className="w-full bg-black/80 border border-stone-700 rounded-xl px-3 py-2 text-xs font-mono font-bold text-stone-100 focus:outline-none focus:border-[#C9A84C]"
                       />
@@ -741,9 +843,10 @@ WHERE code = '${selectedFragranceCode}';`;
               <div>
                 <label className="text-stone-400 font-semibold block mb-1">Código del Catálogo</label>
                 <input
+                  ref={formCodeRef}
                   type="text"
                   value={formCode}
-                  onChange={(e) => setFormCode(e.target.value)}
+                  onChange={(e) => setFormCode(e.target.value.toUpperCase())}
                   placeholder="Ej: C-075, D-106, U-029"
                   className="w-full bg-[#121212] border border-stone-800 rounded-xl p-2.5 text-stone-100 focus:border-[#C9A84C] focus:outline-none"
                 />
@@ -1039,6 +1142,16 @@ WHERE code = '${selectedFragranceCode}';`;
           </button>
         </div>
       </div>
+
+      <CodeConflictModal
+        isOpen={Boolean(codeConflict)}
+        code={codeConflict?.code || ''}
+        existingName={codeConflict?.existingName}
+        existingBrand={codeConflict?.existingBrand}
+        busy={isResolvingConflict}
+        onReplace={handleReplaceCodeConflict}
+        onRetry={handleRetryCodeConflict}
+      />
     </div>
   );
 };

@@ -668,8 +668,27 @@ Deno.serve(async (req: Request) => {
   payload.is_customized = true;
 
   if (action === 'insert') {
+    if (typeof payload.code === 'string') payload.code = payload.code.trim().toUpperCase();
     for (const required of ['name', 'brand', 'gender', 'family', 'main_category', 'intensity']) {
       if (!payload[required]) return json({ error: 'missing_field', field: required }, 400);
+    }
+
+    // Un código solo puede existir una vez: nunca se crea una ficha duplicada.
+    const insertCode = String(payload.code || code).trim().toUpperCase();
+    const dupRes = await fetch(
+      `${supabaseUrl}/rest/v1/fragrances?code=eq.${encodeURIComponent(insertCode)}&select=code,name,brand`,
+      { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } }
+    );
+    const dupRows = dupRes.ok ? await dupRes.json().catch(() => []) : [];
+    if (Array.isArray(dupRows) && dupRows.length > 0) {
+      return json(
+        {
+          error: 'duplicate_code',
+          code: insertCode,
+          existing: { name: dupRows[0].name, brand: dupRows[0].brand }
+        },
+        409
+      );
     }
 
     const res = await fetch(`${supabaseUrl}/rest/v1/fragrances`, {
@@ -685,13 +704,44 @@ Deno.serve(async (req: Request) => {
 
     const text = await res.text();
     if (!res.ok) {
-      return json({ error: 'database_error', status: res.status, detail: text.slice(0, 400) }, 502);
+      const duplicate = res.status === 409 || /duplicate key|unique constraint/i.test(text);
+      return json(
+        {
+          error: duplicate ? 'duplicate_code' : 'database_error',
+          code: insertCode,
+          status: res.status,
+          detail: text.slice(0, 400)
+        },
+        duplicate ? 409 : 502
+      );
     }
 
     return json({ ok: true, action, code, fields: Object.keys(payload) });
   }
 
   payload.updated_at = new Date().toISOString();
+
+  // Al cambiar el código de una ficha tampoco se permite repetir uno existente.
+  if (typeof payload.code === 'string') {
+    payload.code = payload.code.trim().toUpperCase();
+    if (payload.code !== code.trim().toUpperCase()) {
+      const dupRes = await fetch(
+        `${supabaseUrl}/rest/v1/fragrances?code=eq.${encodeURIComponent(String(payload.code))}&select=code,name,brand`,
+        { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } }
+      );
+      const dupRows = dupRes.ok ? await dupRes.json().catch(() => []) : [];
+      if (Array.isArray(dupRows) && dupRows.length > 0) {
+        return json(
+          {
+            error: 'duplicate_code',
+            code: payload.code,
+            existing: { name: dupRows[0].name, brand: dupRows[0].brand }
+          },
+          409
+        );
+      }
+    }
+  }
 
   const res = await fetch(
     `${supabaseUrl}/rest/v1/fragrances?code=eq.${encodeURIComponent(code)}`,
@@ -709,7 +759,16 @@ Deno.serve(async (req: Request) => {
 
   const text = await res.text();
   if (!res.ok) {
-    return json({ error: 'database_error', status: res.status, detail: text.slice(0, 400) }, 502);
+    const duplicate = res.status === 409 || /duplicate key|unique constraint/i.test(text);
+    return json(
+      {
+        error: duplicate ? 'duplicate_code' : 'database_error',
+        code: payload.code || code,
+        status: res.status,
+        detail: text.slice(0, 400)
+      },
+      duplicate ? 409 : 502
+    );
   }
 
   let rows: unknown[] = [];
@@ -717,6 +776,25 @@ Deno.serve(async (req: Request) => {
     rows = JSON.parse(text);
   } catch {
     rows = [];
+  }
+
+  if (action === 'replace' && (!Array.isArray(rows) || rows.length === 0)) {
+    // No existía la fila: se crea con el código indicado.
+    const createPayload = { ...payload, code: payload.code || code };
+    const createRes = await fetch(`${supabaseUrl}/rest/v1/fragrances`, {
+      method: 'POST',
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=representation'
+      },
+      body: JSON.stringify(createPayload)
+    });
+    if (!createRes.ok) {
+      return json({ error: 'database_error', detail: (await createRes.text()).slice(0, 400) }, 502);
+    }
+    return json({ ok: true, action: 'replace', code, created: true, fields: Object.keys(payload) });
   }
 
   if (!Array.isArray(rows) || rows.length === 0) {

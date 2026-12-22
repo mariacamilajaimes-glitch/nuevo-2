@@ -520,7 +520,7 @@ export function getCustomizedCatalog(options: CatalogQueryOptions = {}): Catalog
     canonicalizeFragranceNotes(fragrance, canonicalMap)
   );
 
-  return canonicalCatalog.filter((fragrance) => {
+  const filtered = canonicalCatalog.filter((fragrance) => {
     const meta = getCatalogEntryMeta(fragrance.code);
     fragrance.area = meta.area;
     fragrance.isActive = meta.available;
@@ -531,6 +531,26 @@ export function getCustomizedCatalog(options: CatalogQueryOptions = {}): Catalog
     if (!includeInactive && !meta.available) return false;
     return true;
   });
+
+  // Un código solo puede aparecer una vez en el catálogo. Si por datos
+  // antiguos hay dos fichas con el mismo código, prevalece la ficha remota
+  // (la que existe realmente en Supabase).
+  const byCode = new Map<string, CatalogFragrance>();
+  for (const fragrance of filtered) {
+    const key = normalizeFragranceCode(fragrance.code);
+    if (!key) continue;
+    const current = byCode.get(key);
+    if (!current) {
+      byCode.set(key, fragrance);
+      continue;
+    }
+    const currentIsRemote = String(current.id || '').startsWith('remote-');
+    const nextIsRemote = String(fragrance.id || '').startsWith('remote-');
+    if (!currentIsRemote && nextIsRemote) {
+      byCode.set(key, fragrance);
+    }
+  }
+  return Array.from(byCode.values());
 }
 
 /**
@@ -570,6 +590,28 @@ export function getCustomizedFragrance(codeOrId: string): CatalogFragrance | und
   return catalog.find(
     (f) => f.code.toUpperCase() === search || f.id.toUpperCase() === search || f.name.toLowerCase() === codeOrId.toLowerCase()
   );
+}
+
+/** Normaliza un código de perfume: sin espacios y en mayúsculas. */
+export function normalizeFragranceCode(code: string): string {
+  return String(code ?? '').trim().toUpperCase();
+}
+
+/**
+ * Busca un perfume que ya use ese código. `excludeCode` permite ignorar el
+ * perfume que se está editando para no marcarlo como conflicto consigo mismo.
+ */
+export function findFragranceByCode(
+  code: string,
+  excludeCode?: string
+): CatalogFragrance | undefined {
+  const target = normalizeFragranceCode(code);
+  if (!target) return undefined;
+  const excluded = normalizeFragranceCode(excludeCode || '');
+  return getCustomizedCatalog({ includeInactive: true }).find((fragrance) => {
+    const key = normalizeFragranceCode(fragrance.code);
+    return key === target && key !== excluded;
+  });
 }
 
 // Save admin update for a fragrance (async safe)

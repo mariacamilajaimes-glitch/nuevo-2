@@ -330,10 +330,7 @@ export async function updateFragranceInSupabase(code: string, updates: Record<st
   return callCatalogAdmin({ action: 'update', code, updates: payload });
 }
 
-export async function insertFragranceInSupabase(updates: Record<string, any>): Promise<boolean> {
-  const code = typeof updates.code === 'string' ? updates.code.trim() : '';
-  if (!code) return false;
-
+function buildFragranceWritePayload(updates: Record<string, any>): Record<string, any> {
   const payload: Record<string, any> = {};
   for (const field of [
     'name',
@@ -363,10 +360,29 @@ export async function insertFragranceInSupabase(updates: Record<string, any>): P
   ]) {
     if (updates[field] !== undefined && updates[field] !== '') payload[field] = updates[field];
   }
-
   payload.is_customized = true;
+  return payload;
+}
 
+export async function insertFragranceInSupabase(updates: Record<string, any>): Promise<boolean> {
+  const code = typeof updates.code === 'string' ? updates.code.trim().toUpperCase() : '';
+  if (!code) return false;
+  const payload = buildFragranceWritePayload({ ...updates, code });
   return callCatalogAdmin({ action: 'insert', code, updates: payload });
+}
+
+/**
+ * Reemplaza la ficha que ya tiene ese código (o la crea si aún no existía).
+ * Se usa cuando el administrador elige "Reemplazar" tras un código repetido.
+ */
+export async function replaceFragranceInSupabase(
+  code: string,
+  updates: Record<string, any>
+): Promise<boolean> {
+  const normalized = code.trim().toUpperCase();
+  if (!normalized) return false;
+  const payload = buildFragranceWritePayload({ ...updates, code: normalized });
+  return callCatalogAdmin({ action: 'replace', code: normalized, updates: payload });
 }
 
 /** Deja de aplicar una fragancia como override compartido en Supabase. */
