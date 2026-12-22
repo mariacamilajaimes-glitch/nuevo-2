@@ -208,9 +208,21 @@ const AdminFragranceEditorModalContent: React.FC<
     )
   ).sort((a, b) => b.percentage - a.percentage);
   const [accordsList, setAccordsList] = useState<AccordItem[]>(initialAccords);
-  const [newAccordName, setNewAccordName] = useState<string>('');
+  const accordNamesJoined = accordsList.map((accord) => accord.name).join(', ');
+  const [accordNamesText, setAccordNamesText] = useState<string>(accordNamesJoined);
+  const lastAccordNamesJoined = useRef<string>(accordNamesJoined);
   /** Evita que los acordes eliminados reaparezcan al guardar. */
   const [accordsTouched, setAccordsTouched] = useState<boolean>(false);
+
+  // Mantiene sincronizado el campo de texto con los cambios hechos desde los
+  // botones rápidos, los sliders o la papelera, sin perder las comas mientras
+  // se escribe.
+  useEffect(() => {
+    if (lastAccordNamesJoined.current !== accordNamesJoined) {
+      lastAccordNamesJoined.current = accordNamesJoined;
+      setAccordNamesText(accordNamesJoined);
+    }
+  }, [accordNamesJoined]);
 
   // Radar olfativo editable. Por defecto muestra los valores calculados a
   // partir de las notas y acordes del perfume.
@@ -475,13 +487,33 @@ const AdminFragranceEditorModalContent: React.FC<
     }
   };
 
-  // Accords handlers - automatically keeps accords sorted from greatest to least percentage
-  const handleAddAccord = (nameToAdd?: string) => {
-    const name = (nameToAdd || newAccordName).trim().toLowerCase();
+  // Accordes handlers - automatically keeps accords sorted from greatest to least percentage
+  // Registra acordes nuevos para que aparezcan como opción reutilizable la
+  // próxima vez que se edite cualquier perfume.
+  const registerCustomAccords = (names: string[]) => {
+    const known = new Set(
+      [...COMMON_FRAGRANTICA_ACCORDS, ...customAccordOptions].map((acc) =>
+        acc.toLowerCase()
+      )
+    );
+    const additions: string[] = [];
+    names.forEach((raw) => {
+      const name = raw.trim().toLowerCase();
+      if (!name || known.has(name)) return;
+      known.add(name);
+      additions.push(name);
+    });
+    if (additions.length === 0) return;
+    const nextCustom = [...customAccordOptions, ...additions];
+    setCustomAccordOptions(nextCustom);
+    saveCustomAccordNames(nextCustom).catch(() => {});
+  };
+
+  const handleAddAccord = (nameToAdd: string) => {
+    const name = nameToAdd.trim().toLowerCase();
     if (!name) return;
 
     if (accordsList.some((a) => a.name.toLowerCase() === name)) {
-      setNewAccordName('');
       return;
     }
 
@@ -497,19 +529,47 @@ const AdminFragranceEditorModalContent: React.FC<
     ].sort((a, b) => b.percentage - a.percentage);
 
     setAccordsList(updated);
-    setNewAccordName('');
     setAccordsTouched(true);
+    registerCustomAccords([name]);
+  };
 
-    // Si el acorde no existía en la lista base, lo guardamos para que aparezca
-    // como opción reutilizable la próxima vez que se edite cualquier perfume.
-    const isKnown =
-      COMMON_FRAGRANTICA_ACCORDS.some((acc) => acc.toLowerCase() === name) ||
-      customAccordOptions.some((acc) => acc.toLowerCase() === name);
-    if (!isKnown) {
-      const nextCustom = [...customAccordOptions, name];
-      setCustomAccordOptions(nextCustom);
-      saveCustomAccordNames(nextCustom).catch(() => {});
-    }
+  /**
+   * Campo de acordes separados por comas, equivalente al de las notas de la
+   * pirámide: conserva el texto tal cual se escribe, agrega los nuevos y quita
+   * los que ya no aparecen, manteniendo el porcentaje/color de los existentes.
+   */
+  const handleAccordNamesChange = (raw: string) => {
+    setAccordNamesText(raw);
+    const parsedNames = raw
+      .split(',')
+      .map((name) => name.trim())
+      .filter(Boolean);
+
+    const seen = new Set<string>();
+    const next: AccordItem[] = [];
+    parsedNames.forEach((rawName) => {
+      const name = rawName.toLowerCase();
+      if (seen.has(name)) return;
+      seen.add(name);
+
+      const existing = accordsList.find((accord) => accord.name.toLowerCase() === name);
+      if (existing) {
+        next.push(existing);
+        return;
+      }
+
+      const colorCfg = getAccordColor(name);
+      next.push({
+        name,
+        color: colorCfg.color,
+        textColor: colorCfg.textColor,
+        percentage: Math.max(50, 100 - next.length * 5)
+      });
+    });
+
+    lastAccordNamesJoined.current = next.map((accord) => accord.name).join(', ');
+    setAccordsList(next);
+    setAccordsTouched(true);
   };
 
   const handleRemoveAccord = (index: number) => {
@@ -551,6 +611,7 @@ const AdminFragranceEditorModalContent: React.FC<
   };
 
   const applyFragranceSave = async (targetCode: string, codeValue: string) => {
+    registerCustomAccords(accordsList.map((accord) => accord.name));
     const parsedTop = cleanArray(topNotes);
     const parsedHeart = cleanArray(heartNotes);
     const parsedBase = cleanArray(baseNotes);
@@ -1319,7 +1380,7 @@ const AdminFragranceEditorModalContent: React.FC<
             {/* Quick accord badges to add */}
             <div className="space-y-1.5">
               <span className="text-[11px] text-stone-400 block font-medium">
-                Haz clic para añadir acordes principales. Los acordes nuevos que escribas se guardan aquí para reutilizarlos:
+                Haz clic para añadir acordes principales o escríbelos separados por comas abajo. Los acordes nuevos se guardan para reutilizarlos:
               </span>
               <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-2 bg-black/60 rounded-xl border border-stone-800">
                 {accordOptions.map((accName) => {
@@ -1345,29 +1406,27 @@ const AdminFragranceEditorModalContent: React.FC<
               </div>
             </div>
 
-            {/* Add Custom Accord Input */}
-            <div className="flex gap-2">
+            {/* Acordes Principales separados por comas (igual que la pirámide) */}
+            <div className="space-y-1.5">
+              <label className="text-[11px] text-stone-300 font-semibold block">
+                Acordes principales (separados por comas)
+              </label>
               <input
                 type="text"
-                value={newAccordName}
-                onChange={(e) => setNewAccordName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleAddAccord();
-                  }
+                value={accordNamesText}
+                onChange={(e) => handleAccordNamesChange(e.target.value)}
+                onBlur={() => {
+                  const normalized = accordsList.map((accord) => accord.name).join(', ');
+                  lastAccordNamesJoined.current = normalized;
+                  setAccordNamesText(normalized);
+                  registerCustomAccords(accordsList.map((accord) => accord.name));
                 }}
-                placeholder="Escribe otro acorde (ej: tabaco, miel, té verde, cacao...)"
-                className="flex-1 bg-black/70 border border-stone-800 rounded-xl px-3.5 py-2 text-xs text-stone-100 placeholder-stone-600 focus:outline-none focus:border-[#C9A84C]"
+                placeholder="Ej: amaderado, cálido especiado, dulce, cítrico"
+                className="w-full bg-black/70 border border-stone-800 rounded-xl px-3.5 py-2 text-xs text-stone-100 placeholder-stone-600 focus:outline-none focus:border-[#C9A84C]"
               />
-              <button
-                type="button"
-                onClick={() => handleAddAccord()}
-                className="px-4 py-2 rounded-xl bg-[#C9A84C] text-stone-950 font-bold text-xs hover:bg-[#F0D080] transition flex items-center gap-1"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Añadir</span>
-              </button>
+              <p className="text-[10px] text-stone-500">
+                Escribe o pega varios acordes separados por comas; se agregan o quitan de la lista de abajo al instante. También puedes usar los botones de arriba.
+              </p>
             </div>
 
             {/* Current Accords List with Percentage Sliders & Delete */}
