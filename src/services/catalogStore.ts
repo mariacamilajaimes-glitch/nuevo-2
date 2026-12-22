@@ -550,7 +550,9 @@ export function getCustomizedCatalog(options: CatalogQueryOptions = {}): Catalog
       byCode.set(key, fragrance);
     }
   }
-  return Array.from(byCode.values());
+  return Array.from(byCode.values()).sort((a, b) =>
+    compareFragranceCodes(a.code, b.code)
+  );
 }
 
 /**
@@ -595,6 +597,29 @@ export function getCustomizedFragrance(codeOrId: string): CatalogFragrance | und
 /** Normaliza un código de perfume: sin espacios y en mayúsculas. */
 export function normalizeFragranceCode(code: string): string {
   return String(code ?? '').trim().toUpperCase();
+}
+
+/**
+ * Orden estable del catálogo: primero los códigos de caballero (C), luego
+ * unisex (U) y luego dama (D), y dentro de cada grupo de menor a mayor número
+ * (C-001, C-002, ..., D-106, D-107, D-108, D-109).
+ */
+export function compareFragranceCodes(a: string, b: string): number {
+  const groupRank: Record<string, number> = { C: 0, U: 1, D: 2 };
+  const parse = (value: string) => {
+    const raw = normalizeFragranceCode(value);
+    const match = raw.match(/^([A-Z]+)?\s*-?\s*(\d+)?/);
+    const prefix = match?.[1] || '';
+    const num = match?.[2] ? parseInt(match[2], 10) : Number.MAX_SAFE_INTEGER;
+    const group = prefix in groupRank ? groupRank[prefix] : 3;
+    return { group, prefix, num, raw };
+  };
+  const pa = parse(a);
+  const pb = parse(b);
+  if (pa.group !== pb.group) return pa.group - pb.group;
+  if (pa.prefix !== pb.prefix) return pa.prefix.localeCompare(pb.prefix);
+  if (pa.num !== pb.num) return pa.num - pb.num;
+  return pa.raw.localeCompare(pb.raw);
 }
 
 /**

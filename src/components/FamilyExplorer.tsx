@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { CatalogFragrance, MainCategory } from '../data/fraganzaCatalog';
 import { getPerfumeBottlePhoto } from '../data/fragranceVisuals';
-import { getCustomizedCatalog, getStoredFamilyPhoto, saveFamilyPhoto } from '../services/catalogStore';
+import { getCustomizedCatalog, getStoredFamilyPhoto, saveFamilyPhoto, compareFragranceCodes } from '../services/catalogStore';
 import { includesNormalized } from '../utils/textNormalize';
 import { getFamilyLabel } from '../utils/familyLabels';
 import { SmartBottleImage } from './SmartBottleImage';
@@ -122,11 +122,6 @@ export const FamilyExplorer: React.FC<FamilyExplorerProps> = ({
     },
   ];
 
-  const getCodeNumber = (codeStr: string): number => {
-    const match = (codeStr || '').match(/\d+/);
-    return match ? parseInt(match[0], 10) : 0;
-  };
-
   const currentFamilyObj = families.find((f) => f.id === selectedFamily);
 
   const filteredFragrances = catalogList
@@ -144,17 +139,8 @@ export const FamilyExplorer: React.FC<FamilyExplorerProps> = ({
       return true;
     })
     .sort((a, b) => {
-      const numA = getCodeNumber(a.code);
-      const numB = getCodeNumber(b.code);
-      if (sortOrder === 'desc') {
-        // Mayor a Menor (ej. C-115, C-114 ... C-001)
-        if (numB !== numA) return numB - numA;
-        return b.code.localeCompare(a.code);
-      } else {
-        // Menor a Mayor (ej. C-001, C-002 ... C-115)
-        if (numA !== numB) return numA - numB;
-        return a.code.localeCompare(b.code);
-      }
+      const cmp = compareFragranceCodes(a.code, b.code);
+      return sortOrder === 'desc' ? -cmp : cmp;
     });
 
   const handleSelectFamily = (famId: MainCategory | 'Todas') => {
