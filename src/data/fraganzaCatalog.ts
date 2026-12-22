@@ -9,11 +9,22 @@ export interface OlfactoryPyramid {
 
 export type GenderType = 'Dama' | 'Caballero' | 'Unisex';
 
-export type MainCategory =
-  | 'Floral'
-  | 'Dulce / Acaramelado'
-  | 'Cítrico / Acuático'
-  | 'Amaderado / Oriental';
+/**
+ * Identificador de familia olfativa.
+ *
+ * Las cuatro familias base son `Floral`, `Dulce / Acaramelado`,
+ * `Cítrico / Acuático` y `Amaderado / Oriental`, pero el administrador puede
+ * crear familias nuevas desde el editor del Test Inteligente. Por eso el tipo
+ * es `string`: cualquier familia creada se guarda con su nombre como id.
+ */
+export type MainCategory = string;
+
+export const DEFAULT_MAIN_CATEGORIES: MainCategory[] = [
+  'Floral',
+  'Dulce / Acaramelado',
+  'Cítrico / Acuático',
+  'Amaderado / Oriental'
+];
 
 export type IntensityLevel = 'Suave' | 'Moderada' | 'Intensa' | 'Envolvente';
 
@@ -40,6 +51,14 @@ export interface FragranceAppearance {
   backgroundBlur?: number;
   /** Valores editables del radar olfativo. */
   radar?: RadarAppearance;
+  /**
+   * Familia olfativa personalizada creada desde el editor del test.
+   *
+   * La columna `main_category` de Supabase es un enum cerrado con las cuatro
+   * familias históricas, así que las familias nuevas se guardan aquí y el
+   * catálogo las muestra como `mainCategory`.
+   */
+  customMainCategory?: string;
 }
 
 export interface CatalogFragrance {

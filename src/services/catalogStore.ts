@@ -6,6 +6,7 @@ import {
   GenderType,
   SkinCompatibility,
   FragranceAppearance,
+  DEFAULT_MAIN_CATEGORIES,
   sanitizeNotesArray
 } from '../data/fraganzaCatalog';
 import { idbGet, idbSet, idbDelete } from './dbStorage';
@@ -66,6 +67,19 @@ export interface FragranceOverride {
   appearance?: FragranceAppearance;
   themeMode?: 'black' | 'white';
   updatedAt?: string;
+}
+
+/**
+ * ¿La familia pertenece a las cuatro familias históricas del enum de Supabase?
+ * Las familias nuevas se guardan en `appearance.customMainCategory`.
+ */
+export function isDefaultMainCategory(value: string | undefined | null): boolean {
+  return !!value && DEFAULT_MAIN_CATEGORIES.includes(value);
+}
+
+/** Valor físico seguro para la columna enum `main_category`. */
+export function fallbackMainCategoryForEnum(value: string | undefined | null): string {
+  return isDefaultMainCategory(value) ? (value as string) : DEFAULT_MAIN_CATEGORIES[0];
 }
 
 export interface CustomNoteDetail {
@@ -227,6 +241,10 @@ function remoteRowToOverride(row: RemoteCustomizedRow): FragranceOverride {
   const mainAccords = Array.isArray(row.main_accords)
     ? (row.main_accords as AccordItem[])
     : undefined;
+  const appearance =
+    row.appearance && typeof row.appearance === 'object'
+      ? (row.appearance as FragranceAppearance)
+      : undefined;
 
   return {
     name: row.name,
@@ -234,7 +252,9 @@ function remoteRowToOverride(row: RemoteCustomizedRow): FragranceOverride {
     brand: row.brand,
     family: row.family,
     subfamily: row.subfamily,
-    mainCategory: row.main_category as MainCategory | undefined,
+    mainCategory:
+      (appearance?.customMainCategory as MainCategory | undefined) ||
+      (row.main_category as MainCategory | undefined),
     gender: row.gender as GenderType | undefined,
     image: row.image_url || undefined,
     pyramid,
@@ -249,10 +269,7 @@ function remoteRowToOverride(row: RemoteCustomizedRow): FragranceOverride {
     ageRange: row.age_range,
     skinCompat: row.skin_compat as SkinCompatibility | undefined,
     mainAccords,
-    appearance:
-      row.appearance && typeof row.appearance === 'object'
-        ? (row.appearance as FragranceAppearance)
-        : undefined,
+    appearance,
     updatedAt: new Date().toISOString()
   };
 }
@@ -455,6 +472,9 @@ export function getCustomizedCatalog(options: CatalogQueryOptions = {}): Catalog
           ...(updatedPyramid.base || [])
         ];
 
+    const mergedAppearance = override.appearance || fragrance.appearance;
+    const customMainCategory = mergedAppearance?.customMainCategory;
+
     return {
       ...fragrance,
       name: override.name || fragrance.name,
@@ -462,7 +482,7 @@ export function getCustomizedCatalog(options: CatalogQueryOptions = {}): Catalog
       brand: override.brand || fragrance.brand,
       family: override.family || fragrance.family,
       subfamily: override.subfamily || fragrance.subfamily,
-      mainCategory: override.mainCategory || fragrance.mainCategory,
+      mainCategory: customMainCategory || override.mainCategory || fragrance.mainCategory,
       gender: override.gender || fragrance.gender,
       image: override.image || fragrance.image,
       pyramid: updatedPyramid,
@@ -478,7 +498,7 @@ export function getCustomizedCatalog(options: CatalogQueryOptions = {}): Catalog
       skinCompat: (override.skinCompat as any) || fragrance.skinCompat,
       mainAccords: override.mainAccords ? [...override.mainAccords].sort((a, b) => b.percentage - a.percentage) : undefined,
       themeMode: override.themeMode,
-      appearance: override.appearance || fragrance.appearance,
+      appearance: mergedAppearance,
       area: meta.area,
       isActive: meta.available
     };
@@ -487,6 +507,7 @@ export function getCustomizedCatalog(options: CatalogQueryOptions = {}): Catalog
   const extras = Object.values(inMemoryExtraFragrances).map((fragrance) => {
     const override = overrides[fragrance.code.toUpperCase().trim()];
     if (!override) return fragrance;
+    const mergedAppearance = override.appearance || fragrance.appearance;
     return {
       ...fragrance,
       name: override.name || fragrance.name,
@@ -494,7 +515,8 @@ export function getCustomizedCatalog(options: CatalogQueryOptions = {}): Catalog
       brand: override.brand || fragrance.brand,
       family: override.family || fragrance.family,
       subfamily: override.subfamily || fragrance.subfamily,
-      mainCategory: override.mainCategory || fragrance.mainCategory,
+      mainCategory:
+        mergedAppearance?.customMainCategory || override.mainCategory || fragrance.mainCategory,
       gender: override.gender || fragrance.gender,
       image: override.image || fragrance.image,
       pyramid: override.pyramid || fragrance.pyramid,
@@ -508,7 +530,7 @@ export function getCustomizedCatalog(options: CatalogQueryOptions = {}): Catalog
       ageRange: override.ageRange || fragrance.ageRange,
       skinCompat: (override.skinCompat as any) || fragrance.skinCompat,
       mainAccords: override.mainAccords,
-      appearance: override.appearance || fragrance.appearance
+      appearance: mergedAppearance
     };
   });
 
@@ -701,9 +723,38 @@ export async function saveAdminFragranceUpdate(
       ? canonicalizeNoteList(sourceAllNotes, canonicalMap)
       : existing.allNotes;
 
+    // Las familias nuevas no existen en el enum `main_category` de Supabase.
+    // Se guardan en `appearance.customMainCategory` y la columna física recibe
+    // una de las cuatro familias históricas para no romper el guardado.
+    const hasExplicitCustomAppearance =
+      !!updates.appearance &&
+      Object.prototype.hasOwnProperty.call(updates.appearance, 'customMainCategory');
+    let nextMainCategory: MainCategory | undefined = updates.mainCategory;
+    let nextAppearance: FragranceAppearance | undefined = updates.appearance
+      ? { ...(existing.appearance || {}), ...updates.appearance }
+      : existing.appearance;
+
+    if (updates.mainCategory !== undefined) {
+      if (!isDefaultMainCategory(updates.mainCategory)) {
+        nextMainCategory = fallbackMainCategoryForEnum(existing.mainCategory);
+        nextAppearance = {
+          ...(nextAppearance || {}),
+          customMainCategory: updates.mainCategory
+        };
+      } else if (!hasExplicitCustomAppearance) {
+        if (nextAppearance && nextAppearance.customMainCategory) {
+          const cleaned = { ...nextAppearance };
+          delete cleaned.customMainCategory;
+          nextAppearance = cleaned;
+        }
+      }
+    }
+
     const updatedEntry: FragranceOverride = {
       ...existing,
       ...updates,
+      mainCategory: nextMainCategory ?? existing.mainCategory,
+      appearance: nextAppearance,
       pyramid: sanitizedPyramid,
       allNotes: sanitizedAllNotes,
       image: optimizedImage !== undefined ? optimizedImage : existing.image,

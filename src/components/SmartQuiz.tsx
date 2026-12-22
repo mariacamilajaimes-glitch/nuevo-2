@@ -87,7 +87,11 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
   const [ageRange, setAgeRange] = useState<string>('21-30');
   const [skinType, setSkinType] = useState<string>('Normal');
   const [intensityChoice, setIntensityChoice] = useState<string>('Equilibrada');
-  const [familyChoice, setFamilyChoice] = useState<MainCategory>('Amaderado / Oriental');
+  const [familyChoice, setFamilyChoice] = useState<MainCategory>(() => {
+    const initial = getCachedQuizConfig();
+    const familyQuestion = initial.questions.find((question) => question.id === 5);
+    return familyQuestion?.options[0]?.id || 'Amaderado / Oriental';
+  });
   const [subFamilyChoices, setSubFamilyChoices] = useState<string[]>([]);
   const [subfamilyFilter, setSubfamilyFilter] = useState<string>('');
   const [personalityChoice, setPersonalityChoice] = useState<string>('Inolvidable');
@@ -115,6 +119,19 @@ export const SmartQuiz: React.FC<SmartQuizProps> = ({
       unsubscribe();
     };
   }, []);
+
+  // Si la familia elegida fue eliminada por el administrador, saltamos a la
+  // primera familia activa del test.
+  useEffect(() => {
+    const familyQuestion = quizConfig.questions.find((question) => question.id === 5);
+    if (
+      familyQuestion &&
+      familyQuestion.options.length > 0 &&
+      !familyQuestion.options.some((option) => option.id === familyChoice)
+    ) {
+      setFamilyChoice(familyQuestion.options[0].id);
+    }
+  }, [quizConfig, familyChoice]);
 
   // Si cambia el catálogo (nota nueva, edición o sincronización remota),
   // recalculamos los acordes del test para incluir las notas nuevas.

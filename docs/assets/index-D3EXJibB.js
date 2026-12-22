@@ -1,0 +1,1 @@
+import{c as e,aJ as o}from"./index-DC3eGPhx.js";const a={name:"plus",size:24,node:[["path",{d:"M5 12h14",key:"1ays0h"}],["path",{d:"M12 5v14",key:"s699le"}]]};a.node;const t=e(a);var r=o();export{t as P,r};

@@ -9,6 +9,8 @@ import { compressImage } from '../utils/imageCompressor';
 import { removeUniformBackground } from '../utils/backgroundRemover';
 import { includesNormalized } from '../utils/textNormalize';
 import { getFamilyLabel } from '../utils/familyLabels';
+import { getCachedQuizConfig } from '../services/quizConfigStore';
+import { getQuizFamilies } from '../data/quizConfig';
 import { GoogleImageUploadModal } from './GoogleImageUploadModal';
 import { CodeConflictModal } from './CodeConflictModal';
 import {
@@ -91,6 +93,7 @@ const AdminFragranceEditorModalContent: React.FC<
 > = ({ fragrance, onClose, onSaved }) => {
   const overrides = getStoredOverrides();
   const currentOverride = overrides[fragrance.code] || overrides[fragrance.id] || {};
+  const familyOptions = getQuizFamilies(getCachedQuizConfig());
 
   // Basic identification info (Name, Code, Original Brand/House)
   const [fragranceName, setFragranceName] = useState<string>(
@@ -917,10 +920,16 @@ const AdminFragranceEditorModalContent: React.FC<
                   onChange={(e) => setFragranceMainCategory(e.target.value as MainCategory)}
                   className="w-full bg-black/80 border border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-100 focus:outline-none focus:border-[#C9A84C]"
                 >
-                  <option value="Floral">Floral / Frutal</option>
-                  <option value="Dulce / Acaramelado">Dulce / Acaramelado</option>
-                  <option value="Cítrico / Acuático">Cítrico / Acuático</option>
-                  <option value="Amaderado / Oriental">Amaderado / Oriental</option>
+                  {familyOptions.map((family) => (
+                    <option key={family.id} value={family.id}>
+                      {getFamilyLabel(family.id)}
+                    </option>
+                  ))}
+                  {!familyOptions.some((family) => family.id === fragranceMainCategory) && (
+                    <option value={fragranceMainCategory}>
+                      {getFamilyLabel(fragranceMainCategory)}
+                    </option>
+                  )}
                 </select>
               </div>
             </div>

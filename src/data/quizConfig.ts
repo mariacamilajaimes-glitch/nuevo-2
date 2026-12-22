@@ -77,7 +77,7 @@ export interface QuizSubfamily {
 export interface QuizConfig {
   version: number;
   questions: QuizQuestion[];
-  subfamilies: Record<MainCategory, QuizSubfamily[]>;
+  subfamilies: Record<string, QuizSubfamily[]>;
   appearance?: QuizAppearance;
 }
 
@@ -467,14 +467,34 @@ export function getQuizOptionLabel(
   return getQuizOption(config, questionId, optionId)?.label || optionId;
 }
 
+/**
+ * Familias olfativas activas: salen de las opciones de la pregunta 5.
+ * El id de cada opción es el mismo valor que usan los perfumes en
+ * `mainCategory`, de modo que crear o eliminar una familia aquí la crea o
+ * elimina también en el catálogo.
+ */
+export function getQuizFamilies(config: QuizConfig): QuizOption[] {
+  const question = config.questions?.find((item) => item.id === 5);
+  const options = question?.options?.filter((option) => option && option.id && option.id.trim());
+  if (options && options.length > 0) return options;
+  const fallback = DEFAULT_QUESTIONS.find((item) => item.id === 5);
+  return fallback ? fallback.options : [];
+}
+
+/** Ids de las familias olfativas activas. */
+export function getQuizFamilyIds(config: QuizConfig): string[] {
+  return getQuizFamilies(config).map((family) => family.id);
+}
+
 /** Lista de acordes de una familia, con la lista por defecto como respaldo. */
 export function getQuizSubfamilies(
   config: QuizConfig,
   family: MainCategory
 ): QuizSubfamily[] {
   const list = config.subfamilies?.[family];
-  if (Array.isArray(list) && list.length > 0) return list;
-  return EXPANDED_SUBFAMILIES_FOR_QUIZ[family] || [];
+  if (Array.isArray(list)) return list;
+  const defaults = EXPANDED_SUBFAMILIES_FOR_QUIZ as unknown as Record<string, QuizSubfamily[]>;
+  return defaults[family] || [];
 }
 
 /**
@@ -607,12 +627,26 @@ export function normalizeQuizConfig(raw: unknown): QuizConfig {
   if (questions.length === 0) return fallback;
   questions.sort((a, b) => a.id - b.id);
 
-  const subfamilies = { ...fallback.subfamilies };
-  if (candidate.subfamilies && typeof candidate.subfamilies === 'object') {
-    (Object.keys(fallback.subfamilies) as MainCategory[]).forEach((family) => {
-      const incomingList = candidate.subfamilies?.[family];
-      if (!Array.isArray(incomingList) || incomingList.length === 0) return;
-      const normalized = incomingList
+  // Las familias activas son las opciones de la pregunta 5. Así, cuando el
+  // administrador elimina una familia, su clave tampoco reaparece al recargar.
+  const familyQuestion = questions.find((question) => question.id === 5);
+  const incomingSubfamilies =
+    candidate.subfamilies && typeof candidate.subfamilies === 'object'
+      ? candidate.subfamilies
+      : {};
+  const familyIds =
+    familyQuestion && familyQuestion.options.length > 0
+      ? familyQuestion.options.map((option) => option.id)
+      : Object.keys(incomingSubfamilies).length > 0
+        ? Object.keys(incomingSubfamilies)
+        : Object.keys(fallback.subfamilies);
+
+  const subfamilies: Record<string, QuizSubfamily[]> = {};
+  Array.from(new Set(familyIds)).forEach((family) => {
+    const incomingList = incomingSubfamilies[family];
+    if (Array.isArray(incomingList)) {
+      // Respetamos incluso una lista vacía: es una familia recién creada.
+      subfamilies[family] = incomingList
         .filter((item) => item && typeof item === 'object')
         .map((item, index) => ({
           id:
@@ -635,9 +669,11 @@ export function normalizeQuizConfig(raw: unknown): QuizConfig {
             : [],
           desc: typeof item.desc === 'string' ? item.desc : ''
         }));
-      if (normalized.length > 0) subfamilies[family] = normalized;
-    });
-  }
+    } else {
+      const fallbackList = fallback.subfamilies[family];
+      subfamilies[family] = Array.isArray(fallbackList) ? fallbackList : [];
+    }
+  });
 
   // Unifica grafías equivalentes dentro del test: "Pino." pasa a "Pino",
   // "ambar" pasa a "Ámbar", etc., conservando la forma más usada.
@@ -645,7 +681,7 @@ export function normalizeQuizConfig(raw: unknown): QuizConfig {
     list.map((acorde) => acorde.notesSample || [])
   );
   const canonicalMap = buildCanonicalNoteMap(quizNoteSources);
-  (Object.keys(subfamilies) as MainCategory[]).forEach((family) => {
+  Object.keys(subfamilies).forEach((family) => {
     subfamilies[family] = subfamilies[family].map((acorde) => ({
       ...acorde,
       notesSample: canonicalizeNoteList(acorde.notesSample || [], canonicalMap)

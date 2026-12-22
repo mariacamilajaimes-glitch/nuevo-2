@@ -13,6 +13,8 @@ import { loadAppSettings, saveAppSettings } from '../services/appSettingsStore';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { includesNormalized, normalizeText } from '../utils/textNormalize';
 import { getFamilyLabel } from '../utils/familyLabels';
+import { getCachedQuizConfig } from '../services/quizConfigStore';
+import { getQuizFamilies } from '../data/quizConfig';
 import { SmartBottleImage } from './SmartBottleImage';
 import {
   getRealNotePhoto,
@@ -100,6 +102,23 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
   // Glossary filter state
   const [glossarySearch, setGlossarySearch] = useState<string>('');
   const [glossaryFamily, setGlossaryFamily] = useState<string>('Todas');
+  // Las familias del glosario salen del Test Inteligente para que una familia
+  // creada o eliminada por el admin se refleje sin recargar la página.
+  const [glossaryFamilies, setGlossaryFamilies] = useState<string[]>(() =>
+    getQuizFamilies(getCachedQuizConfig()).map((family) => family.id)
+  );
+
+  useEffect(() => {
+    const refreshFamilies = () => {
+      const next = getQuizFamilies(getCachedQuizConfig()).map((family) => family.id);
+      setGlossaryFamilies(next);
+      setGlossaryFamily((current) =>
+        current === 'Todas' || next.includes(current) ? current : 'Todas'
+      );
+    };
+    window.addEventListener('fraganza_quiz_updated', refreshFamilies);
+    return () => window.removeEventListener('fraganza_quiz_updated', refreshFamilies);
+  }, []);
 
   // Admin Note Manager modal state
   const isAdmin = typeof window !== 'undefined' && hasAdminSession();
@@ -1122,7 +1141,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
 
             {/* Families */}
             <div className="flex gap-2 overflow-x-auto pb-1 text-xs no-scrollbar">
-              {['Todas', 'Floral', 'Dulce / Acaramelado', 'Cítrico / Acuático', 'Amaderado / Oriental'].map((f) => (
+              {['Todas', ...glossaryFamilies].map((f) => (
                 <button
                   key={f}
                   onClick={() => setGlossaryFamily(f)}

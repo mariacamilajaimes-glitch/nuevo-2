@@ -59,7 +59,7 @@ export { normalizeNoteKey };
 const normalize = normalizeNoteKey;
 
 function isMainCategory(value: unknown): value is MainCategory {
-  return typeof value === 'string' && (FAMILY_ORDER as string[]).includes(value);
+  return typeof value === 'string' && value.trim().length > 0;
 }
 
 /** Notas exactas que ya conocemos y su acorde ideal. */
@@ -448,9 +448,9 @@ export function syncQuizNotesWithCatalog(
   const canonicalMap = buildCanonicalNoteMap(catalogSources, quizNotes);
 
   const entries: AcordeEntry[] = [];
-  const subfamilies = {} as Record<MainCategory, QuizSubfamily[]>;
+  const subfamilies: Record<string, QuizSubfamily[]> = {};
 
-  for (const family of Object.keys(config.subfamilies) as MainCategory[]) {
+  for (const family of Object.keys(config.subfamilies)) {
     const list = config.subfamilies[family] || [];
     subfamilies[family] = list.map((acorde) => {
       const notes: string[] = [];

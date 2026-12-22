@@ -188,7 +188,10 @@ export async function fetchCatalogFromSupabase(): Promise<CatalogFragrance[]> {
           gender: row.gender,
           family: row.family,
           subfamily: row.subfamily || row.family,
-          mainCategory: row.main_category,
+          mainCategory:
+            (row.appearance && typeof row.appearance === 'object'
+              ? row.appearance.customMainCategory
+              : undefined) || row.main_category,
           popularity: 'Alta',
           aromasClave: row.top_notes?.slice(0, 3) || [],
           pyramid: {

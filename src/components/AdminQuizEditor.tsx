@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { MainCategory } from '../data/fraganzaCatalog';
+import { createPortal } from 'react-dom';
+import { CatalogFragrance, MainCategory } from '../data/fraganzaCatalog';
 import {
   QuizAppearance,
   QuizConfig,
+  QuizOption,
   QuizQuestion,
   QuizSubfamily,
   QuizImageShape,
@@ -10,11 +12,14 @@ import {
   QuizImageSide,
   DEFAULT_QUIZ_APPEARANCE,
   getDefaultQuizConfig,
+  getQuizFamilies,
   normalizeQuizConfig
 } from '../data/quizConfig';
 import { QUIZ_OPTION_IMAGES, getQuizSubfamilyImage } from '../data/quizVisuals';
-import { getCustomizedCatalog } from '../services/catalogStore';
+import { getCustomizedCatalog, saveAdminFragranceUpdate, isDefaultMainCategory, fallbackMainCategoryForEnum } from '../services/catalogStore';
+import { updateFragranceInSupabase } from '../services/supabase';
 import { syncQuizNotesWithCatalog } from '../utils/quizNoteAssignment';
+import { normalizeNoteKey } from '../utils/noteNormalization';
 import {
   getCachedQuizConfig,
   loadQuizConfig,
@@ -36,20 +41,188 @@ import {
   ListChecks,
   Image as ImageIcon,
   Upload,
-  X
+  X,
+  ArrowRightLeft,
+  FolderPlus,
+  ShieldAlert
 } from 'lucide-react';
-
-const FAMILIES: MainCategory[] = [
-  'Floral',
-  'Dulce / Acaramelado',
-  'Cítrico / Acuático',
-  'Amaderado / Oriental'
-];
 
 const inputClass =
   'w-full bg-black/70 border border-stone-700 rounded-xl px-3 py-2 text-xs text-stone-100 placeholder-stone-500 focus:outline-none focus:border-[#C9A84C]';
 
 const labelClass = 'text-[11px] font-semibold text-[#F0D080] block mb-1';
+
+/** Objetivo de borrado: una familia completa o un acorde concreto. */
+type DeleteTarget =
+  | { type: 'family'; family: string }
+  | { type: 'acorde'; family: string; acordeId: string };
+
+/** Destino elegido en el diálogo de traslado previo al borrado. */
+interface DeletePlan {
+  /** Familia existente a la que se traslada (familia o acorde). */
+  destinationFamily?: string;
+  /** Acorde existente destino, con formato `familia::id`. */
+  destinationAcordeKey?: string;
+  /** Nombre de una familia/acorde nuevo que se crea en el mismo paso. */
+  newName?: string;
+}
+
+function cloneQuizConfig(config: QuizConfig): QuizConfig {
+  return JSON.parse(JSON.stringify(config)) as QuizConfig;
+}
+
+function uniqueNotes(notes: string[]): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of notes) {
+    const note = String(raw || '').trim();
+    if (!note) continue;
+    const key = normalizeNoteKey(note);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    result.push(note);
+  }
+  return result;
+}
+
+/** Crea una familia nueva con su opción en la pregunta 5 y su lista de acordes. */
+function addFamilyToConfig(
+  config: QuizConfig,
+  name: string
+): { config: QuizConfig; error?: string; family?: string } {
+  const clean = name.trim();
+  if (!clean) return { config, error: 'Escribe un nombre para la nueva familia.' };
+  const question = config.questions.find((item) => item.id === 5);
+  if (!question) return { config, error: 'No se encontró la pregunta de familias del test.' };
+  const exists = question.options.some(
+    (option) =>
+      normalizeNoteKey(option.id) === normalizeNoteKey(clean) ||
+      normalizeNoteKey(option.label) === normalizeNoteKey(clean)
+  );
+  if (exists) return { config, error: `La familia «${clean}» ya existe.` };
+  return {
+    family: clean,
+    config: {
+      ...config,
+      questions: config.questions.map((item) =>
+        item.id === 5
+          ? {
+              ...item,
+              options: [
+                ...item.options,
+                { id: clean, label: clean, icon: '✨', description: '' }
+              ]
+            }
+          : item
+      ),
+      subfamilies: { ...config.subfamilies, [clean]: [] }
+    }
+  };
+}
+
+/** Añade un acorde a una familia; si ya existe uno con el mismo nombre, fusiona sus notas. */
+function mergeAcordeIntoFamily(
+  config: QuizConfig,
+  destinationFamily: string,
+  source: QuizSubfamily
+): QuizSubfamily {
+  if (!config.subfamilies[destinationFamily]) config.subfamilies[destinationFamily] = [];
+  const destination = config.subfamilies[destinationFamily];
+  const key = normalizeNoteKey(source.label);
+  const existing = destination.find((acorde) => normalizeNoteKey(acorde.label) === key);
+  if (existing) {
+    existing.notesSample = uniqueNotes([
+      ...(existing.notesSample || []),
+      ...(source.notesSample || [])
+    ]);
+    if (!existing.desc && source.desc) existing.desc = source.desc;
+    if (!existing.image && source.image) existing.image = source.image;
+    return existing;
+  }
+
+  const usedIds = new Set(
+    Object.values(config.subfamilies)
+      .flat()
+      .map((acorde) => acorde.id)
+  );
+  let id = source.id || `acorde-${normalizeNoteKey(source.label)}`;
+  let suffix = 2;
+  while (usedIds.has(id)) {
+    id = `${source.id}-${suffix}`;
+    suffix += 1;
+  }
+  const copy: QuizSubfamily = {
+    ...source,
+    id,
+    notesSample: uniqueNotes(source.notesSample || [])
+  };
+  destination.push(copy);
+  return copy;
+}
+
+/** ¿El perfume pertenece a este acorde? Compara etiqueta e id sin tildes. */
+function fragranceMatchesAcorde(fragrance: CatalogFragrance, acorde: QuizSubfamily): boolean {
+  const subfamily = normalizeNoteKey(fragrance.subfamily || '');
+  return (
+    subfamily === normalizeNoteKey(acorde.label) ||
+    subfamily === normalizeNoteKey(acorde.id) ||
+    normalizeNoteKey(fragrance.subfamily || '') === normalizeNoteKey(acorde.id)
+  );
+}
+
+interface PerfumeMove {
+  code: string;
+  sourceMainCategory: string;
+  destinationMainCategory: string;
+  subfamily: string;
+  appearance?: CatalogFragrance['appearance'];
+}
+
+/**
+ * Mueve los perfumes afectados en Supabase y en la caché local del catálogo.
+ * Devuelve cuántos fallaron para no borrar la familia/acorde si algo quedó a
+ * medias.
+ */
+async function persistPerfumeMoves(moves: PerfumeMove[]): Promise<number> {
+  let failed = 0;
+  const chunkSize = 6;
+  for (let start = 0; start < moves.length; start += chunkSize) {
+    const chunk = moves.slice(start, start + chunkSize);
+    await Promise.all(
+      chunk.map(async (move) => {
+        try {
+          // La columna `main_category` es un enum cerrado: las familias nuevas
+          // se guardan en `appearance.customMainCategory`.
+          const physicalMainCategory = isDefaultMainCategory(move.destinationMainCategory)
+            ? move.destinationMainCategory
+            : fallbackMainCategoryForEnum(move.sourceMainCategory);
+          const nextAppearance: NonNullable<CatalogFragrance['appearance']> = {
+            ...(move.appearance || {})
+          };
+          if (isDefaultMainCategory(move.destinationMainCategory)) {
+            delete nextAppearance.customMainCategory;
+          } else {
+            nextAppearance.customMainCategory = move.destinationMainCategory;
+          }
+          const updates = {
+            mainCategory: physicalMainCategory,
+            subfamily: move.subfamily,
+            appearance: nextAppearance
+          };
+          const ok = await updateFragranceInSupabase(move.code, updates);
+          if (!ok) {
+            failed += 1;
+            return;
+          }
+          await saveAdminFragranceUpdate(move.code, updates);
+        } catch {
+          failed += 1;
+        }
+      })
+    );
+  }
+  return failed;
+}
 
 /**
  * Editor de las preguntas y opciones del Test Inteligente.
@@ -62,9 +235,16 @@ const labelClass = 'text-[11px] font-semibold text-[#F0D080] block mb-1';
 export const AdminQuizEditor: React.FC = () => {
   const [config, setConfig] = useState<QuizConfig>(() => getCachedQuizConfig());
   const [openQuestion, setOpenQuestion] = useState<number | null>(0);
-  const [activeFamily, setActiveFamily] = useState<MainCategory>('Floral');
+  const [activeFamily, setActiveFamily] = useState<MainCategory>(() => {
+    const initial = getCachedQuizConfig();
+    return getQuizFamilies(initial)[0]?.id || 'Floral';
+  });
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [newFamilyName, setNewFamilyName] = useState('');
   const [status, setStatus] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
@@ -83,9 +263,24 @@ export const AdminQuizEditor: React.FC = () => {
     };
   }, []);
 
+  const families = useMemo(() => getQuizFamilies(config), [config]);
+
   const familySubfamilies = useMemo(
     () => config.subfamilies?.[activeFamily] || [],
     [config.subfamilies, activeFamily]
+  );
+
+  // Si la familia activa fue eliminada, saltamos a la primera disponible.
+  useEffect(() => {
+    if (families.length === 0) return;
+    if (!families.some((family) => family.id === activeFamily)) {
+      setActiveFamily(families[0].id);
+    }
+  }, [families, activeFamily]);
+
+  const deleteCatalog = useMemo(
+    () => (deleteTarget ? getCustomizedCatalog({ includeInactive: true }) : []),
+    [deleteTarget]
   );
 
   const updateQuestion = (id: number, patch: Partial<QuizQuestion>) => {
@@ -176,15 +371,181 @@ export const AdminQuizEditor: React.FC = () => {
   };
 
   const removeSubfamily = (index: number) => {
-    setConfig((prev) => {
-      const list = [...(prev.subfamilies?.[activeFamily] || [])];
-      list.splice(index, 1);
-      return {
-        ...prev,
-        subfamilies: { ...prev.subfamilies, [activeFamily]: list }
-      };
+    const acorde = familySubfamilies[index];
+    if (!acorde) return;
+    setDeleteError(null);
+    setDeleteTarget({ type: 'acorde', family: activeFamily, acordeId: acorde.id });
+  };
+
+  /** Añade una familia nueva al catálogo del test (se publica al guardar). */
+  const addFamily = () => {
+    const result = addFamilyToConfig(config, newFamilyName);
+    if (result.error) {
+      setStatus({ type: 'error', text: result.error });
+      return;
+    }
+    setConfig(result.config);
+    setActiveFamily(result.family || activeFamily);
+    setNewFamilyName('');
+    setStatus({
+      type: 'ok',
+      text: `Familia «${result.family}» creada. Pulsa Guardar Test para publicarla en todos los dispositivos.`
     });
-    setStatus(null);
+  };
+
+  const requestDeleteFamily = () => {
+    setDeleteError(null);
+    setDeleteTarget({ type: 'family', family: activeFamily });
+  };
+
+  /**
+   * Ejecuta el borrado con traslado previo: primero mueve los perfumes en
+   * Supabase y solo si todos se guardan bien elimina la familia/acorde del
+   * test. Así nunca quedan perfumes apuntando a una familia que ya no existe.
+   */
+  const applyDelete = async (plan: DeletePlan) => {
+    if (!deleteTarget || isDeleting) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      let next = cloneQuizConfig(config);
+      let destinationFamily = '';
+      let destinationAcorde: QuizSubfamily | undefined;
+      let movedAcordes = 0;
+
+      if (plan.newName && plan.newName.trim()) {
+        if (deleteTarget.type === 'family') {
+          const created = addFamilyToConfig(next, plan.newName);
+          if (created.error) throw new Error(created.error);
+          next = created.config;
+          destinationFamily = created.family || '';
+        } else {
+          destinationFamily = deleteTarget.family;
+          if (!next.subfamilies[destinationFamily]) next.subfamilies[destinationFamily] = [];
+          const usedIds = new Set(
+            Object.values(next.subfamilies)
+              .flat()
+              .map((acorde) => acorde.id)
+          );
+          let id = `acorde-personalizado-${destinationFamily}-${Date.now()}`;
+          let suffix = 2;
+          while (usedIds.has(id)) {
+            id = `acorde-personalizado-${destinationFamily}-${Date.now()}-${suffix}`;
+            suffix += 1;
+          }
+          destinationAcorde = {
+            id,
+            label: plan.newName.trim(),
+            icon: '✨',
+            subgroup: 'Acordes',
+            division: destinationFamily === 'Floral' ? 'Floral' : undefined,
+            notesSample: [],
+            desc: ''
+          };
+          next.subfamilies[destinationFamily].push(destinationAcorde);
+        }
+      } else if (deleteTarget.type === 'family') {
+        destinationFamily = plan.destinationFamily || '';
+      } else {
+        const [family, acordeId] = (plan.destinationAcordeKey || '').split('::');
+        destinationFamily = family || '';
+        destinationAcorde = (next.subfamilies[family] || []).find(
+          (acorde) => acorde.id === acordeId
+        );
+      }
+
+      if (!destinationFamily) {
+        throw new Error('Elige una familia o un acorde de destino para trasladar el contenido.');
+      }
+      if (deleteTarget.type === 'family' && destinationFamily === deleteTarget.family) {
+        throw new Error('La familia de destino debe ser diferente de la que vas a eliminar.');
+      }
+
+      let moves: PerfumeMove[] = [];
+
+      if (deleteTarget.type === 'family') {
+        const sourceAcordes = next.subfamilies[deleteTarget.family] || [];
+        sourceAcordes.forEach((acorde) => {
+          mergeAcordeIntoFamily(next, destinationFamily, acorde);
+          movedAcordes += 1;
+        });
+        delete next.subfamilies[deleteTarget.family];
+        const familyQuestion = next.questions.find((question) => question.id === 5);
+        if (familyQuestion) {
+          familyQuestion.options = familyQuestion.options.filter(
+            (option) => option.id !== deleteTarget.family
+          );
+        }
+        moves = deleteCatalog
+          .filter((fragrance) => fragrance.mainCategory === deleteTarget.family)
+          .map((fragrance) => ({
+            code: fragrance.code,
+            sourceMainCategory: fragrance.mainCategory,
+            destinationMainCategory: destinationFamily,
+            subfamily: fragrance.subfamily,
+            appearance: fragrance.appearance
+          }));
+      } else {
+        const sourceList = next.subfamilies[deleteTarget.family] || [];
+        const source = sourceList.find((acorde) => acorde.id === deleteTarget.acordeId);
+        if (!source) throw new Error('Ese acorde ya no existe en el test.');
+        if (!destinationAcorde) {
+          throw new Error('Elige un acorde de destino para trasladar sus notas y perfumes.');
+        }
+        if (
+          destinationFamily === deleteTarget.family &&
+          destinationAcorde.id === source.id
+        ) {
+          throw new Error('El acorde de destino debe ser diferente del que vas a eliminar.');
+        }
+        destinationAcorde.notesSample = uniqueNotes([
+          ...(destinationAcorde.notesSample || []),
+          ...(source.notesSample || [])
+        ]);
+        next.subfamilies[deleteTarget.family] = sourceList.filter(
+          (acorde) => acorde.id !== source.id
+        );
+        moves = deleteCatalog
+          .filter(
+            (fragrance) =>
+              fragrance.mainCategory === deleteTarget.family &&
+              fragranceMatchesAcorde(fragrance, source)
+          )
+          .map((fragrance) => ({
+            code: fragrance.code,
+            sourceMainCategory: fragrance.mainCategory,
+            destinationMainCategory: destinationFamily,
+            subfamily: destinationAcorde!.label,
+            appearance: fragrance.appearance
+          }));
+      }
+
+      const failed = await persistPerfumeMoves(moves);
+      if (failed > 0) {
+        throw new Error(
+          `No se pudieron mover ${failed} perfume(s) en Supabase. No se eliminó nada: revisa tu sesión de administrador e inténtalo de nuevo.`
+        );
+      }
+
+      const normalized = normalizeQuizConfig(next);
+      await saveQuizConfig(normalized);
+      setConfig(normalized);
+      setActiveFamily(destinationFamily);
+      setDeleteTarget(null);
+      setStatus({
+        type: 'ok',
+        text:
+          deleteTarget.type === 'family'
+            ? `Familia eliminada. ${moves.length} perfume(s) y ${movedAcordes} acorde(s) se trasladaron a «${destinationFamily}».`
+            : `Acorde eliminado. ${moves.length} perfume(s) y sus notas se trasladaron a «${destinationAcorde!.label}».`
+      });
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : 'No se pudo completar la operación.'
+      );
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   /** Añade una pregunta nueva al final del test. */
@@ -586,21 +947,63 @@ export const AdminQuizEditor: React.FC = () => {
                       <div>
                         <label className={labelClass}>Familia olfativa a editar</label>
                         <div className="flex flex-wrap gap-2">
-                          {FAMILIES.map((family) => (
+                          {families.map((family) => (
                             <button
-                              key={family}
+                              key={family.id}
                               type="button"
-                              onClick={() => setActiveFamily(family)}
+                              onClick={() => setActiveFamily(family.id)}
                               className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-colors ${
-                                activeFamily === family
+                                activeFamily === family.id
                                   ? 'bg-[#C9A84C] text-stone-950 border-[#C9A84C]'
                                   : 'bg-stone-900 text-stone-300 border-stone-700 hover:border-[#C9A84C]/50'
                               }`}
                             >
-                              {getFamilyLabel(family)}
+                              {getFamilyLabel(family.id)}
+                              <span className="ml-1 opacity-70">
+                                ({(config.subfamilies?.[family.id] || []).length})
+                              </span>
                             </button>
                           ))}
                         </div>
+
+                        <div className="mt-2 flex flex-col sm:flex-row gap-2">
+                          <input
+                            type="text"
+                            value={newFamilyName}
+                            onChange={(e) => setNewFamilyName(e.target.value)}
+                            placeholder="Nueva familia olfativa (ej. Aromático / Herbal)"
+                            className={inputClass}
+                          />
+                          <button
+                            type="button"
+                            onClick={addFamily}
+                            disabled={!newFamilyName.trim()}
+                            className="px-3 py-2 rounded-xl text-[11px] font-bold text-stone-950 bg-gradient-to-r from-[#C9A84C] to-[#F0D080] hover:brightness-110 flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                          >
+                            <FolderPlus className="w-3.5 h-3.5" /> Crear familia
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-black/30 border border-stone-800">
+                        <div className="text-[11px] text-stone-400">
+                          Editando <strong className="text-[#F0D080]">{getFamilyLabel(activeFamily)}</strong>
+                          {' · '}
+                          {familySubfamilies.length} acorde{familySubfamilies.length === 1 ? '' : 's'}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={requestDeleteFamily}
+                          disabled={families.length <= 1}
+                          title={
+                            families.length <= 1
+                              ? 'El test debe conservar al menos una familia olfativa.'
+                              : 'Eliminar esta familia trasladando sus perfumes y notas'
+                          }
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-red-300 bg-red-500/10 border border-red-500/30 hover:bg-red-500/20 flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          <Trash2 className="w-3 h-3" /> Eliminar familia
+                        </button>
                       </div>
 
                       <div className="space-y-3">
@@ -692,7 +1095,7 @@ export const AdminQuizEditor: React.FC = () => {
                         onClick={addSubfamily}
                         className="px-3 py-2 rounded-xl text-[11px] font-bold text-stone-200 bg-stone-800 hover:bg-stone-700 border border-stone-700 flex items-center gap-1.5"
                       >
-                        <Plus className="w-3.5 h-3.5 text-[#C9A84C]" /> Añadir acorde a {activeFamily}
+                        <Plus className="w-3.5 h-3.5 text-[#C9A84C]" /> Añadir acorde a {getFamilyLabel(activeFamily)}
                       </button>
                     </div>
                   ) : (
@@ -858,7 +1261,253 @@ export const AdminQuizEditor: React.FC = () => {
           );
         })}
       </div>
+
+      {deleteTarget && (
+        <DeleteTransferModal
+          target={deleteTarget}
+          config={config}
+          catalog={deleteCatalog}
+          busy={isDeleting}
+          error={deleteError}
+          onCancel={() => {
+            if (isDeleting) return;
+            setDeleteTarget(null);
+            setDeleteError(null);
+          }}
+          onConfirm={applyDelete}
+        />
+      )}
     </div>
+  );
+};
+
+/**
+ * Diálogo previo al borrado de una familia o un acorde.
+ *
+ * Obliga a elegir a dónde se trasladan los perfumes y las notas (o a crear una
+ * familia/acorde nuevo) para que nunca queden datos huérfanos.
+ */
+const DeleteTransferModal: React.FC<{
+  target: DeleteTarget;
+  config: QuizConfig;
+  catalog: CatalogFragrance[];
+  busy: boolean;
+  error: string | null;
+  onCancel: () => void;
+  onConfirm: (plan: DeletePlan) => void;
+}> = ({ target, config, catalog, busy, error, onCancel, onConfirm }) => {
+  const isFamily = target.type === 'family';
+  const familyIds = useMemo(() => getQuizFamilies(config).map((family) => family.id), [config]);
+  const sourceAcorde = useMemo(
+    () =>
+      target.type === 'acorde'
+        ? (config.subfamilies[target.family] || []).find(
+            (acorde) => acorde.id === target.acordeId
+          )
+        : undefined,
+    [config, target]
+  );
+
+  const familyDestinations = useMemo(
+    () => familyIds.filter((family) => family !== target.family),
+    [familyIds, target]
+  );
+
+  const acordeDestinations = useMemo(() => {
+    const list: { key: string; family: string; acorde: QuizSubfamily }[] = [];
+    Object.entries(config.subfamilies || {}).forEach(([family, acordes]) => {
+      acordes.forEach((acorde) => {
+        if (target.type === 'acorde' && acorde.id === target.acordeId && family === target.family) {
+          return;
+        }
+        list.push({ key: `${family}::${acorde.id}`, family, acorde });
+      });
+    });
+    return list;
+  }, [config, target]);
+
+  const [destinationFamily, setDestinationFamily] = useState(familyDestinations[0] || '');
+  const [destinationAcordeKey, setDestinationAcordeKey] = useState(
+    acordeDestinations[0]?.key || ''
+  );
+  const [newName, setNewName] = useState('');
+
+  const affectedPerfumes = useMemo(() => {
+    if (isFamily) return catalog.filter((fragrance) => fragrance.mainCategory === target.family);
+    if (!sourceAcorde) return [];
+    return catalog.filter(
+      (fragrance) =>
+        fragrance.mainCategory === target.family &&
+        fragranceMatchesAcorde(fragrance, sourceAcorde)
+    );
+  }, [catalog, isFamily, sourceAcorde, target]);
+
+  const noteCount = useMemo(() => {
+    if (!isFamily) return uniqueNotes(sourceAcorde?.notesSample || []).length;
+    return uniqueNotes(
+      (config.subfamilies[target.family] || []).flatMap((acorde) => acorde.notesSample || [])
+    ).length;
+  }, [config, isFamily, sourceAcorde, target]);
+
+  const title = isFamily
+    ? `Eliminar familia «${getFamilyLabel(target.family)}»`
+    : `Eliminar acorde «${sourceAcorde?.label || 'sin nombre'}»`;
+  const subtitle = isFamily
+    ? 'Antes de eliminarla, indica a qué familia se trasladarán sus perfumes y todas las notas de sus acordes.'
+    : 'Antes de eliminarlo, indica a qué acorde se trasladarán sus notas y los perfumes que lo usan.';
+  const createLabel = isFamily ? '…o crear una familia nueva' : '…o crear un acorde nuevo';
+  const createPlaceholder = isFamily
+    ? 'Nombre de la nueva familia'
+    : 'Nombre del nuevo acorde (se crea en la familia actual)';
+
+  const canConfirm =
+    !busy &&
+    (newName.trim().length > 0 || (isFamily ? !!destinationFamily : !!destinationAcordeKey));
+
+  return createPortal(
+    <div className="fixed inset-0 z-[180] flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
+      <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-2xl bg-[#121212] border border-[#C9A84C]/40 shadow-2xl">
+        <div className="flex items-start justify-between gap-3 p-5 border-b border-stone-800">
+          <div className="flex items-start gap-3">
+            <div className="p-2 rounded-xl bg-red-500/15 border border-red-500/30">
+              <ShieldAlert className="w-5 h-5 text-red-300" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-stone-100">{title}</h3>
+              <p className="text-[11px] text-stone-400 mt-1 leading-relaxed">{subtitle}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={busy}
+            className="p-1.5 rounded-lg text-stone-400 hover:text-stone-100 hover:bg-stone-800 disabled:opacity-40"
+            aria-label="Cerrar"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="p-5 space-y-4">
+          <div className="flex flex-wrap gap-2 text-[11px]">
+            <span className="px-2.5 py-1 rounded-lg bg-stone-900 border border-stone-700 text-stone-300">
+              {affectedPerfumes.length} perfume{affectedPerfumes.length === 1 ? '' : 's'}
+            </span>
+            <span className="px-2.5 py-1 rounded-lg bg-stone-900 border border-stone-700 text-stone-300">
+              {noteCount} nota{noteCount === 1 ? '' : 's'}
+            </span>
+            {isFamily && (
+              <span className="px-2.5 py-1 rounded-lg bg-stone-900 border border-stone-700 text-stone-300">
+                {(config.subfamilies[target.family] || []).length} acorde
+                {(config.subfamilies[target.family] || []).length === 1 ? '' : 's'}
+              </span>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <label className={labelClass}>
+              <span className="inline-flex items-center gap-1.5">
+                <ArrowRightLeft className="w-3.5 h-3.5" /> Trasladar a
+              </span>
+            </label>
+
+            {isFamily ? (
+              familyDestinations.length > 0 ? (
+                <select
+                  value={destinationFamily}
+                  onChange={(e) => setDestinationFamily(e.target.value)}
+                  disabled={!!newName.trim() || busy}
+                  className={inputClass}
+                >
+                  {familyDestinations.map((family) => (
+                    <option key={family} value={family}>
+                      {getFamilyLabel(family)}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <p className="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5">
+                  No hay otra familia existente. Crea una nueva familia abajo para poder
+                  trasladar los perfumes y las notas.
+                </p>
+              )
+            ) : acordeDestinations.length > 0 ? (
+              <select
+                value={destinationAcordeKey}
+                onChange={(e) => setDestinationAcordeKey(e.target.value)}
+                disabled={!!newName.trim() || busy}
+                className={inputClass}
+              >
+                {acordeDestinations.map((destination) => (
+                  <option key={destination.key} value={destination.key}>
+                    {getFamilyLabel(destination.family)} · {destination.acorde.label}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <p className="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5">
+                No hay otro acorde existente. Crea uno nuevo abajo para poder trasladar las
+                notas y los perfumes.
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <label className={labelClass}>{createLabel}</label>
+            <input
+              type="text"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              placeholder={createPlaceholder}
+              disabled={busy}
+              className={inputClass}
+            />
+            <p className="text-[10px] text-stone-500">
+              Si escribes un nombre, se crea y se usa como destino; el selector de arriba se
+              ignora.
+            </p>
+          </div>
+
+          {error && (
+            <div className="p-3 rounded-xl text-xs flex items-start gap-2 border bg-red-500/15 border-red-500/40 text-red-300">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <div className="flex flex-wrap justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={onCancel}
+              disabled={busy}
+              className="px-4 py-2 rounded-xl text-[11px] font-bold text-stone-200 bg-stone-800 hover:bg-stone-700 border border-stone-700 disabled:opacity-40"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onConfirm({
+                  destinationFamily,
+                  destinationAcordeKey,
+                  newName: newName.trim() || undefined
+                })
+              }
+              disabled={!canConfirm}
+              className="px-4 py-2 rounded-xl text-[11px] font-bold text-white bg-red-600 hover:bg-red-500 flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {busy ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Trash2 className="w-3.5 h-3.5" />
+              )}
+              {busy ? 'Trasladando…' : 'Trasladar y eliminar'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body
   );
 };
 

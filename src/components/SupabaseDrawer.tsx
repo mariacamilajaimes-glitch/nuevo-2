@@ -2,8 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { getSupabaseConfig, SUPABASE_SQL_SCHEMA, insertFragranceInSupabase, replaceFragranceInSupabase } from '../services/supabase';
 import { CATALOG, CatalogFragrance } from '../data/fraganzaCatalog';
 import { getPerfumeBottlePhoto, getAccordColor } from '../data/fragranceVisuals';
-import { getCustomizedFragrance, saveAdminFragranceUpdate, getCustomizedCatalog, syncRemoteCatalogOverrides, canonicalizeNoteGroups, findFragranceByCode, normalizeFragranceCode } from '../services/catalogStore';
+import { getCustomizedFragrance, saveAdminFragranceUpdate, getCustomizedCatalog, syncRemoteCatalogOverrides, canonicalizeNoteGroups, findFragranceByCode, normalizeFragranceCode, isDefaultMainCategory, fallbackMainCategoryForEnum } from '../services/catalogStore';
 import { saveCatalogEntryMeta, getCustomAccordNames, saveCustomAccordNames } from '../services/appSettingsStore';
+import { getCachedQuizConfig } from '../services/quizConfigStore';
+import { getQuizFamilies } from '../data/quizConfig';
 import { getFamilyLabel } from '../utils/familyLabels';
 import { AdminQuizEditor } from './AdminQuizEditor';
 import { AdminVisibilityManager } from './AdminVisibilityManager';
@@ -62,7 +64,7 @@ export const SupabaseDrawer: React.FC<SupabaseDrawerProps> = ({ isOpen, onClose 
   const [formGender, setFormGender] = useState<'Caballero' | 'Dama' | 'Unisex'>('Caballero');
   const [formFamily, setFormFamily] = useState('Amaderada');
   const [formSubfamily, setFormSubfamily] = useState('Oriental Amaderada');
-  const [formMainCat, setFormMainCat] = useState<'Floral' | 'Dulce / Acaramelado' | 'Cítrico / Acuático' | 'Amaderado / Oriental'>('Amaderado / Oriental');
+  const [formMainCat, setFormMainCat] = useState<string>('Amaderado / Oriental');
   const [formIntensity, setFormIntensity] = useState<'Suave' | 'Moderada' | 'Intensa' | 'Envolvente'>('Intensa');
   const [formTopNotes, setFormTopNotes] = useState('Bergamota, Pimienta Rosa, Cardamomo');
   const [formHeartNotes, setFormHeartNotes] = useState('Iris, Lavanda, Ámbar');
@@ -152,7 +154,7 @@ export const SupabaseDrawer: React.FC<SupabaseDrawerProps> = ({ isOpen, onClose 
 
   const generatedSQLInsert = `INSERT INTO public.fragrances (
     code, name, brand, gender, family, subfamily, main_category, intensity, 
-    top_notes, heart_notes, base_notes, all_notes, description, image_url, main_accords
+    top_notes, heart_notes, base_notes, all_notes, description, image_url, main_accords, appearance
 ) VALUES (
     '${formCode}',
     '${formName.replace(/'/g, "''") || 'Nuevo Perfume'}',
@@ -160,7 +162,7 @@ export const SupabaseDrawer: React.FC<SupabaseDrawerProps> = ({ isOpen, onClose 
     '${formGender}'::public.gender_type,
     '${formFamily}',
     '${formSubfamily}',
-    '${formMainCat}'::public.main_category_type,
+    '${isDefaultMainCategory(formMainCat) ? formMainCat : fallbackMainCategoryForEnum(formMainCat)}'::public.main_category_type,
     '${formIntensity}'::public.intensity_level,
     '{${formTopNotes.split(',').map(s => `"${s.trim()}"`).join(',')}}'::text[],
     '{${formHeartNotes.split(',').map(s => `"${s.trim()}"`).join(',')}}'::text[],
@@ -168,7 +170,8 @@ export const SupabaseDrawer: React.FC<SupabaseDrawerProps> = ({ isOpen, onClose 
     '{${[...formTopNotes.split(','), ...formHeartNotes.split(','), ...formBaseNotes.split(',')].map(s => `"${s.trim()}"`).join(',')}}'::text[],
     '${formDescription.replace(/'/g, "''") || 'Descripción sensorial del perfume.'}',
     '${formImageUrl}',
-    '${JSON.stringify(parseFormAccords())}'::jsonb
+    '${JSON.stringify(parseFormAccords())}'::jsonb,
+    '${JSON.stringify(isDefaultMainCategory(formMainCat) ? {} : { customMainCategory: formMainCat })}'::jsonb
 );`;
 
   const handleCopyInsert = () => {
@@ -191,7 +194,11 @@ export const SupabaseDrawer: React.FC<SupabaseDrawerProps> = ({ isOpen, onClose 
       gender: formGender,
       family: formFamily,
       subfamily: formSubfamily,
-      main_category: formMainCat,
+      // El enum de Supabase solo admite las cuatro familias históricas; las
+      // nuevas se guardan en `appearance.customMainCategory`.
+      main_category: isDefaultMainCategory(formMainCat)
+        ? formMainCat
+        : fallbackMainCategoryForEnum(formMainCat),
       intensity: formIntensity,
       top_notes: topNotes,
       heart_notes: heartNotes,
@@ -200,6 +207,9 @@ export const SupabaseDrawer: React.FC<SupabaseDrawerProps> = ({ isOpen, onClose 
       description: formDescription,
       image_url: formImageUrl
     };
+    if (!isDefaultMainCategory(formMainCat)) {
+      payload.appearance = { customMainCategory: formMainCat };
+    }
 
     const accordPayload = parseFormAccords();
     if (accordPayload.length > 0) {
@@ -891,13 +901,19 @@ WHERE code = '${selectedFragranceCode}';`;
                 <label className="text-stone-400 font-semibold block mb-1">Familia Principal</label>
                 <select
                   value={formMainCat}
-                  onChange={(e) => setFormMainCat(e.target.value as any)}
+                  onChange={(e) => setFormMainCat(e.target.value)}
                   className="w-full bg-[#121212] border border-stone-800 rounded-xl p-2.5 text-stone-100 focus:border-[#C9A84C] focus:outline-none"
                 >
-                  <option value="Amaderado / Oriental">Amaderado / Oriental</option>
-                  <option value="Dulce / Acaramelado">Dulce / Acaramelado</option>
-                  <option value="Cítrico / Acuático">Cítrico / Acuático</option>
-                  <option value="Floral">Floral / Frutal</option>
+                  {getQuizFamilies(getCachedQuizConfig()).map((family) => (
+                    <option key={family.id} value={family.id}>
+                      {getFamilyLabel(family.id)}
+                    </option>
+                  ))}
+                  {!getQuizFamilies(getCachedQuizConfig()).some(
+                    (family) => family.id === formMainCat
+                  ) && (
+                    <option value={formMainCat}>{getFamilyLabel(formMainCat)}</option>
+                  )}
                 </select>
               </div>
 

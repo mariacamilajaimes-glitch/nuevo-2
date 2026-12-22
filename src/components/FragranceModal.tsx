@@ -22,6 +22,8 @@ import { getDefaultBrandLogo } from '../data/brandLogos';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { compressImage } from '../utils/imageCompressor';
 import { getFamilyLabel } from '../utils/familyLabels';
+import { getCachedQuizConfig } from '../services/quizConfigStore';
+import { getQuizFamilies } from '../data/quizConfig';
 import { SmartBottleImage } from './SmartBottleImage';
 import { AdminFragranceEditorModal } from './AdminFragranceEditorModal';
 import { AdminNotePhotoEditorModal } from './AdminNotePhotoEditorModal';
@@ -100,6 +102,8 @@ export const FragranceModal: React.FC<FragranceModalProps> = ({
   const isLight =
     theme === 'light' ||
     (typeof document !== 'undefined' && document.documentElement.classList.contains('theme-light'));
+
+  const familyOptions = getQuizFamilies(getCachedQuizConfig());
 
   useEffect(() => {
     if (initialFragrance) {
@@ -521,10 +525,16 @@ export const FragranceModal: React.FC<FragranceModalProps> = ({
                           : 'bg-black/80 border-stone-700 text-stone-100 focus:border-[#C9A84C]'
                       }`}
                     >
-                      <option value="Floral">Floral / Frutal</option>
-                      <option value="Dulce / Acaramelado">Dulce / Acaramelado</option>
-                      <option value="Cítrico / Acuático">Cítrico / Acuático</option>
-                      <option value="Amaderado / Oriental">Amaderado / Oriental</option>
+                      {familyOptions.map((family) => (
+                        <option key={family.id} value={family.id}>
+                          {getFamilyLabel(family.id)}
+                        </option>
+                      ))}
+                      {!familyOptions.some((family) => family.id === editMainCategory) && (
+                        <option value={editMainCategory}>
+                          {getFamilyLabel(editMainCategory)}
+                        </option>
+                      )}
                     </select>
                   </div>
 

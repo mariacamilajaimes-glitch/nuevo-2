@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { CatalogFragrance, MainCategory } from '../data/fraganzaCatalog';
 import { getPerfumeBottlePhoto } from '../data/fragranceVisuals';
 import { getCustomizedCatalog, getStoredFamilyPhoto, saveFamilyPhoto, compareFragranceCodes } from '../services/catalogStore';
+import { getCachedQuizConfig } from '../services/quizConfigStore';
+import { getQuizFamilies } from '../data/quizConfig';
 import { includesNormalized } from '../utils/textNormalize';
 import { getFamilyLabel } from '../utils/familyLabels';
 import { SmartBottleImage } from './SmartBottleImage';
@@ -28,6 +30,37 @@ interface FamilyExplorerProps {
   onNavigateToCatalog?: (family: string) => void;
   isAdmin?: boolean;
 }
+
+/** Portadas y textos de las cuatro familias históricas. */
+const FAMILY_META: Record<string, { subtitle: string; desc: string; image: string }> = {
+  Floral: {
+    subtitle: 'Rosas, Jazmín, Lavanda, Frutas rojas, Tropicales, Melocotón',
+    desc: 'El corazón clásico y romántico de la perfumería fina. Acordes de pétalos nobles, flores blancas y elegancia aterciopelada, junto a frutas jugosas, rojas, tropicales y de hueso.',
+    image:
+      'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=600&q=80'
+  },
+  'Cítrico / Acuático': {
+    subtitle: 'Bergamota, Limón, Brisa Marina, Frescor',
+    desc: 'Energía chispeante, sol mediterráneo y notas ozónicas cristalinas que aportan vitalidad inmediata y sensación de limpieza pura.',
+    image:
+      'https://images.unsplash.com/photo-1530630458144-014709e10016?auto=format&fit=crop&w=600&q=80'
+  },
+  'Amaderado / Oriental': {
+    subtitle: 'Sándalo, Oud, Ámbar, Especias, Cuero',
+    desc: 'Presencia majestuosa, acordes cálidos y resinas profundas. Aportan distinción imponente, madurez y duración inigualable.',
+    image:
+      'https://images.unsplash.com/photo-1547887537-6158d64c35b3?auto=format&fit=crop&w=600&q=80'
+  },
+  'Dulce / Acaramelado': {
+    subtitle: 'Vainilla, Caramelo, Tonka, Pralinés',
+    desc: 'La sensualidad irresistible del universo gourmand. Notas golosas y licorosas que generan un aura magnética y adictiva.',
+    image:
+      'https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?auto=format&fit=crop&w=600&q=80'
+  }
+};
+
+const FALLBACK_FAMILY_IMAGE =
+  'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=600&q=80';
 
 /** Foto de familia con respaldo: si la URL guardada falla, usa la original. */
 const FamilyPhoto: React.FC<{
@@ -91,38 +124,61 @@ export const FamilyExplorer: React.FC<FamilyExplorerProps> = ({
     };
   }, []);
 
-  const families = [
-    {
-      id: 'Floral' as MainCategory,
-      title: 'Floral / Frutal',
-      subtitle: 'Rosas, Jazmín, Lavanda, Frutas rojas, Tropicales, Melocotón',
-      desc: 'El corazón clásico y romántico de la perfumería fina. Acordes de pétalos nobles, flores blancas y elegancia aterciopelada, junto a frutas jugosas, rojas, tropicales y de hueso.',
-      image: 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=600&q=80',
-    },
-    {
-      id: 'Cítrico / Acuático' as MainCategory,
-      title: 'Cítrico / Acuático',
-      subtitle: 'Bergamota, Limón, Brisa Marina, Frescor',
-      desc: 'Energía chispeante, sol mediterráneo y notas ozónicas cristalinas que aportan vitalidad inmediata y sensación de limpieza pura.',
-      image: 'https://images.unsplash.com/photo-1530630458144-014709e10016?auto=format&fit=crop&w=600&q=80',
-    },
-    {
-      id: 'Amaderado / Oriental' as MainCategory,
-      title: 'Amaderado / Oriental',
-      subtitle: 'Sándalo, Oud, Ámbar, Especias, Cuero',
-      desc: 'Presencia majestuosa, acordes cálidos y resinas profundas. Aportan distinción imponente, madurez y duración inigualable.',
-      image: 'https://images.unsplash.com/photo-1547887537-6158d64c35b3?auto=format&fit=crop&w=600&q=80',
-    },
-    {
-      id: 'Dulce / Acaramelado' as MainCategory,
-      title: 'Dulce / Acaramelado',
-      subtitle: 'Vainilla, Caramelo, Tonka, Pralinés',
-      desc: 'La sensualidad irresistible del universo gourmand. Notas golosas y licorosas que generan un aura magnética y adictiva.',
-      image: 'https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?auto=format&fit=crop&w=600&q=80',
-    },
-  ];
+  const [quizFamilies, setQuizFamilies] = useState(() =>
+    getQuizFamilies(getCachedQuizConfig())
+  );
+
+  useEffect(() => {
+    const handleQuizUpdate = () => {
+      setQuizFamilies(getQuizFamilies(getCachedQuizConfig()));
+    };
+    window.addEventListener('fraganza_quiz_updated', handleQuizUpdate);
+    return () => window.removeEventListener('fraganza_quiz_updated', handleQuizUpdate);
+  }, []);
+
+  /**
+   * Familias visibles: las que están activas en el Test Inteligente. Las cuatro
+   * familias históricas conservan su portada y descripción; las nuevas usan los
+   * acordes que el administrador les haya asignado.
+   */
+  const families = useMemo(() => {
+    const config = getCachedQuizConfig();
+    return quizFamilies.map((option) => {
+      const meta = FAMILY_META[option.id];
+      const acordes = config.subfamilies?.[option.id] || [];
+      return {
+        id: option.id,
+        title: getFamilyLabel(option.id),
+        subtitle:
+          meta?.subtitle ||
+          (acordes.length > 0
+            ? acordes
+                .slice(0, 5)
+                .map((acorde) => acorde.label)
+                .join(', ')
+            : 'Nueva familia olfativa'),
+        desc:
+          meta?.desc ||
+          option.description ||
+          'Familia olfativa personalizada creada desde el editor del Test Inteligente. Explora las creaciones asignadas a este universo aromático.',
+        image:
+          meta?.image ||
+          acordes.find((acorde) => !!acorde.image)?.image ||
+          FALLBACK_FAMILY_IMAGE
+      };
+    });
+  }, [quizFamilies]);
 
   const currentFamilyObj = families.find((f) => f.id === selectedFamily);
+
+  // Si la familia abierta fue eliminada desde el panel, volvemos al selector.
+  useEffect(() => {
+    if (!selectedFamily || selectedFamily === 'Todas') return;
+    if (!quizFamilies.some((family) => family.id === selectedFamily)) {
+      setSelectedFamily(null);
+      setSearchQuery('');
+    }
+  }, [quizFamilies, selectedFamily]);
 
   const filteredFragrances = catalogList
     .filter((f) => {
